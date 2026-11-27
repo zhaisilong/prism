@@ -19,13 +19,13 @@ import tempfile
 from dataclasses import dataclass
 
 
-ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION"})
+ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION", ".codex_rc", "authors.example.csv"})
 SOURCE_DIRS = frozenset({"scripts", "skills", "tests", "docs"})
 TEXT_SUFFIXES = frozenset({
     ".md", ".rst", ".txt", ".py", ".sh", ".tex", ".sty", ".bib", ".cls", ".bst",
     ".yaml", ".yml", ".json", ".toml", ".cfg", ".ini", ".csl", ".dtx", ".ins",
 })
-TEXT_NAMES = frozenset({"LICENSE", "NOTICE", "COPYING", "README", "Makefile", "VERSION", ".gitattributes", ".gitignore", ".gitkeep", ".latexmkrc"})
+TEXT_NAMES = frozenset({"LICENSE", "NOTICE", "COPYING", "README", "Makefile", "VERSION", ".gitattributes", ".gitignore", ".gitkeep", ".latexmkrc", ".codex_rc"})
 CACHE_DIRS = frozenset({
     "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache", ".tox",
     ".venv", "node_modules", "build", "dist", "out", "tmp", "temp",
@@ -293,6 +293,9 @@ def _inventory(source: Path, protected_hashes) -> Inventory:
             return
         data, opened = _read_regular(source, relative)
         digest = hashlib.sha256(data).hexdigest()
+        if relative == ".codex_rc" and data:
+            findings.append(".codex_rc: expected-empty-file")
+            return
         if digest in protected_hashes:
             findings.append(f"{relative}: protected-content-match")
             return

@@ -38,3 +38,6 @@ projects_pro/**
 /*.bib
 /latex-templates/
 /Latex-tmplates-todo/
+
+# Local author information.
+/authors.csv

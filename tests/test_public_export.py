@@ -87,6 +87,20 @@ class PublicExportTests(unittest.TestCase):
         self.assertFalse((self.output / "inventory.json").exists())
         self.assertFalse(list(self.root.glob(".prism-export-*")))
 
+    def test_empty_codex_config_and_example_are_public_but_local_authors_are_excluded(self):
+        config = self.write(".codex_rc", "")
+        self.write("authors.example.csv", "name,email,affiliation,orcid,notes\nExample,person@example.org,Example Institute,,\n")
+        self.write("authors.csv", "private local content\n")
+        result = self.run_cli("--out", self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.output / "authors.csv").exists())
+        self.assertTrue((self.output / "authors.example.csv").exists())
+        config.write_text("local configuration\n")
+        result = self.run_cli("--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected-empty-file", result.stderr)
+        self.assertNotIn("local configuration", result.stderr)
+
     def test_audit_checks_untracked_maintained_files_and_never_prints_values(self):
         examples = {
             "home": "/" + "Users" + "/" + "private-person" + "/" + "draft.tex",

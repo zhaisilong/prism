@@ -4,6 +4,11 @@ Record substantive changes under `Unreleased`; move completed entries into a dat
 
 ## Unreleased
 
+## 2026.11.27
+
+- Added a synthetic author CSV example and kept local author data ignored.
+- Allowed the reviewed empty `.codex_rc` in public exports; nonempty content is rejected.
+
 ## 2026.11.13
 
 ### Added

@@ -1,4 +1,5 @@
 # Reviewed public code paths. Add new files explicitly after reviewing their contents.
+.codex_rc
 .gitattributes
 .gitignore
 AGENTS.md
@@ -6,6 +7,7 @@ CHANGELOG.md
 LICENSE
 README.md
 VERSION
+authors.example.csv
 docs/guide.zh-CN.md
 docs/install.zh-CN.md
 docs/public-sync.md

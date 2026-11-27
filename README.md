@@ -91,3 +91,5 @@ Advanced Science 使用 `--template advanced-science`，默认研究论文；可
 [安装 LaTeX](docs/install.zh-CN.md) · [三步使用指南](docs/guide.zh-CN.md) · [模板来源](docs/templates.md) · [高级用法](docs/reference.zh-CN.md)
 
 Prism 自有代码与模板采用 [MIT License](LICENSE)；第三方文件及衍生样式保留相应许可和署名。开发维护规则见 [AGENTS.md](AGENTS.md)。
+
+作者信息可参照 `authors.example.csv`；本地 `authors.csv` 已被 Git 忽略，请勿将真实作者信息填入示例。
