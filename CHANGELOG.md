@@ -6,6 +6,9 @@ Record substantive changes under `Unreleased`; move completed entries into a dat
 
 ## 2026.11.27
 
+- 重构模板目录、笔记与审稿解析及公开导出规则，保留原有命令和兼容入口。
+- 新增无需 TeX 的快速测试与完整测试入口，补充中文开发说明。
+
 - Added a synthetic author CSV example and kept local author data ignored.
 - Allowed the reviewed empty `.codex_rc` in public exports; nonempty content is rejected.
 

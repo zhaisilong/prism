@@ -19,51 +19,15 @@ import tempfile
 from dataclasses import dataclass
 
 
-ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION", ".codex_rc", "authors.example.csv"})
-SOURCE_DIRS = frozenset({"scripts", "skills", "tests", "docs"})
-TEXT_SUFFIXES = frozenset({
-    ".md", ".rst", ".txt", ".py", ".sh", ".tex", ".sty", ".bib", ".cls", ".bst",
-    ".yaml", ".yml", ".json", ".toml", ".cfg", ".ini", ".csl", ".dtx", ".ins",
-})
-TEXT_NAMES = frozenset({"LICENSE", "NOTICE", "COPYING", "README", "Makefile", "VERSION", ".gitattributes", ".gitignore", ".gitkeep", ".latexmkrc", ".codex_rc"})
-CACHE_DIRS = frozenset({
-    "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".cache", ".tox",
-    ".venv", "node_modules", "build", "dist", "out", "tmp", "temp",
-})
-GENERATED_SUFFIXES = frozenset({
-    ".pyc", ".pyo", ".aux", ".bbl", ".bcf", ".blg", ".fdb_latexmk", ".fls",
-    ".idx", ".ilg", ".ind", ".lof", ".log", ".lot", ".out", ".spl", ".toc",
-})
-METADATA_NAMES = frozenset({".git", ".hg", ".svn"})
-MAX_TEXT_BYTES = 5 * 1024 * 1024
-PUBLIC_FILE_LIST = "scripts/public-export-files.txt"
-
-# Match concrete paths and credentials, not their regex definitions in this file.
-PRIVATE_PATTERNS = (
-    ("absolute-home-path", re.compile("/" + "(?:Users|home)" + "/" + r"[^/\s]+(?:/|\b)")),
-    ("absolute-windows-home-path", re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+", re.I)),
-    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
-    ("aws-access-key", re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
-    ("openai-key", re.compile(r"\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{24,}\b")),
-    ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{16,}\b")),
-    ("private-key", re.compile(r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----")),
+# The executable remains importable by historical integrations and tests.
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from prism_latex.export_publish import publish_directory
+from prism_latex.export_rules import (
+    ROOT_FILES, SOURCE_DIRS, TEXT_SUFFIXES, TEXT_NAMES, CACHE_DIRS,
+    GENERATED_SUFFIXES, METADATA_NAMES, MAX_TEXT_BYTES, PUBLIC_FILE_LIST,
+    PRIVATE_PATTERNS, EMAIL, EXAMPLE_DOMAINS, UPSTREAM_NOTICE_SHA256,
+    _privacy_rules, parse_public_paths,
 )
-EMAIL = re.compile(r"[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})", re.I)
-EXAMPLE_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
-
-# Only these reviewed, byte-identical upstream notices may retain their
-# published author/support email addresses. Never exempt an entire directory,
-# accept a user-supplied manifest as an exemption, or skip credential/path scans.
-UPSTREAM_NOTICE_SHA256 = {
-    "skills/paper-latex/assets/upstream/oup/1.5/README":
-        "3abf3f975cb4ecb6d02a0de30b3f72b59d7c7c496bf3e7111c3249e7586b7fe4",
-    "skills/paper-latex/assets/upstream/oup/1.5/oup-abbrvnat.bst":
-        "8004033e134786884125d7312a65f042d453c18f5970a54ecc193042904e00f9",
-    "skills/paper-latex/assets/upstream/science/1.0/scicite.sty":
-        "8030d7867d4094da12e59f3f0a6bc1d646d9c8454518872086d34bf25bbf2a99",
-    "skills/paper-latex/assets/upstream/science/1.0/readme.txt":
-        "a8ede7d50779a9f5e82f332780efeba5b6dba4b9cc04c87b1d0fd2464cc1cd9d",
-}
 
 
 class ExportError(Exception):
@@ -130,14 +94,6 @@ def _read_regular(source: Path, relative: str):
             os.close(descriptor)
 
 
-def _privacy_rules(text: str, *, upstream_attribution: bool = False):
-    rules = {name for name, pattern in PRIVATE_PATTERNS if pattern.search(text)}
-    for match in EMAIL.finditer(text):
-        domain = match.group(1).lower()
-        if not upstream_attribution and not any(domain == allowed or domain.endswith("." + allowed) for allowed in EXAMPLE_DOMAINS):
-            rules.add("non-example-email")
-    return sorted(rules)
-
 
 def _read_protected(path: Path) -> ProtectedFile:
     """Hash a private regular file without following any symbolic links."""
@@ -193,23 +149,7 @@ def _public_paths(source: Path):
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         raise ExportError(f"{PUBLIC_FILE_LIST}: invalid-file-list-encoding") from None
-    paths = set()
-    for number, row in enumerate(text.splitlines(), 1):
-        if not row.strip() or row.startswith("#"):
-            continue
-        path = PurePosixPath(row)
-        if (row != row.strip() or path.is_absolute() or path.as_posix() != row
-                or any(part in (".", "..") for part in path.parts)
-                or any(char in row for char in "\\:*?[]{}")
-                or any(ord(char) < 32 for char in row)
-                or not (row in ROOT_FILES or row == "projects/.gitkeep"
-                        or (len(path.parts) > 1 and path.parts[0] in SOURCE_DIRS))):
-            raise ExportError(f"{PUBLIC_FILE_LIST}:{number}: invalid-public-file-path")
-        if row in paths:
-            raise ExportError(f"{PUBLIC_FILE_LIST}:{number}: duplicate-public-file-path")
-        paths.add(row)
-    if PUBLIC_FILE_LIST not in paths:
-        raise ExportError(f"{PUBLIC_FILE_LIST}: file-list-must-include-itself")
+    paths = parse_public_paths(text, ExportError)
     return paths, hashlib.sha256(data).hexdigest(), _signature(info)
 
 
@@ -386,25 +326,7 @@ def _in_export_boundary(path: Path, source: Path):
 
 
 def _publish_directory(staged: Path, destination: Path):
-    """Atomically rename without replacing even an empty competing directory."""
-    library = ctypes.CDLL(None, use_errno=True)
-    if sys.platform == "darwin":
-        rename = library.renamex_np
-        rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
-        rename.restype = ctypes.c_int
-        result = rename(os.fsencode(staged), os.fsencode(destination), 0x00000004)  # RENAME_EXCL
-    elif sys.platform.startswith("linux") and hasattr(library, "renameat2"):
-        rename = library.renameat2
-        rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
-        rename.restype = ctypes.c_int
-        result = rename(-100, os.fsencode(staged), -100, os.fsencode(destination), 1)  # RENAME_NOREPLACE
-    else:
-        raise ExportError("Atomic non-replacing directory export requires macOS or Linux with renameat2.")
-    if result:
-        code = ctypes.get_errno()
-        if code in (errno.EEXIST, errno.ENOTEMPTY):
-            raise ExportError("Output already exists; choose a new directory.")
-        raise ExportError(f"Atomic publication failed ({code}).")
+    return publish_directory(staged, destination, ExportError)
 
 
 def export(source: Path, destination: Path, manifest: Path | None = None, protect_files=()):

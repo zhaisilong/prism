@@ -88,7 +88,7 @@ Advanced Science 使用 `--template advanced-science`，默认研究论文；可
 
 研究文件放在 `projects/`。维护者公开同步时，只导出审核过的代码、模板和通用文档；整文件保护与敏感信息扫描用于辅助检查，仍需审核发布清单和修改差异。操作见[公开同步说明](docs/public-sync.md)。
 
-[安装 LaTeX](docs/install.zh-CN.md) · [三步使用指南](docs/guide.zh-CN.md) · [模板来源](docs/templates.md) · [高级用法](docs/reference.zh-CN.md)
+[开发与验证](docs/development.zh-CN.md) · [安装 LaTeX](docs/install.zh-CN.md) · [三步使用指南](docs/guide.zh-CN.md) · [模板来源](docs/templates.md) · [高级用法](docs/reference.zh-CN.md)
 
 Prism 自有代码与模板采用 [MIT License](LICENSE)；第三方文件及衍生样式保留相应许可和署名。开发维护规则见 [AGENTS.md](AGENTS.md)。
 
