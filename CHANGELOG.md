@@ -4,6 +4,10 @@ Record substantive changes under `Unreleased`; move completed entries into a dat
 
 ## Unreleased
 
+- 按模板、期刊、工作流、安全和测试运行器整理测试目录。
+
+- 按行为拆分公开导出与论文工作流测试，集中维护快速测试清单并增加套件选择检查。
+
 ## 2026.11.27
 
 - 重构模板目录、笔记与审稿解析及公开导出规则，保留原有命令和兼容入口。
