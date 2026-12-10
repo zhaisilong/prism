@@ -224,7 +224,7 @@ class PaperSkillInstallTests(unittest.TestCase):
             return original(repository)
 
         with mock.patch.object(installer, "generated_files", side_effect=edit_during_preparation):
-            with self.assertRaisesRegex(installer.InstallError, "(changed during preparation|在准备期间发生变化)"):
+            with self.assertRaisesRegex(installer.InstallError, "changed during preparation"):
                 installer.install(moved, self.skills)
         self.assertTrue((target / "SKILL.md").read_text().endswith("concurrent fixture edit\n"))
         self.assertFalse((self.skills.parent / "prism-skill-backups").exists())

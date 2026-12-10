@@ -1,54 +1,54 @@
-# Manuscript presentation
+# 稿件版式
 
-Read this when adapting an existing manuscript or changing typography, tables, or figures. Follow the user's selected template and article type. Its class, maintained supporting style, and starter examples define the layout; project-local overrides must be checked against them. Prism's generic styling is described separately below.
+适配已有稿件，或调整排版、表格、图片时阅读。以用户选定的模板和稿型为准：它的文档类、维护的配套样式和起始示例决定版式，项目内的覆盖设置要对照检查。Prism 通用样式在后文单独说明。
 
-## Establish the target and scope
+## 确定目标与范围
 
-- Read project metadata, the actual document class, preamble, included styles, and rebuild entrypoint. Identify the main text, supplementary material, bibliography, figures, and cross-document references before editing. Existing supplements may be named `si.tex` or use other filenames.
-- Compare with a fresh temporary initialization of the same template, article type, and language mode. A metadata/class mismatch needs an established target before replacing the class; do not reinitialize an existing manuscript to migrate its formatting.
-- When the request is to conform to a target template, actively correct confirmed inherited conflicts. Preserve scientific wording, values, precision, units, missing-value notation, labels, citation keys, and panel identities. Keep intentional semantic settings such as S numbering. For preview-only work, copy required sources and assets into a temporary project and leave the originals and published PDFs intact.
-- Retain the project's engine and bilingual setup unless the requested template requires a change. Chinese support supplements Chinese fonts while retaining the template's Latin and mathematical typography; it does not translate text.
+- 编辑前先读项目元数据、实际使用的文档类、导言区、引入的样式和重建入口，确认正文、补充材料、参考文献、图片和跨文档引用。已有的补充材料可能叫 `si.tex` 或其他文件名。
+- 与同一模板、稿型、语言模式的全新临时初始化结果对比。元数据与文档类不一致时，先确定目标再替换文档类；不要为迁移格式而对已有稿件重新初始化。
+- 要求对齐目标模板时，主动修正已确认的历史冲突。保留科学表述、数值、精度、单位、缺失值记法、标签、引用键和图板标识，保留 S 编号等有意的语义设置。仅做预览时，把所需源文件和资源复制到临时项目，原文件和已发布的 PDF 保持不变。
+- 除非目标模板要求变更，保持项目的引擎和双语设置。中文支持只是补充中文字体，保留模板的英文和数学排版，不翻译文字；编译以英文为底、中文叠加，所以中文稿译成英文时版式结构不变。
 
-## Correct inherited overrides
+## 修正继承来的覆盖设置
 
-Inspect both shared styles and local environments for font family/size, line spacing, page geometry, caption settings, table spacing, fixed dimensions, manual breaks, and float-placement overrides. A local support style can affect every display even when individual figures look clean in the source.
+同时检查共享样式和局部环境中的字体族与字号、行距、页面几何、图注设置、表格间距、固定尺寸、手动换行和浮动体位置覆盖。局部的配套样式会影响每一处图表，即使单个图在源码里看起来很干净。
 
-Adjust only settings that conflict with the chosen template or make the output unreadable. Do not globally delete `\small`, `\footnotesize`, `\tabcolsep`, or all local lengths: some maintained starters use them deliberately. Distinguish caption settings from table-body settings and image-internal typography. Prefer a small, scoped correction to layering another global style over the manuscript. Keep upstream class files unchanged; use the maintained Prism derivative or an appropriate project-local adjustment.
+只调整与所选模板冲突或使输出难以阅读的设置。不要全局删除 `\small`、`\footnotesize`、`\tabcolsep` 或所有局部长度：部分维护的起始模板是有意使用它们的。区分图注设置、表格正文设置和图内文字。优先做小而有范围的修正，不要在稿件上再叠加一层全局样式。保持上游文档类文件不变，使用 Prism 维护的衍生版本或合适的项目内调整。
 
-## Tables
+## 表格
 
-- Restore the target template's caption and table-body styling before optimizing density. Follow its caption placement and place `\label` after the caption. Use the template's own table macros where supplied; Prism-specific macros are not portable to every journal.
-- Size to the current `\linewidth`, accounting for single-column, two-column, and nested environments. Wrap text columns and long headers before reducing font size. Use `tabularx` or explicit column widths when supported; retain consistent units and meaningful row grouping.
-- Align numerical values and uncertainty with `siunitx` where compatible. Set `table-format` for the actual digit range, retaining the original precision and missing-value convention. For example, `S[table-format=1.3(3)]` accepts `0.385 +- 0.006`.
-- If a table remains too wide, use a template-supported spanning `table*`, split related panels, or arrange an appropriate landscape page. Preserve content and keep panel styles consistent. Do not make whole-table scaling or tiny text the default remedy.
-- Use `longtable` with repeated headers and continuation text for multipage tables where the template supports it, typically in a single-column supplement. Do not put it inside a float. Keep table notes at the template's intended size and width.
+- 先恢复目标模板的图注与表格正文样式，再优化密度。遵循其图注位置，`\label` 放在图注之后。模板提供表格宏时使用它们；Prism 专有的宏并不适用于每个期刊。
+- 按当前 `\linewidth` 定尺寸，考虑单栏、双栏和嵌套环境。先让文本列和长表头换行，再考虑缩小字号。支持时使用 `tabularx` 或明确的列宽，保持单位一致和有意义的行分组。
+- 兼容时用 `siunitx` 对齐数值和不确定度。按实际位数设置 `table-format`，保留原有精度和缺失值记法，例如 `S[table-format=1.3(3)]` 可接受 `0.385 +- 0.006`。
+- 表仍然过宽时，使用模板支持的跨栏 `table*`、拆分相关子表，或安排合适的横向页面。保留内容并保持各子表样式一致；不要默认整表缩放或使用极小字号。
+- 模板支持时，多页表格用带重复表头和续表提示的 `longtable`，一般放在单栏的补充材料中，不要放进浮动体。表注保持模板预期的字号和宽度。
 
-## Figures and captions
+## 图片与图注
 
-- Prefer vector PDF for plots and diagrams. Retain suitable raster originals and check their effective resolution at the final size. Do not rasterize vectors or stretch the image to fit.
-- Replace inherited absolute dimensions with a deliberate width relative to the current `\linewidth` when appropriate. Bound height with `keepaspectratio` when necessary; reserve space for the full caption, caption gap, and surrounding template spacing. A fixed fraction of `\textheight` alone cannot accommodate every long legend.
-- Preserve the caption's scientific content and panel identities. Keep its placement, font, and spacing consistent with the target template. Use the template's supported multipanel layout and keep related panels aligned at readable sizes.
-- Inspect axis labels, legends, units, annotations, and panel labels at the final PDF size. Their embedded fonts do not change when LaTeX fonts change. If editable plotting sources are available within the authorized project, adjust presentation and re-export while preserving data, calculations, scales, and labels. Inspect the new image. Do not recreate data or paint over a flattened figure to imitate a font change.
-- Without editable sources, try a larger display width, a template-supported spanning `figure*`, or a different panel arrangement without cropping content. Report any remaining readability limit rather than claiming it was fixed by caption changes.
-- Start with the target template's normal float behavior. Remove inherited forced placement or manual spacing only when it causes a demonstrated problem; inspect placement near first references and avoid large unexplained gaps.
+- 曲线图和示意图优先用矢量 PDF。保留合适的位图原件，并在最终尺寸下检查有效分辨率。不要把矢量图栅格化，也不要拉伸图片来凑尺寸。
+- 合适时，用相对于当前 `\linewidth` 的明确宽度替换继承来的绝对尺寸。必要时用 `keepaspectratio` 限制高度，并为完整图注、图注间距和模板周围的间距预留空间。单靠 `\textheight` 的固定比例无法容纳每一条长图例。
+- 保留图注的科学内容和图板标识，位置、字体和间距与目标模板一致。使用模板支持的多图板布局，让相关图板对齐且尺寸可读。
+- 在最终 PDF 尺寸下检查坐标轴标签、图例、单位、标注和图板标签。它们嵌入的字体不会随 LaTeX 字体而变。若授权项目内有可编辑的绘图源，调整展示并重新导出，同时保持数据、计算、刻度和标签不变，并检查新图。不要重造数据，也不要覆盖已扁平化的图来模仿字体变化。
+- 没有可编辑源时，尝试增大展示宽度、使用模板支持的跨栏 `figure*` 或换一种图板排布，但不要裁剪内容。如实报告仍存在的可读性限制，不要声称靠修改图注就已解决。
+- 先采用目标模板的常规浮动行为。仅在证明造成问题时才去掉继承来的强制位置或手动间距；检查图表在首次引用附近的位置，避免出现无法解释的大块空白。
 
-## Equations, supplements, and project builds
+## 公式、补充材料与项目构建
 
-- Use `align` for related equalities, `split` inside `equation` for one numbered multiline expression, and `subequations` for a numbered group. Preserve mathematical meaning, symbols, labels, and reference targets while fitting the available column width.
-- Most starters provide an independent `supplementary.tex` with S-prefixed counters and its own bibliography. Science Advances instead combines its supplement with the main manuscript. Keep the chosen template's structure and an existing project's actual filenames.
-- Build an independent starter supplement with `--main supplementary.tex --no-build-script`; use the same option for `examples.tex` or a separate graphical abstract. This preserves the main rebuild entrypoint. Existing projects with shared references or custom `all/main/si` steps must keep those steps: a single-target wrapper call can bypass reference-map generation. Verify cross-document references against real compiler output.
-- Nature defaults to a Prism-maintained `article` draft. Existing or explicitly imported `sn-jnl` projects retain their class typography and project engine; do not add `prism-paper.sty`. These drafts do not replace journal-specific final-file preparation.
+- 相关等式用 `align`，一个带编号的多行表达式用 `equation` 内的 `split`，一组带编号的公式用 `subequations`。在适应栏宽的同时保留数学含义、符号、标签和引用目标。
+- 多数起始模板提供独立的 `supplementary.tex`，使用 S 前缀计数器和自己的参考文献。Science Advances 则把补充材料与正文合在一起。保持所选模板的结构和现有项目的实际文件名。
+- 用 `--main supplementary.tex --no-build-script` 构建独立的起始补充材料；`examples.tex` 或单独的图形摘要也用同样的选项，这样主重建入口不会被覆盖。共用参考文献或有自定义 `all/main/si` 步骤的现有项目必须保留这些步骤：单目标的入口调用可能跳过引用映射的生成。跨文档引用要对照真实的编译输出验证。
+- Nature 默认是 Prism 维护的 `article` 草稿。已有的或显式导入的 `sn-jnl` 项目保留其文档类排版和项目引擎，不要加入 `prism-paper.sty`。这些草稿不能替代期刊要求的最终文件准备。
 
-## Generic Prism template only
+## 仅限通用 Prism 模板
 
-For `--template prism`, `prism-paper.sty` is the reusable presentation layer. Its A4, 11 pt starter uses TeX Gyre Termes text and mathematics, Heros table/caption text, and Fandol Chinese fonts with XeLaTeX or LuaLaTeX. Captions use 9.5/12.5 pt, table cells 9.5/12 pt, and table notes 8.5 pt. These settings are independent of body line spacing and are not defaults for journal templates.
+对 `--template prism`，`prism-paper.sty` 是可复用的展示层。它的 A4、11 pt 起始模板使用 TeX Gyre Termes 正文与数学、Heros 表格和图注文字，以及 XeLaTeX 或 LuaLaTeX 下的 Fandol 中文字体。图注 9.5/12.5 pt，表格单元 9.5/12 pt，表注 8.5 pt；这些设置与正文行距无关，也不是期刊模板的默认值。
 
-Generic tables inherit `\paperTableStyle`; `Y` and `P{width}` provide text columns, and `\paperTableNote` and `\paperPanelTitle` handle notes and panels. Its results section demonstrates top-aligned subfigures and `\paperFigurePlaceholder`. Its independent `examples.tex` includes repeated-header longtables, a landscape numerical table, and equation examples. Copy only compatible environments when using another template; do not inject the whole generic style. All demonstration data and graphics are synthetic, and example citations should remain only when relevant.
+通用表格继承 `\paperTableStyle`；`Y` 和 `P{width}` 提供文本列，`\paperTableNote` 和 `\paperPanelTitle` 处理表注和子表标题。结果部分演示了顶对齐的子图和 `\paperFigurePlaceholder`。独立的 `examples.tex` 含重复表头的 longtable、横向数值表和公式示例。使用其他模板时只复制兼容的环境，不要整体注入通用样式。所有演示数据和图形都是合成的，示例引用只在相关时保留。
 
-## Verification and delivery
+## 验证与交付
 
-Use the existing project build workflow with strict checks, or `scripts/latex-paper.sh PAPER_DIR --strict --no-build-script` for a simple temporary project. A successful strict build checks missing glyphs, unresolved references, and significant horizontal overflow; it cannot prove template conformity or image readability.
+对现有项目使用其构建流程加严格检查；简单的临时项目用 `scripts/latex-paper.sh PAPER_DIR --strict --no-build-script`。严格构建成功只检查缺字、未解析引用和明显的水平溢出，不能证明模板合规或图片可读。
 
-Compare the PDF with the same-template sample at normal reading scale: check the first page, densest tables and figures, long captions, references, multipage table headers, and representative page transitions. Check both main and supplementary material without mechanically imposing main-text typography on the supplement. Exercise the affected engine and language modes after font changes, and confirm sources contain no newly generated build intermediates. Recheck scientific text, numerical values, citation keys, panel identities, and reference resolution after the edits.
+按正常阅读比例与同模板样例的 PDF 对比：检查首页、最密集的图表、长图注、参考文献、多页表头和有代表性的分页。正文与补充材料都要检查，不要机械地把正文排版强加给补充材料。更换字体后，在受影响的引擎和语言模式下各跑一遍，并确认源目录没有新生成的构建中间文件。修改后重新核对科学文字、数值、引用键、图板标识和引用解析。
 
-Deliver the PDF and actual rebuild command, summarize the formatting changes and any remaining figure-source limitation, and keep private reports, filenames, and research-derived examples out of public documentation or release assets.
+交付 PDF 和实际的重建命令，概述格式修改和仍存在的图源限制；私有报告、文件名和来自研究的示例不得进入公开文档或发布资源。

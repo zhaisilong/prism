@@ -44,7 +44,7 @@ def _render_script(
     if workflow not in WORKFLOW_WRAPPERS:
         raise ValueError(f"Unsupported workflow: {workflow}")
     identity = _identity(input_path, project_dir)
-    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"  # 仅用于识别仓库
+    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"  # only used to recognize a Prism checkout
     wrapper = WORKFLOW_WRAPPERS[workflow]
     first_argument = '"$SCRIPT_DIR"' if workflow == "paper-latex" else _path_word(input_path, project_dir)
     command_words = ['"${RUNNER[@]}"', '"$ENTRYPOINT"', first_argument, "--out", _path_word(output_path, project_dir)]
@@ -65,12 +65,12 @@ is_prism_project() {{
   [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/skills/{entrypoint}" ]]
 }}
 
-# 查找顺序：PRISM_PROJECT_DIR，其次从脚本所在目录向上查找，最后查找工作区内同级的 prism 仓库。
-# 不再记录构建机器上的绝对路径，避免分享项目时泄漏本机目录。
+# Lookup order: PRISM_PROJECT_DIR, then upward from this script, then a sibling prism/ checkout.
+# The build machine's absolute path is deliberately not recorded, so sharing a project leaks no local paths.
 PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
 if [[ -n "$PROJECT_DIR" ]]; then
   if ! is_prism_project "$PROJECT_DIR"; then
-    echo "PRISM_PROJECT_DIR 未包含 Prism 工作流：$PROJECT_DIR" >&2
+    echo "PRISM_PROJECT_DIR does not contain the Prism workflow: $PROJECT_DIR" >&2
     exit 1
   fi
 else
@@ -88,7 +88,7 @@ else
     candidate="$(dirname "$candidate")"
   done
   if [[ -z "$PROJECT_DIR" ]]; then
-    echo "未找到 Prism 仓库。请将 PRISM_PROJECT_DIR 设为 Prism 仓库路径。" >&2
+    echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository." >&2
     exit 1
   fi
 fi
@@ -144,14 +144,14 @@ def write_build_script(
         if not _matches(existing, workflow, identity):
             if not force:
                 print(
-                    f"警告：已保留现有 {destination}；使用 --force-build-script "
-                    "可备份并替换。",
+                    f"Warning: kept existing {destination}; use --force-build-script "
+                    "to back it up and replace it.",
                     file=sys.stderr,
                 )
                 return None
             backup = _backup_path(destination)
             destination.replace(backup)
-            print(f"已备份构建脚本：{backup}")
+            print(f"Backed up build script: {backup}")
 
     content = _render_script(workflow, input_path, output_path, project_dir, options)
     fd, temporary = tempfile.mkstemp(
@@ -165,5 +165,5 @@ def write_build_script(
         os.replace(temporary_path, destination)
     finally:
         temporary_path.unlink(missing_ok=True)
-    print(f"已写入构建脚本：{destination}")
+    print(f"Wrote build script: {destination}")
     return destination

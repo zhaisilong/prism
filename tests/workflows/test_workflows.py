@@ -87,7 +87,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
                 destination.write_bytes(b"previous published PDF")
                 result = self.run_cli(workflow, [str(cli_input), "--no-build-script"])
                 self.assertNotEqual(result.returncode, 0)
-                self.assertRegex(result.stderr, "(Unsupported|不支持)")
+                self.assertRegex(result.stderr, "Unsupported")
                 self.assertEqual(destination.read_bytes(), b"previous published PDF")
                 self.assertEqual(list(self.work.iterdir()), [])
                 self.assert_no_intermediates(source.parent)
@@ -132,7 +132,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
         destination.write_bytes(b"previous PDF")
         result = self.run_cli("notes-latex", [str(cli_input), "--strict", "--no-build-script"], mode="strict-failure")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("严格检查未通过", result.stderr)
+        self.assertIn("Strict LaTeX checks failed", result.stderr)
         self.assertEqual(destination.read_bytes(), b"previous PDF")
         self.assertEqual(list(self.work.iterdir()), [])
         self.assert_no_intermediates(source.parent)
@@ -210,7 +210,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
         result = self.run_cli("paper-latex", [str(project), "--check-deps", "--template", "journal/jacs"])
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("achemso.sty: MISSING", result.stdout)
-        self.assertNotIn("(Invalid Prism template metadata|Prism 模板元数据无效)", result.stderr)
+        self.assertNotIn("Invalid Prism template metadata", result.stderr)
 
     def test_science_default_initialization_needs_neither_source_nor_tex(self):
         target = self.root / "new science parent" / "paper"

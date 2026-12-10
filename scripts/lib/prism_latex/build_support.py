@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Prism 工作流共用的依赖、字体与构建辅助函数。
+"""Shared dependency, font, and build helpers for Prism workflows.
 
-编译以英文字体和英文模板为底（TeX Gyre），中文通过 xeCJK 或 luatexja 叠加，
-因此从中文稿切换为英文稿时无需改动结构。
+Compilation is English-based (TeX Gyre fonts, English templates); Chinese is
+layered on with xeCJK or luatexja, so switching a manuscript from Chinese to
+English needs no structural change.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ CJK_FONTS = (
     "FandolSong-Regular.otf", "FandolSong-Bold.otf",
     "FandolHei-Regular.otf", "FandolHei-Bold.otf", "FandolFang-Regular.otf",
 )
-DEFAULT_OVERFULL_LIMIT = 2.0  # 严格模式下允许的最大 Overfull hbox（pt）
+DEFAULT_OVERFULL_LIMIT = 2.0  # largest overfull hbox (pt) tolerated in strict mode
 STRICT_PATTERNS = (
     re.compile(r"Missing character:"),
     re.compile(r"(?:Citation|Reference) .+ undefined", re.IGNORECASE),
@@ -47,27 +48,27 @@ def project_version() -> str:
     try:
         version = path.read_text(encoding="utf-8").strip()
     except OSError as exc:
-        raise SystemExit(f"无法读取 Prism 版本：{path}：{exc}") from exc
+        raise SystemExit(f"Cannot read Prism version: {path}: {exc}") from exc
     if not re.fullmatch(r"\d{4}\.\d{2}\.\d{2}(?:\.[1-9]\d*)?", version):
-        raise SystemExit(f"{path} 中的 Prism 版本无效：应为 YYYY.MM.DD 或 YYYY.MM.DD.N。")
+        raise SystemExit(f"Invalid Prism version in {path}: expected YYYY.MM.DD or YYYY.MM.DD.N.")
     try:
         dt.date.fromisoformat(version[:10].replace(".", "-"))
     except ValueError as exc:
-        raise SystemExit(f"Prism 版本中的日期无效：{version}") from exc
+        raise SystemExit(f"Invalid calendar date in Prism version: {version}") from exc
     return version
 
 
 def choose_engine(requested: str) -> str:
     if requested != "auto":
         if requested not in SUPPORTED_ENGINES:
-            raise SystemExit(f"不支持的引擎：{requested}")
+            raise SystemExit(f"Unsupported engine: {requested}")
         if not shutil.which(requested):
-            raise SystemExit(f"PATH 中未找到 {requested}。")
+            raise SystemExit(f"{requested} was not found on PATH.")
         return requested
     for engine in ENGINES:
         if shutil.which(engine):
             return engine
-    raise SystemExit("PATH 中未找到 xelatex 或 lualatex。")
+    raise SystemExit("Neither xelatex nor lualatex was found on PATH.")
 
 
 def dependency_report(
@@ -75,7 +76,7 @@ def dependency_report(
     include_latin_fonts: bool = True, include_cjk: bool = True,
 ) -> tuple[bool, list[str]]:
     if engine not in ("auto", *SUPPORTED_ENGINES):
-        raise SystemExit(f"不支持的引擎：{engine}")
+        raise SystemExit(f"Unsupported engine: {engine}")
     available_engines = {name: shutil.which(name) for name in SUPPORTED_ENGINES}
     selected = (
         next((name for name in ENGINES if available_engines[name]), None)
@@ -150,10 +151,10 @@ def font_setup(engine: str, cjk: bool) -> str:
 def latexmk_command(
     engine: str, tex_name: str, outdir: Path | None = None, *, allow_shell_escape: bool = False,
 ) -> list[str]:
-    """构建 latexmk 命令；默认显式禁用 shell escape，防止不可信 TeX 执行外部命令。"""
+    """Build the latexmk command; shell escape is disabled by default so untrusted TeX cannot run external commands."""
     modes = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}
     if engine not in modes:
-        raise SystemExit(f"不支持的引擎：{engine}")
+        raise SystemExit(f"Unsupported engine: {engine}")
     command = [
         "latexmk",
         modes[engine],
@@ -190,4 +191,4 @@ def enforce_strict(log_text: str, overfull_limit: float = DEFAULT_OVERFULL_LIMIT
             failures.append(line.strip())
     if failures:
         unique = list(dict.fromkeys(failures))
-        raise SystemExit("严格检查未通过：\n" + "\n".join(unique[:40]))
+        raise SystemExit("Strict LaTeX checks failed:\n" + "\n".join(unique[:40]))

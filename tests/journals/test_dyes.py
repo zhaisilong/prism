@@ -119,7 +119,7 @@ class DyesTests(TemplateSupport, unittest.TestCase):
                 path.unlink()
                 try:
                     with mock.patch.object(templates, "ASSET_DIR", assets):
-                        with self.assertRaisesRegex(SystemExit, "(missing|缺失)"):
+                        with self.assertRaisesRegex(SystemExit, "missing"):
                             self.initialize(target, article_type="review", force=True)
                     self.assertEqual(self.inventory(target), before)
                     self.assertFalse(target.with_name(target.name + ".backup").exists())

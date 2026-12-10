@@ -1,6 +1,7 @@
-"""Prism 测试支持包。
+"""Prism test support package.
 
-测试期间把失败日志重定向到临时目录，避免写入真实的用户缓存目录。
+During tests, failure logs are redirected to a temporary directory so the real
+user cache directory is never written.
 """
 import atexit
 import os

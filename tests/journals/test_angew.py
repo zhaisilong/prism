@@ -83,7 +83,7 @@ class AngewTests(AngewSupport, unittest.TestCase):
                 invalid = dict(metadata, article_type=value)
                 original = json.dumps(invalid).encode()
                 path.write_bytes(original)
-                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
+                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
                     templates.template_for_project(project)
                 self.assertEqual(path.read_bytes(), original)
 
@@ -141,7 +141,7 @@ class AngewTests(AngewSupport, unittest.TestCase):
         self.initialize(target, article_type="communication", language="english")
         (target / "local.txt").write_bytes(b"synthetic local note")
         before = self.inventory(target)
-        with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
+        with self.assertRaisesRegex(SystemExit, "not empty"):
             self.initialize(target, article_type="review")
         self.assertEqual(self.inventory(target), before)
         self.initialize(target, article_type="review", force=True)
@@ -169,7 +169,7 @@ class AngewTests(AngewSupport, unittest.TestCase):
                     self.assertEqual(list(target.parent.glob(target.name + ".backup*")), [])
             original_class.write_bytes(content)
             (assets / "angew-template/common/prism-angew.bst").unlink()
-            with self.assertRaisesRegex(SystemExit, "(missing|缺失)"):
+            with self.assertRaisesRegex(SystemExit, "missing"):
                 self.initialize(target, article_type="review", force=True)
             self.assertEqual(self.inventory(target), before)
             self.assertEqual(list(target.parent.glob(target.name + ".backup*")), [])

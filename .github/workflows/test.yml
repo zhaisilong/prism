@@ -1,4 +1,4 @@
-name: 测试
+name: Tests
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   quick:
-    # 不依赖 TeX 的快速检查，覆盖 Python 3.9 至 3.13。
+    # TeX-independent quick checks on Python 3.9 through 3.13.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -22,15 +22,15 @@ jobs:
       - run: python3 -B scripts/export-public-code.py --check
 
   full:
-    # 完整工具链：在固定的 TeX Live 容器中编译真实模板。
+    # Full toolchain: compile real templates in a pinned TeX Live container.
     runs-on: ubuntu-latest
     container: texlive/texlive:TL2025-historic
     steps:
       - uses: actions/checkout@v4
-      - name: 安装 Python 与 latexmk
+      - name: Install Python and latexmk
         run: |
           apt-get update
           apt-get install -y --no-install-recommends python3 git latexmk
-      - name: 检查依赖
+      - name: Check dependencies
         run: scripts/latex-paper.sh --check-deps
       - run: scripts/test.sh --full

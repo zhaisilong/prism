@@ -26,9 +26,9 @@ def main(argv=None):
     argument_parser = parser()
     args = argument_parser.parse_args(argv)
     if args.json and not args.show:
-        argument_parser.error("--json 需要配合 --show TEMPLATE。")
+        argument_parser.error("--json requires --show TEMPLATE.")
     if args.group_by is not None and (args.show or args.validate):
-        argument_parser.error("--group-by 仅适用于模板列表。")
+        argument_parser.error("--group-by applies only to the template list.")
     if args.validate:
         issues = CATALOG.validate()
         if issues:

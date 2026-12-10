@@ -31,12 +31,12 @@ class BuildJob:
     failure_context: str | None = None
     tail_lines: int = 80
     outdir_argument: bool = False
-    failure_log: Path | None = None  # 编译失败时保存完整输出的位置
+    failure_log: Path | None = None  # where the full output is saved when compilation fails
     overfull_limit: float = DEFAULT_OVERFULL_LIMIT
 
     def __post_init__(self) -> None:
         if not self.tex_input or self.tail_lines < 1:
-            raise ValueError("构建需要 TeX 输入文件和正的日志尾部行数。")
+            raise ValueError("A build needs a TeX input and a positive log-tail length.")
         if self.env is not None:
             object.__setattr__(self, "env", MappingProxyType(dict(self.env)))
 
@@ -73,18 +73,18 @@ def execute_build(job: BuildJob) -> BuildResult:
             try:
                 job.failure_log.parent.mkdir(parents=True, exist_ok=True)
                 job.failure_log.write_text(result.stdout, encoding="utf-8")
-                saved = f"\n完整日志已保存：{job.failure_log}"
+                saved = f"\nFull log saved: {job.failure_log}"
             except OSError:
                 pass
-        raise SystemExit(f"LaTeX 编译失败：{context}\n{tail}{saved}")
+        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}{saved}")
     pdf = job.output_dir / f"{Path(job.tex_input).stem}.pdf"
     if not pdf.is_file():
-        raise SystemExit(f"LaTeX 已结束，但未生成 {pdf}")
+        raise SystemExit(f"LaTeX finished but did not create {pdf}")
     log_path = pdf.with_suffix(".log")
     try:
         log = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
-        raise SystemExit(f"无法读取 LaTeX 日志：{log_path}") from exc
+        raise SystemExit(f"Cannot read LaTeX log: {log_path}") from exc
     if job.strict:
         enforce_strict(log, job.overfull_limit)
     return BuildResult(pdf, log, result.stdout, tuple(warning_summary(log)))
@@ -194,7 +194,7 @@ def publish_artifacts(artifacts: Sequence[Artifact]) -> None:
 
 
 def build_info_path(pdf_destination: Path) -> Path:
-    """PDF 旁的构建溯源文件路径。"""
+    """Path of the build-provenance file beside the PDF."""
     return pdf_destination.with_name(f"{pdf_destination.stem}.build-info.json")
 
 
@@ -202,9 +202,9 @@ FAILURE_LOGS_KEPT = 20
 
 
 def failure_log_dir() -> Path:
-    """失败日志目录：PRISM_FAILURE_LOG_DIR，否则 $XDG_CACHE_HOME/prism/failures。
+    """Failure-log directory: PRISM_FAILURE_LOG_DIR, else $XDG_CACHE_HOME/prism/failures.
 
-    日志不写入源目录或输出目录，以保持项目目录整洁。
+    Logs are never written to the source or output directory, which stay clean.
     """
     explicit = os.environ.get("PRISM_FAILURE_LOG_DIR")
     if explicit:
@@ -214,7 +214,7 @@ def failure_log_dir() -> Path:
 
 
 def failure_log_path(pdf_destination: Path) -> Path:
-    """编译失败时完整日志的保存位置，文件名带时间戳；只保留最近若干份。"""
+    """Timestamped location for a failed build's full log; only the newest few are kept."""
     directory = failure_log_dir()
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     try:

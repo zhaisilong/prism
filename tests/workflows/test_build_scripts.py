@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_writer(skill: str):
-    """三个工作流共用同一个脚本生成器，直接从共享库导入。"""
+    """All three workflows share one script writer; import it from the shared library."""
     sys.path.insert(0, str(ROOT / "scripts/lib"))
     from prism_latex import build_script
     return build_script

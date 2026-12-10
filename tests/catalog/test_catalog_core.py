@@ -123,7 +123,7 @@ class CatalogCoreTests(unittest.TestCase):
         marker.write_bytes(b"synthetic local material")
         missing = self.assets / "example" / "common" / "supplementary.tex"
         missing.unlink()
-        with self.assertRaisesRegex(SystemExit, "(assets are missing|资源缺失)"):
+        with self.assertRaisesRegex(SystemExit, "assets are missing"):
             plan_initialization(destination, True, "example", language="english",
                                 catalog=self.catalog, context=self.context)
         self.assertEqual(list(destination.iterdir()), [marker])
@@ -137,7 +137,7 @@ class CatalogCoreTests(unittest.TestCase):
         plan = plan_initialization(destination, True, "example", language="english",
                                    catalog=self.catalog, context=self.context)
         (self.assets / "example" / "research" / "main.tex").write_text("changed asset\n")
-        with self.assertRaisesRegex(SystemExit, "(assets changed|资源在准备期间)"):
+        with self.assertRaisesRegex(SystemExit, "assets changed"):
             apply_initialization(plan)
         self.assertEqual(marker.read_bytes(), b"synthetic local material")
         self.assertFalse(destination.with_name("existing.backup").exists())
@@ -158,7 +158,7 @@ class CatalogCoreTests(unittest.TestCase):
         source.rename(original)
         source.symlink_to(original, target_is_directory=True)
         destination = self.root / "missing" / "target"
-        with self.assertRaisesRegex(SystemExit, "(symbolic links|符号链接)"):
+        with self.assertRaisesRegex(SystemExit, "symbolic links"):
             plan_initialization(destination, False, "example", language="english",
                                 catalog=self.catalog, context=self.context)
         self.assertFalse(destination.parent.exists())

@@ -1,7 +1,8 @@
-"""构建溯源：记录一次构建所用的引擎、TeX Live、字体与输入文件哈希。
+"""Build provenance: engine, TeX Live, fonts, and input-file hashes for one build.
 
-几个月后更换 TeX Live 或字体，同一份源码可能排版不同。每次成功构建都会
-在 PDF 旁生成 ``<名称>.build-info.json``，便于还原当时的环境。
+After TeX Live or the fonts change, the same source can typeset differently.
+Every successful build writes ``<name>.build-info.json`` beside the PDF so the
+environment can be reconstructed later.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ def sha256_file(path: Path) -> str:
 
 
 def _first_line(command: list[str]) -> str | None:
-    """返回命令输出的首行；命令缺失或失败时返回 None。"""
+    """Return the first output line of a command, or None if it is missing or fails."""
     if not shutil.which(command[0]):
         return None
     try:
@@ -64,7 +65,7 @@ def collect_build_info(
     *, workflow: str, engine: str, inputs: Iterable[Path], root: Path | None = None,
     strict: bool = False, warnings: Iterable[str] = (),
 ) -> dict:
-    """汇总构建环境。``inputs`` 记录相对 ``root`` 的路径与 SHA-256。"""
+    """Collect the build environment; ``inputs`` are recorded as paths relative to ``root`` with SHA-256."""
     sources = {}
     for path in sorted({Path(item).resolve() for item in inputs}):
         if not path.is_file():

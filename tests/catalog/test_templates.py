@@ -312,6 +312,6 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
             with self.subTest(metadata=metadata):
                 original = json.dumps(metadata).encode()
                 metadata_path.write_bytes(original)
-                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
+                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
                     templates.template_for_project(self.root)
                 self.assertEqual(metadata_path.read_bytes(), original)

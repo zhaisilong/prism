@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""将审稿意见草稿转换为紧凑的 LaTeX 报告，并可选生成 PDF。"""
+"""Convert reviewer-report drafts to a compact LaTeX report and optional PDF."""
 
 from __future__ import annotations
 
@@ -326,24 +326,24 @@ def compile_tex(
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"Prism {project_version()}")
-    parser.add_argument("input", nargs="?", type=Path, help="输入文件（.md、.txt、.docx 或含文本层的 .pdf）")
-    parser.add_argument("--outdir", type=Path, help="最终输出目录；默认与输入同目录。编译在临时目录中进行。")
-    parser.add_argument("--out", type=Path, help="面向作者的输出路径，优先于 --outdir；配合 --no-compile 时后缀变为 .tex。")
-    parser.add_argument("--basename", help="不含扩展名的输出基础名。")
-    parser.add_argument("--journal", help="覆盖期刊名称。")
-    parser.add_argument("--journal-short", help="页眉使用的期刊简称。")
-    parser.add_argument("--review-id", help="覆盖审稿或稿件编号。")
-    parser.add_argument("--title", help="覆盖论文标题。")
-    parser.add_argument("--decision", help="覆盖审稿结论或建议。")
-    parser.add_argument("--date", default=dt.date.today().isoformat(), help="印在报告上的日期，默认今天。")
-    parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto", help="LaTeX 引擎。")
-    parser.add_argument("--strict", action="store_true", help="缺字、引用未定义或 Overfull 超限时失败")
-    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="严格模式下允许的最大 Overfull hbox（pt，默认 2.0）")
-    parser.add_argument("--keep-work", action="store_true", help="保留临时构建目录")
-    parser.add_argument("--check-deps", action="store_true", help="检查命令、宏包与可选输入支持")
-    parser.add_argument("--no-compile", action="store_true", help="导出作者版与编辑版 .tex，不需要 TeX 编译器。")
-    parser.add_argument("--no-build-script", action="store_true", help="构建成功后不生成 prism-build.sh")
-    parser.add_argument("--force-build-script", action="store_true", help="备份并替换冲突的 prism-build.sh")
+    parser.add_argument("input", nargs="?", type=Path, help="Input .md, .txt, .docx, or text-based .pdf file")
+    parser.add_argument("--outdir", type=Path, help="Final output directory; defaults beside the input. Compilation uses a temporary directory.")
+    parser.add_argument("--out", type=Path, help="Author-facing output path; takes precedence over --outdir. With --no-compile, the suffix becomes .tex.")
+    parser.add_argument("--basename", help="Output base name without extension.")
+    parser.add_argument("--journal", help="Journal name override.")
+    parser.add_argument("--journal-short", help="Short journal name for the page header.")
+    parser.add_argument("--review-id", help="Review or manuscript ID override.")
+    parser.add_argument("--title", help="Paper title override.")
+    parser.add_argument("--decision", help="Decision/recommendation override.")
+    parser.add_argument("--date", default=dt.date.today().isoformat(), help="Printed date, default: today.")
+    parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto", help="LaTeX engine.")
+    parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
+    parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
+    parser.add_argument("--check-deps", action="store_true", help="Check commands, packages, and optional input support")
+    parser.add_argument("--no-compile", action="store_true", help="Export persistent author/editor .tex files without requiring a TeX compiler.")
+    parser.add_argument("--no-build-script", action="store_true", help="Do not create prism-build.sh after a successful build")
+    parser.add_argument("--force-build-script", action="store_true", help="Back up and replace a conflicting prism-build.sh")
     return parser
 
 
@@ -363,20 +363,20 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(rows))
         return 0 if ok else 1
     if args.input is None:
-        raise SystemExit("除 --check-deps 外，必须提供 INPUT。")
+        raise SystemExit("INPUT is required unless --check-deps is used.")
 
     input_path = args.input.expanduser().resolve()
     if not input_path.exists():
-        raise SystemExit(f"未找到输入文件：{input_path}")
+        raise SystemExit(f"Input file not found: {input_path}")
     if not input_path.is_file():
-        raise SystemExit(f"输入路径不是文件：{input_path}")
+        raise SystemExit(f"Input is not a file: {input_path}")
 
     engine = (
         "xelatex" if args.engine == "auto" else args.engine
     ) if args.no_compile else choose_engine(args.engine)
     basename = args.basename or default_basename(input_path)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", basename):
-        raise SystemExit("--basename 只能包含字母、数字、点、下划线和连字符。")
+        raise SystemExit("--basename must contain only letters, digits, dot, underscore, and hyphen.")
     if args.out:
         destination = args.out.expanduser().resolve()
     else:
@@ -389,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{destination.stem}_editor_notes{destination.suffix}"
     )
     if input_path in (destination, editor_destination):
-        raise SystemExit("输出路径不得覆盖输入文件。")
+        raise SystemExit("The output paths must not replace the input file.")
 
     workspace = Workspace("prism-review-latex.", keep=args.keep_work)
     outdir = workspace.path
@@ -410,7 +410,7 @@ def main(argv: list[str] | None = None) -> int:
                 artifacts.append(Artifact(editor_notes_path, editor_destination))
             publish_artifacts(artifacts)
             for artifact in artifacts:
-                print(f"已生成 TeX：{artifact.destination}")
+                print(f"Wrote TeX: {artifact.destination}")
             return 0
         pdf_path, log = compile_tex(
             tex_path, engine, args.strict,
@@ -418,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         warnings = warning_summary(log)
         if warnings:
-            print("LaTeX 警告：\n" + "\n".join(warnings[:20]), file=sys.stderr)
+            print("LaTeX warnings:\n" + "\n".join(warnings[:20]), file=sys.stderr)
         editor_notes_pdf = None
         if editor_notes_path:
             editor_notes_pdf, editor_log = compile_tex(
@@ -427,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             editor_warnings = warning_summary(editor_log)
             if editor_warnings:
-                print("编辑意见 LaTeX 警告：\n" + "\n".join(editor_warnings[:20]), file=sys.stderr)
+                print("Editor-notes LaTeX warnings:\n" + "\n".join(editor_warnings[:20]), file=sys.stderr)
         artifacts = [Artifact(pdf_path, destination)]
         if editor_notes_pdf:
             artifacts.append(Artifact(editor_notes_pdf, editor_destination))
@@ -439,9 +439,9 @@ def main(argv: list[str] | None = None) -> int:
         publish_artifacts(artifacts)
         for artifact in artifacts:
             if artifact.destination.suffix == ".pdf":
-                print(f"已生成 PDF：{artifact.destination}")
+                print(f"Wrote PDF: {artifact.destination}")
         if not editor_notes_pdf and editor_destination.exists():
-            print("警告：输出旁存在旧的编辑意见 PDF，未删除。", file=sys.stderr)
+            print("Warning: an older editor-notes PDF exists beside the output; it was not removed.", file=sys.stderr)
         if not args.no_build_script:
             script_options = ["--engine", args.engine, "--date", args.date, "--basename", basename]
             for option, value in (
@@ -469,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         workspace.__exit__(None, None, None)
         if args.keep_work:
-            print(f"已保留工作目录：{outdir}", file=sys.stderr)
+            print(f"Kept work directory: {outdir}", file=sys.stderr)
 
 
 def _module_available(name: str) -> bool:

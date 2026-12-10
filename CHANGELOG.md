@@ -9,7 +9,7 @@
 - 删除 `skills/*/scripts/` 下的 `build_support.py`、`build_script.py` 兼容外壳，以及 `PRISM_LATEX_SKILLS_DIR` 覆盖；构建实现只保留在 `scripts/lib/prism_latex/`。
 - `prism-build.sh` 不再写入构建机器的绝对路径，只按 `PRISM_PROJECT_DIR`、向上查找、同级 `prism/` 定位仓库。
 - 删除未使用的 `atomic_copy` 与 notes、reviewer 中的死导入。
-- 命令行 `--help`、报错和提示改为中文；AGENTS、公开同步说明改为中文并按单仓库重写。
+- 文档改为中文为主（AGENTS、公开同步说明、README、SKILL.md 及参考文档），并按单仓库重写；命令行、`--help`、报错和代码注释保持英文。
 
 ### 新增
 

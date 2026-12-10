@@ -106,7 +106,7 @@ class ChemicalReviewsTests(ChemicalReviewsSupport, unittest.TestCase):
         self.initialize(project, language="english")
         (project / "author.txt").write_bytes(b"synthetic author material")
         before = self.inventory(project)
-        with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
+        with self.assertRaisesRegex(SystemExit, "not empty"):
             self.initialize(project)
         self.assertEqual(self.inventory(project), before)
         self.initialize(project, force=True)

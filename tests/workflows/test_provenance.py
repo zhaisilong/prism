@@ -1,4 +1,4 @@
-"""构建溯源、shell-escape 默认关闭与失败日志。"""
+"""Build provenance, shell-escape default, and failure logs."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class ProvenanceTests(unittest.TestCase):
             root = Path(temporary)
             source = root / "sections" / "main.tex"
             source.parent.mkdir()
-            source.write_text("内容", encoding="utf-8")
+            source.write_text("content", encoding="utf-8")
             info = collect_build_info(
                 workflow="paper-latex", engine="xelatex", inputs=[source], root=root, strict=True,
             )

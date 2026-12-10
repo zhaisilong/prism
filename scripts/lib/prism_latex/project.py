@@ -45,5 +45,5 @@ def load_project_config(project: Path, *, catalog: TemplateCatalog = CATALOG) ->
             raise ValueError("invalid article type")
         article_type = catalog.article_type(template, metadata.get("article_type"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        raise SystemExit(f"Prism 模板元数据无效：{path}: {exc}") from exc
+        raise SystemExit(f"Invalid Prism template metadata: {path}: {exc}") from exc
     return ProjectConfig(template, variant, language, article_type)
