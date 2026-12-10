@@ -8,7 +8,7 @@ on:
 jobs:
   quick:
     # 不依赖 TeX 的快速检查，覆盖 Python 3.9 至 3.13。
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
