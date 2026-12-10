@@ -1,12 +1,13 @@
 # Changelog
 
-Record substantive changes under `Unreleased`; move completed entries into a date-version section matching `VERSION`. Historical hyphenated dates describe earlier local maintenance and remain unchanged.
-
 ## Unreleased
 
-- 按模板、期刊、工作流、安全和测试运行器整理测试目录。
+## v0.1.0 — 2026.12.10
 
-- 按行为拆分公开导出与论文工作流测试，集中维护快速测试清单并增加套件选择检查。
+- 三个工作流随同一仓库发布。研究项目和共享作者资料分别存放，公开导出跳过整个本地项目入口。
+- 重建脚本可从工作区中的研究目录找到同级 Prism 仓库。命令入口支持设置了 CDPATH 的 Bash 环境。
+- 更新笔记、审稿和论文技能的输入、署名和交付说明，以及安装后的首次构建示例。
+- 整理模板、期刊、工作流与公开导出的回归测试和快速测试清单。
 
 ## 2026.11.27
 

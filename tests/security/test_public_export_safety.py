@@ -133,7 +133,7 @@ class PublicExportSafetyTests(PublicExportSupport, unittest.TestCase):
         result = self.run_cli("--check")
         self.assertEqual(result.returncode, 1)
         self.assertIn("unsafe-or-unreadable-file-list", result.stderr)
-        listing.write_text("README.md\nLICENSE\nprojects/.gitkeep\n")
+        listing.write_text("README.md\nLICENSE\n")
         result = self.run_cli("--check")
         self.assertEqual(result.returncode, 1)
         self.assertIn("file-list-must-include-itself", result.stderr)
@@ -231,7 +231,7 @@ class PublicExportSafetyTests(PublicExportSupport, unittest.TestCase):
             self.assertNotIn(str(protected), public)
             self.assertNotIn(protected.name, public)
             self.assertNotIn(hashlib.sha256(protected.read_bytes()).hexdigest(), public)
-        self.assertEqual({path.name for path in self.output.iterdir()}, {"README.md", "LICENSE", "projects", "scripts", "docs"})
+        self.assertEqual({path.name for path in self.output.iterdir()}, {"README.md", "LICENSE", "scripts", "docs"})
 
     def test_protected_symlinks_directories_and_missing_files_have_private_errors(self):
         private = self.root / "private-dir"

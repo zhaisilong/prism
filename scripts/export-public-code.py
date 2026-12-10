@@ -262,7 +262,7 @@ def _inventory(source: Path, protected_hashes) -> Inventory:
         root_info = os.fstat(root_fd)
         public_paths, list_hash, list_signature = _public_paths(source)
         for name in _directory_names(root_fd, ".", root_info):
-            if name not in ROOT_FILES | SOURCE_DIRS | {"projects"}:
+            if name not in ROOT_FILES | SOURCE_DIRS:
                 # Do not stat or traverse ignored or unrecognized root entries.
                 exclusions["outside-allowlist-roots"] += 1
                 continue
@@ -272,27 +272,12 @@ def _inventory(source: Path, protected_hashes) -> Inventory:
                 raise ExportError(f"{name}: unreadable-source ({exc.errno})") from None
             is_directory = stat.S_ISDIR(info.st_mode)
             is_link = stat.S_ISLNK(info.st_mode)
-            if name in ROOT_FILES or name in SOURCE_DIRS:
-                if name in ROOT_FILES and is_directory:
-                    findings.append(f"{name}: expected-root-file")
-                elif name in SOURCE_DIRS and not is_directory and not is_link:
-                    findings.append(f"{name}: expected-source-directory")
-                else:
-                    inspect(root_fd, name, name, info)
-            elif is_link:
-                findings.append("projects: symlink")
-            elif is_directory:
-                with _checked_directory(name, "projects", parent_fd=root_fd, expected=info) as projects_fd:
-                    try:
-                        placeholder_info = os.stat(".gitkeep", dir_fd=projects_fd, follow_symlinks=False)
-                    except FileNotFoundError:
-                        placeholder_info = None
-                    if placeholder_info is not None:
-                        if stat.S_ISDIR(placeholder_info.st_mode):
-                            findings.append("projects/.gitkeep: expected-placeholder-file")
-                        else:
-                            inspect(projects_fd, ".gitkeep", "projects/.gitkeep", placeholder_info)
-                exclusions["local-data-roots"] += 1
+            if name in ROOT_FILES and is_directory:
+                findings.append(f"{name}: expected-root-file")
+            elif name in SOURCE_DIRS and not is_directory and not is_link:
+                findings.append(f"{name}: expected-source-directory")
+            else:
+                inspect(root_fd, name, name, info)
     missing = public_paths - {entry.path for entry in entries}
     findings.extend(f"{path}: reviewed-file-missing-or-rejected" for path in sorted(missing))
     data, info = _read_regular(source, PUBLIC_FILE_LIST)
@@ -321,8 +306,7 @@ def _in_export_boundary(path: Path, source: Path):
         return False
     relative = path.relative_to(source)
     return (not relative.parts or relative.parts[0] in SOURCE_DIRS
-            or relative.as_posix() in ROOT_FILES
-            or relative.as_posix() == "projects/.gitkeep")
+            or relative.as_posix() in ROOT_FILES)
 
 
 def _publish_directory(staged: Path, destination: Path):

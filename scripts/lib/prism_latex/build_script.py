@@ -53,13 +53,13 @@ def _render_script(
     command_words.append("--no-build-script")
     command = "\n".join(f"  {value}" for value in command_words)
     return f"""#!/usr/bin/env bash
-set -Eeuo pipefail
+set -euo pipefail
 
 {MANAGED_MARKER}
 # prism-workflow: {workflow}
 # prism-input: {identity}
 
-SCRIPT_DIR="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${{BASH_SOURCE[0]}}")" && pwd -P)"
 RECORDED_PROJECT_DIR={local_root}
 WRAPPER_NAME={shlex.quote(wrapper)}
 
@@ -82,6 +82,10 @@ else
     while :; do
       if is_prism_project "$candidate"; then
         PROJECT_DIR="$candidate"
+        break
+      fi
+      if [[ "${{candidate##*/}}" == projects ]] && is_prism_project "$candidate/../prism"; then
+        PROJECT_DIR="$candidate/../prism"
         break
       fi
       [[ "$candidate" == / ]] && break

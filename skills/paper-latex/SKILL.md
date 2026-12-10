@@ -9,6 +9,8 @@ Use the complete Prism repository as the source of truth. Run its root wrapper b
 
 ## Select the task
 
+作者资料仅在稿件需要署名时读取。优先使用用户指定的 CSV，否则读取仓库旁的 `../informations/authors.csv`。按用户指定的作者和顺序填写目标模板，缺少或重名时核实身份。
+
 - **Create**: choose an implemented template and, when supported, article type. Read only that template's guide from the catalog's `guide_path`; [template overview](../../docs/templates.md) links all guides.
 - For Nature use `--template nature`; for Nature Machine Intelligence use `--template nmi`. Both create offline drafts; consult the selected venue's guide.
 - **Adapt**: first read [layout guidance](references/layout.md). Identify the actual template, class, styles, overrides and build entrypoint; actively correct confirmed legacy formatting conflicts within scope while preserving scientific content, precision, units, citation keys and panel identities.

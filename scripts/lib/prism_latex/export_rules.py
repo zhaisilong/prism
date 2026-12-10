@@ -2,7 +2,7 @@
 import re
 from pathlib import PurePosixPath
 
-ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION", ".codex_rc", "authors.example.csv"})
+ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION", ".codex_rc", "ARCHITECTURE.md", "DECISIONS.md"})
 SOURCE_DIRS = frozenset({"scripts", "skills", "tests", "docs"})
 TEXT_SUFFIXES = frozenset({
     ".md", ".rst", ".txt", ".py", ".sh", ".tex", ".sty", ".bib", ".cls", ".bst",
@@ -69,7 +69,7 @@ def parse_public_paths(text, error_type):
                 or any(part in (".", "..") for part in path.parts)
                 or any(char in row for char in "\\:*?[]{}")
                 or any(ord(char) < 32 for char in row)
-                or not (row in ROOT_FILES or row == "projects/.gitkeep"
+                or not (row in ROOT_FILES
                         or (len(path.parts) > 1 and path.parts[0] in SOURCE_DIRS))):
             raise error_type(f"{PUBLIC_FILE_LIST}:{number}: invalid-public-file-path")
         if row in paths:

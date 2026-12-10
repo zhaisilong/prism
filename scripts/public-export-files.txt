@@ -7,7 +7,8 @@ CHANGELOG.md
 LICENSE
 README.md
 VERSION
-authors.example.csv
+ARCHITECTURE.md
+DECISIONS.md
 docs/development.zh-CN.md
 docs/guide.zh-CN.md
 docs/install.zh-CN.md
@@ -35,7 +36,6 @@ docs/templates/nmi.md
 docs/templates/prism.md
 docs/templates/rsc-advances.md
 docs/templates/science-advances.md
-projects/.gitkeep
 scripts/export-public-code.py
 scripts/install-paper-skill.py
 scripts/latex-note.sh

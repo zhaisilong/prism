@@ -29,10 +29,12 @@ dist/
 __pycache__/
 *.pyc
 
-# Local research working data. Keep the directory placeholder only.
-projects/**
-projects_pro/**
-!projects/.gitkeep
+# Local research working data. The workspace owns these directories.
+/projects
+/projects_pro
+/informations
+/trash/
+/works/
 
 # Root bibliographies and legacy local template paths if restored.
 /*.bib

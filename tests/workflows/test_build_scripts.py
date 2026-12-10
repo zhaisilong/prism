@@ -96,6 +96,21 @@ class BuildScriptTests(unittest.TestCase):
                 self.assertEqual(arguments[3:-1], options)
                 self.assertEqual(arguments[-1], "--no-build-script")
 
+    def test_workspace_projects_find_sibling_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            project = workspace / "projects/Notes/moved note"
+            project.mkdir(parents=True)
+            self.make_local_repo(workspace / "prism", "notes-latex", "sibling")
+            source = project / "note.md"
+            source.touch()
+            script = self.writers["notes-latex"].write_build_script(
+                workflow="notes-latex", input_path=source, output_path=project / "note.pdf",
+                project_dir=project, options=[],
+            )
+            output = subprocess.check_output([script], env=self.local_env(workspace), text=True)
+            self.assertEqual(json.loads(output)[0], "sibling")
+
     def test_conflict_is_preserved_unless_force_is_explicit(self):
         writer = self.writers["notes-latex"]
         with tempfile.TemporaryDirectory() as temporary:

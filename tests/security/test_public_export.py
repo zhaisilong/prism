@@ -28,7 +28,7 @@ class PublicExportTests(PublicExportSupport, unittest.TestCase):
         result = self.run_cli("--out", self.output, "--manifest", self.manifest)
         self.assertEqual(result.returncode, 0, result.stderr)
         expected = {
-            ".gitattributes", "README.md", "LICENSE", "VERSION", "projects/.gitkeep", "scripts/run.sh", EXPORT.PUBLIC_FILE_LIST,
+            ".gitattributes", "README.md", "LICENSE", "VERSION", "scripts/run.sh", EXPORT.PUBLIC_FILE_LIST,
             "skills/paper/assets/references.bib", "docs/中文 guide.md", "tests/fixtures/review.md",
         }
         self.assertEqual({path.relative_to(self.output).as_posix() for path in self.output.rglob("*") if path.is_file()}, expected)
@@ -41,14 +41,14 @@ class PublicExportTests(PublicExportSupport, unittest.TestCase):
         self.assertFalse((self.output / "inventory.json").exists())
         self.assertFalse(list(self.root.glob(".prism-export-*")))
 
-    def test_empty_codex_config_and_example_are_public_but_local_authors_are_excluded(self):
+    def test_empty_codex_config_is_public_and_author_files_are_excluded(self):
         config = self.write(".codex_rc", "")
         self.write("authors.example.csv", "name,email,affiliation,orcid,notes\nExample,person@example.org,Example Institute,,\n")
         self.write("authors.csv", "private local content\n")
         result = self.run_cli("--out", self.output)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.output / "authors.csv").exists())
-        self.assertTrue((self.output / "authors.example.csv").exists())
+        self.assertFalse((self.output / "authors.example.csv").exists())
         config.write_text("local configuration\n")
         result = self.run_cli("--check")
         self.assertNotEqual(result.returncode, 0)
@@ -148,49 +148,11 @@ class PublicExportTests(PublicExportSupport, unittest.TestCase):
                         victim.unlink()
                         saved.rename(victim)
 
-    def test_project_swap_before_placeholder_lookup_never_stats_external_content(self):
-        outside = self.root / "external"
-        outside.mkdir()
-        outside_placeholder = outside / ".gitkeep"
-        outside_placeholder.write_text("Synthetic private text.\n")
-        victim = self.source / "projects"
-        saved = self.root / "moved-projects"
-        identity = lambda info: (info.st_dev, info.st_ino)
-        victim_identity = identity(victim.stat())
-        private_identity = identity(outside_placeholder.stat())
-        original_stat = os.stat
-        swapped = False
-        inspected_outside = False
-
-        def swapping_stat(path, *args, **kwargs):
-            nonlocal swapped, inspected_outside
-            parent_fd = kwargs.get("dir_fd")
-            placeholder_lookup = (
-                path == ".gitkeep" and parent_fd is not None
-                and identity(os.fstat(parent_fd)) == victim_identity
-            ) or (parent_fd is None and Path(path) == victim / ".gitkeep")
-            if placeholder_lookup and not swapped:
-                victim.rename(saved)
-                victim.symlink_to(outside, target_is_directory=True)
-                swapped = True
-            result = original_stat(path, *args, **kwargs)
-            if placeholder_lookup:
-                inspected_outside |= identity(result) == private_identity
-            return result
-
-        try:
-            with mock.patch.object(EXPORT.os, "stat", side_effect=swapping_stat):
-                with self.assertRaises(EXPORT.ExportError) as caught:
-                    EXPORT.export(self.source, self.output, self.manifest)
-            self.assertTrue(swapped)
-            self.assertFalse(inspected_outside)
-            self.assertNotIn("Synthetic private text", str(caught.exception))
-            self.assertFalse(self.output.exists())
-            self.assertFalse(self.manifest.exists())
-        finally:
-            if swapped:
-                victim.unlink()
-                saved.rename(victim)
+    def test_workspace_link_is_excluded(self):
+        (self.source / "projects").symlink_to(self.root, target_is_directory=True)
+        result = self.run_cli("--out", self.output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.output / "projects").exists())
 
     def test_reviewed_upstream_notices_keep_attribution_only_at_exact_paths(self):
         for relative in EXPORT.UPSTREAM_NOTICE_SHA256:

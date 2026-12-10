@@ -25,7 +25,6 @@ class PublicExportSupport:
         self.reviewed = {EXPORT.PUBLIC_FILE_LIST}
         self.write("README.md", "# Portable workflow\n")
         self.write("LICENSE", "MIT attribution retained.\n")
-        self.write("projects/.gitkeep", "")
         self.output = self.root / "public snapshot"
         self.manifest = self.root / "inventory.json"
 
@@ -44,7 +43,7 @@ class PublicExportSupport:
                      or path.suffix in EXPORT.GENERATED_SUFFIXES or path.name == ".DS_Store"
                      or path.name.endswith((".run.xml", ".synctex.gz")))
         if (reviewed and not generated and (relative in EXPORT.ROOT_FILES
-                or relative == "projects/.gitkeep" or parts[0] in EXPORT.SOURCE_DIRS)):
+                or parts[0] in EXPORT.SOURCE_DIRS)):
             self.approve(relative)
         return path
 

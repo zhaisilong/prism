@@ -8,15 +8,15 @@ Prism maintains local LaTeX workflows. Use this guide for project work and futur
 - Prefer `scripts/latex-note.sh`, `scripts/latex-review.sh`, and `scripts/latex-paper.sh` over global tools or ad hoc compiler commands.
 - Skill-local `build_support.py` and `build_script.py` are compatibility shims. Change the shared implementation instead of duplicating it.
 - Do not recreate or rely on the deleted global reviewer-latex skill. Install or update the paper-latex entrypoint only when requested, using `scripts/install-paper-skill.py`; keep implementations in this repository and do not modify other global skills.
-- This is a local Git repository. Add remotes, publishing workflows, or distribution functionality only when the user requests them.
-- Authorized public synchronization uses an audited export and independent Git history; never push this research checkout's original history. See `docs/public-sync.md` and `scripts/export-public-code.py`.
+- This checkout tracks the public Prism main branch. Publish only reviewed changes when requested.
+- Authorized public synchronization uses an audited export and independent Git history; keep the legacy research checkout’s history private. See `docs/public-sync.md` and `scripts/export-public-code.py`.
 - Public files must be listed individually in `scripts/public-export-files.txt`. Review additions and modified content before exporting; keep private examples, protection-file inputs and reports outside that list.
 
 ## Local data and directory policy
 
-- `projects/Notes/` contains notes, plans, and topic collections; `Papers/` contains manuscripts; `Reviews/` uses journal/manuscript folders; `External/` contains links to external projects.
+- `projects/Notes/` contains notes, plans, and topic collections; `Papers/` contains manuscripts; `Reviews/` uses journal/manuscript folders.
 - Preserve filenames and attachments inside each research project. Keep unknown review journals in `Reviews/Others/` until identified.
-- `projects/` is ignored; its only tracked file is `projects/.gitkeep`.
+- The ignored `projects` symlink points to `../projects`. Shared local resources live in `../informations/`.
 - `archives/` is ignored in full. It contains dated snapshots, retired tools, old templates, historical material, and migration manifests. Do not add a tracked archive placeholder.
 - Root `.bib` files remain ignored local resources. Bibliographies inside maintained templates are tracked.
 - Preserve research content and generated PDFs. Do not stage local research, archives, or project symlinks unless the user explicitly changes this policy.
@@ -64,4 +64,4 @@ git status --short --ignored
 git ls-files | rg '^(projects|archives|latex-templates|Latex-tmplates-todo)/|^[^/]+\.bib$'
 ```
 
-The second command must only print `projects/.gitkeep`. Do not reset existing user changes or commit unless requested.
+The second command must produce no output. Do not reset existing user changes or commit unless requested.

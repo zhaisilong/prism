@@ -1,4 +1,21 @@
-# 三步写论文
+# 使用 Prism
+
+在工作区中先按[布局说明](../ARCHITECTURE.md)连接研究目录。以下命令从 `prism/` 仓库执行，也可以传入其他位置的源文件。
+
+## 笔记与审稿
+
+```bash
+scripts/latex-note.sh projects/Notes/note.md --strict
+scripts/latex-review.sh projects/Reviews/Others/draft.md --strict
+```
+
+审稿输入可包含仅供编辑阅读的意见。交付作者版前，核对保密段落只出现在单独的编辑文件中。只导出 TeX 时使用 `--no-compile`。
+
+## 论文署名
+
+将跨项目使用的作者资料存为仓库旁的 `../informations/authors.csv`。表头可包含 `name,email,affiliation,orcid,notes,github_email`。使用 paper-latex 时指定作者、署名顺序，或明确提供另一份 CSV 路径。技能按所选期刊的结构填写作者信息；构建命令只编译稿件中已有的署名。
+
+## 论文模板
 
 Prism 以目标期刊的英文稿结构和版式为基础，默认支持中文和中英混排。中文支持主要补充中文字体，保留原有英文与数学排版。你可以先用中文组织内容，再整理为英文投稿稿；系统不会自动翻译。
 
