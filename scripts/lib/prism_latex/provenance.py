@@ -44,20 +44,52 @@ def _first_line(command: list[str]) -> str | None:
     return lines[0].strip() if result.returncode == 0 and lines else None
 
 
-_ABS_PATH = re.compile(r"(?:/(?:Users|home|root|tmp|var|private|opt|usr)/[^\s'\"):]+|[A-Za-z]:\\[^\s'\"):]+)")
+# Any absolute path: POSIX (/Volumes/..., /mnt/..., any root), Windows drive (D:\\ or D:/) and UNC (\\\\host\\share).
+_ABS_PATH = re.compile(
+    r"(?<![\w.~<>/\\-])(?:/(?:[^\s'\"():,;<>|*?]+/)*[^\s'\"():,;<>|*?/]+/?"
+    r"|[A-Za-z]:[\\/][^\s'\"():,;<>|*?]*"
+    r"|\\\\[^\s'\"():,;<>|*?]+)"
+)
 
 
 def scrub_paths(text: str, root: Path | None = None) -> str:
-    """Replace absolute local paths in free text so shared build-info leaks no user names or layout."""
-    if root is not None:
-        text = text.replace(str(root.resolve()), "<project>").replace(str(root), "<project>")
-    try:
-        home = str(Path.home())
-        if home not in ("/", ""):
-            text = text.replace(home, "~")
-    except RuntimeError:
-        pass
-    return _ABS_PATH.sub(lambda m: "<path>/" + re.split(r"[/\\]", m.group(0))[-1], text)
+    """Allow-list scrubbing: only ``<project>``-relative and ``~`` forms survive.
+
+    The project root becomes ``<project>``, the home directory ``~``, and every other
+    absolute path (external volumes, /mnt, drive letters, UNC) keeps only its file name.
+    """
+    for base, label in ((root, "<project>"), (Path.home(), "~")):
+        if base is None or str(base) in ("", "/"):
+            continue
+        for variant in {str(base), str(base.resolve())}:
+            text = text.replace(variant, label)
+
+    def _basename(match: re.Match) -> str:
+        name = re.split(r"[\\/]", match.group(0).rstrip("\\/"))[-1]
+        return f"<path>/{name}" if name else "<path>"
+
+    return _ABS_PATH.sub(_basename, text)
+
+
+def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
+    """Return project files that the compiler actually read, from a ``-recorder`` ``.fls`` file."""
+    if not fls_path.is_file():
+        return []
+    root = root.resolve()
+    found: list[Path] = []
+    for line in fls_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith("INPUT "):
+            continue
+        candidate = Path(line[6:].strip())
+        if not candidate.is_absolute():
+            candidate = root / candidate
+        try:
+            candidate = candidate.resolve()
+        except OSError:
+            continue
+        if root in candidate.parents and candidate.is_file():
+            found.append(candidate)
+    return found
 
 
 def _font_records(engine: str) -> dict[str, dict[str, str]]:

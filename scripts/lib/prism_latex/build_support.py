@@ -161,6 +161,7 @@ def latexmk_command(
         "-interaction=nonstopmode",
         "-halt-on-error",
         "-file-line-error",
+        "-recorder",  # writes <job>.fls so provenance lists only the files actually read
         "-shell-escape" if allow_shell_escape else "-no-shell-escape",
     ]
     if outdir is not None:

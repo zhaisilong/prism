@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from prism_latex import runtime
 from prism_latex.build_support import latexmk_command
 from prism_latex import provenance
-from prism_latex.provenance import collect_build_info, scrub_paths, write_build_info
+from prism_latex.provenance import collect_build_info, recorded_inputs, scrub_paths, write_build_info
 from prism_latex.runtime import BuildJob, build_info_path, execute_build, failure_log_path
 
 
@@ -71,6 +71,47 @@ class ProvenanceTests(unittest.TestCase):
     def test_scrub_paths_handles_windows_and_system_paths(self):
         self.assertNotIn("bob", scrub_paths(r"C:\Users\bob\x.sty"))
         self.assertNotIn("/Users/carol", scrub_paths("/Users/carol/Library/f.otf"))
+
+    def test_scrub_uses_allow_list_for_every_absolute_path(self):
+        root = Path("/work/paper")
+        cases = {
+            "/Volumes/PrivateLab/confidential/font.otf": "<path>/font.otf",
+            "/mnt/data/secret/x.sty": "<path>/x.sty",
+            "/media/usb/a/b.bib": "<path>/b.bib",
+            "D:/Lab/confidential/font.otf": "<path>/font.otf",
+            "E:\\\\Lab\\\\font.otf": "<path>/font.otf",
+            "\\\\fileserver\\share\\f.otf": "<path>/f.otf",
+            "/work/paper/sections/a.tex": "<project>/sections/a.tex",
+        }
+        for raw, expected in cases.items():
+            with self.subTest(raw=raw):
+                out = scrub_paths(f"LaTeX Warning: cannot find {raw} on line 3", root)
+                self.assertIn(expected, out)
+                for word in ("PrivateLab", "confidential", "secret", "usb", "fileserver", "Lab"):
+                    self.assertNotIn(word, out)
+        self.assertEqual(scrub_paths("and/or 1/2 ./rel/file.tex", root), "and/or 1/2 ./rel/file.tex")
+
+    def test_only_files_read_by_the_compiler_are_recorded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "paper"
+            (root / "sec").mkdir(parents=True)
+            main, used, draft = root / "main.tex", root / "sec" / "a.tex", root / "internal-draft.tex"
+            for item in (main, used, draft):
+                item.write_text(item.name, encoding="utf-8")
+            outside = Path(temporary) / "outside.sty"
+            outside.write_text("x", encoding="utf-8")
+            fls = Path(temporary) / "main.fls"
+            fls.write_text(
+                f"PWD {root}\nINPUT {main}\nINPUT sec/a.tex\nINPUT {outside}\nOUTPUT main.pdf\nINPUT {root}/missing.tex\n",
+                encoding="utf-8")
+            inputs = recorded_inputs(fls, root)
+            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=inputs, root=root)
+            self.assertEqual(set(info["sources"]), {"main.tex", "sec/a.tex"})
+            self.assertNotIn("internal-draft", json.dumps(info))
+            self.assertEqual(recorded_inputs(Path(temporary) / "none.fls", root), [])
+
+    def test_latexmk_records_inputs(self):
+        self.assertIn("-recorder", latexmk_command("xelatex", "main.tex"))
 
     def test_artifact_names_are_beside_the_pdf(self):
         pdf = Path("/x/out/paper.pdf")

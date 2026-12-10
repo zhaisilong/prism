@@ -16,7 +16,7 @@ from .build_support import (
 )
 from .build_script import write_build_script
 from .build_support import DEFAULT_OVERFULL_LIMIT
-from .provenance import collect_build_info, write_build_info
+from .provenance import collect_build_info, recorded_inputs, write_build_info
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
 from .catalog import (
@@ -32,7 +32,6 @@ from .catalog import (
 )
 from .initialization import initialize, template_resources
 
-SOURCE_SUFFIXES = (".tex", ".bib", ".sty", ".cls", ".bst")  # source types recorded in build provenance
 
 
 def parser() -> argparse.ArgumentParser:
@@ -174,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
             if result.warnings:
                 print("LaTeX warnings:\n" + "\n".join(result.warnings[:30]), file=sys.stderr)
             info = collect_build_info(
-                workflow="paper-latex", engine=engine, inputs=(path for suffix in SOURCE_SUFFIXES for path in paper_dir.rglob(f"*{suffix}")),
+                workflow="paper-latex", engine=engine, inputs=[main_path, *recorded_inputs(workdir / f"{main_path.stem}.fls", paper_dir)],
                 root=paper_dir, strict=args.strict, warnings=result.warnings,
             )
             info_source = write_build_info(workdir / "build-info.json", info)
