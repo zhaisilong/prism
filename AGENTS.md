@@ -11,7 +11,7 @@ Prism 是单仓库的本地 LaTeX 工作流（笔记、审稿意见、论文）�
 
 ## 代码与事实来源
 
-- 构建实现只在 `scripts/lib/prism_latex/`。`skills/<工作流>/scripts/*_latex.py` 是仅有的三个入口，不再保留 `build_support.py`、`build_script.py` 兼容外壳；不要新增。
+- 构建实现只在 `scripts/lib/prism_latex/`；三个根入口 `scripts/latex-*.sh` 经 `scripts/lib/prism_run.py` 调用它。`skills/` 下只放 SKILL.md、模板和参考资料，不再放 Python 入口或兼容外壳；不要新增。
 - 工作流说明和模板位于 `skills/`；优先使用 `scripts/latex-note.sh`、`latex-review.sh`、`latex-paper.sh`，不要直接调用全局工具或临时编译命令。
 - 不要依赖已删除的全局 reviewer-latex 技能。仅在用户要求时用 `scripts/install-paper-skill.py` 安装或更新 paper-latex 入口。
 - 工作区布局见 `ARCHITECTURE.md`，决策记录见 `DECISIONS.md`。

@@ -43,9 +43,10 @@ class WorkflowSupport:
     def run_cli(self, workflow: str, arguments: list[str], *, mode: str = "success"):
         env = self.env.copy()
         env["PRISM_TEST_LATEX_MODE"] = mode
-        entrypoint = ROOT / "skills" / workflow / "scripts" / f"{workflow.replace('-', '_')}.py"
+        runner = ROOT / "scripts/lib/prism_run.py"
+        key = {"notes-latex": "note", "reviewer-latex": "review", "paper-latex": "paper"}[workflow]
         return subprocess.run(
-            [sys.executable, str(entrypoint), *arguments],
+            [sys.executable, str(runner), key, *arguments],
             capture_output=True,
             text=True,
             env=env,

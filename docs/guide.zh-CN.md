@@ -41,30 +41,7 @@ scripts/latex-templates.sh
 
 需要某个模板的引擎、稿型和文件说明时，用 `scripts/latex-templates.sh --show advanced-science`，将名称换成你选的模板即可。
 
-<!-- prism:template-catalog:start -->
-| 模板 | 期刊 / 用途 |
-| --- | --- |
-| [`science-advances`](templates/science-advances.md) | Science Advances |
-| [`chemrev`](templates/chemrev.md) | Chemical Reviews |
-| [`jcim`](templates/jcim.md) | Journal of Chemical Information and Modeling |
-| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry |
-| [`jacs`](templates/jacs.md) | Journal of the American Chemical Society |
-| [`ddt`](templates/ddt.md) | Drug Discovery Today |
-| [`dyes`](templates/dyes.md) | Dyes and Pigments |
-| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry |
-| [`bioinformatics`](templates/bioinformatics.md) | Bioinformatics |
-| [`bib`](templates/bib.md) | Briefings in Bioinformatics |
-| [`nar`](templates/nar.md) | Nucleic Acids Research |
-| [`rsc-advances`](templates/rsc-advances.md) | RSC Advances |
-| [`jcheminformatics`](templates/jcheminformatics.md) | Journal of Cheminformatics |
-| [`nature`](templates/nature.md) | Nature |
-| [`nature-communications`](templates/nature-communications.md) | Nature Communications |
-| [`nmi`](templates/nmi.md) | Nature Machine Intelligence |
-| [`nature-methods`](templates/nature-methods.md) | Nature Methods |
-| [`advanced-science`](templates/advanced-science.md) | Advanced Science |
-| [`angew`](templates/angew.md) | Angewandte Chemie International Edition |
-| [`prism`](templates/prism.md) | Prism |
-<!-- prism:template-catalog:end -->
+全部模板、出版社和稿型见[模板目录](templates.md)。
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-paper --template nature

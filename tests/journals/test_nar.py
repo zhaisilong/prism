@@ -18,11 +18,10 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import templates
+from support import templates_api as templates
 from support.prism_test_support import TemplateSupport, require_tex
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
-ENTRYPOINT = ROOT / "skills" / "paper-latex" / "scripts" / "paper_latex.py"
 ARTICLE_TYPES = ("research", "database", "web-server")
 
 

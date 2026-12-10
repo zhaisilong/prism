@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 
 from support.prism_test_support import ROOT, TemplateSupport, require_tex
 sys.path.insert(0, str(ROOT / 'scripts/lib'))
-from prism_latex import templates
+from support import templates_api as templates
 from prism_latex.catalog import CATALOG
 
 

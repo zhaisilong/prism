@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping
 from .build_support import project_version
-from .catalog import CATALOG, BuildProfile, TemplateCatalog, relative_path, template_engine
+from .catalog import CATALOG, BuildProfile, TemplateCatalog, relative_path, template_engine, template_profile
 from .paths import METADATA_NAME
 from . import template_assets as sources
 from .template_assets import AssetContext
@@ -293,3 +293,22 @@ def apply_initialization(plan: InitializationPlan) -> int:
 def initialize(target: Path, force: bool, template: str = "prism", source: Path | None = None,
                language: str = "bilingual", article_type: str | None = None, **kwargs) -> int:
     return apply_initialization(plan_initialization(target, force, template, source, language, article_type, **kwargs))
+
+
+def template_resources(
+    template: str | None, variant: str | None = None, language: str | None = None,
+) -> tuple[str, ...]:
+    """Project-local upstream resources required by an initialized template."""
+    members = {
+        "nature": sources.NATURE_MEMBERS, "oup-numeric": sources.BIB_MEMBERS,
+        "oup-authoryear": sources.BIOINFORMATICS_MEMBERS, "science": sources.SCIENCE_MEMBERS,
+    }
+    source = template_profile(template, variant)["source"] if template else None
+    resources = () if source == "nature" and variant != "sn-jnl" else (
+        tuple(members[source].values()) if source else ()
+    )
+    if template and language == "bilingual":
+        resources += ("prism-cjk.sty",)
+    if template:
+        resources += template_profile(template, variant).get("resources", ())
+    return resources

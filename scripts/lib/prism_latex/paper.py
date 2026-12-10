@@ -19,19 +19,18 @@ from .build_support import DEFAULT_OVERFULL_LIMIT
 from .provenance import collect_build_info, write_build_info
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
-from .templates import (
-    initialize,
+from .catalog import (
+    article_type_choices,
+    format_template_catalog,
     resolve_template,
+    template_article_type,
     template_choices,
     template_engine,
     template_isolated_build,
     template_packages,
     template_profile,
-    template_resources,
-    template_article_type,
-    article_type_choices,
-    format_template_catalog,
 )
+from .initialization import initialize, template_resources
 
 SOURCE_SUFFIXES = (".tex", ".bib", ".sty", ".cls", ".bst")  # source types recorded in build provenance
 

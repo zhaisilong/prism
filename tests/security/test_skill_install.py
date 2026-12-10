@@ -34,7 +34,7 @@ class PaperSkillInstallTests(unittest.TestCase):
         self.addCleanup(environment.stop)
 
     def repository(self, root, message="fixture wrapper"):
-        for name in ("skills/paper-latex/SKILL.md", "scripts/lib/prism_latex/templates.py"):
+        for name in ("skills/paper-latex/SKILL.md", "scripts/lib/prism_latex/paper.py"):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("synthetic fixture\n")

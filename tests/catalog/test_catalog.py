@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import templates
+from support import templates_api as templates
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
 CATALOG = ROOT / "scripts" / "latex-templates.sh"

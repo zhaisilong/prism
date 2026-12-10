@@ -30,20 +30,9 @@ scripts/latex-paper.sh ../first-paper --strict
 - **20 套离线模板**：覆盖化学、生物信息学与综合期刊，按出版社分组查询；可选稿型由目录统一列出，模板资源随仓库提供。
 <!-- prism:template-count:end -->
 
-<!-- prism:template-catalog:start -->
-| 出版社 / 类别 | 模板短名称 |
-| --- | --- |
-| AAAS | [`science-advances`](docs/templates/science-advances.md) |
-| ACS | [`chemrev`](docs/templates/chemrev.md)、[`jcim`](docs/templates/jcim.md)、[`jmc`](docs/templates/jmc.md)、[`jacs`](docs/templates/jacs.md) |
-| Elsevier | [`ddt`](docs/templates/ddt.md)、[`dyes`](docs/templates/dyes.md)、[`ejmc`](docs/templates/ejmc.md) |
-| Oxford University Press | [`bioinformatics`](docs/templates/bioinformatics.md)、[`bib`](docs/templates/bib.md)、[`nar`](docs/templates/nar.md) |
-| Royal Society of Chemistry | [`rsc-advances`](docs/templates/rsc-advances.md) |
-| Springer Nature | [`jcheminformatics`](docs/templates/jcheminformatics.md)、[`nature`](docs/templates/nature.md)、[`nature-communications`](docs/templates/nature-communications.md)、[`nmi`](docs/templates/nmi.md)、[`nature-methods`](docs/templates/nature-methods.md) |
-| Wiley-VCH | [`advanced-science`](docs/templates/advanced-science.md)、[`angew`](docs/templates/angew.md) |
-| 通用 | [`prism`](docs/templates/prism.md) |
-<!-- prism:template-catalog:end -->
+完整的模板、出版社与稿型列表见[模板目录](docs/templates.md)，也可运行 `scripts/latex-templates.sh` 查询。
 
-每个模板的依赖、来源和许可见[模板说明](docs/templates.md)。Prism 自有代码与模板采用 [MIT License](LICENSE)。
+每个模板的依赖、来源和许可见各模板说明。Prism 自有代码与模板采用 [MIT License](LICENSE)。
 
 ## 维护
 

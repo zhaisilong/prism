@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import templates
+from support import templates_api as templates
 from support.prism_test_support import pdf_text, require_tex, intermediates
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
@@ -127,9 +127,9 @@ class BilingualTests(unittest.TestCase):
         fake_bin.mkdir()
         env = self.env.copy()
         env["PATH"] = str(fake_bin)
-        entrypoint = ROOT / "skills" / "paper-latex" / "scripts" / "paper_latex.py"
+        runner = ROOT / "scripts/lib/prism_run.py"
         def check(*args):
-            return subprocess.run([sys.executable, "-B", str(entrypoint), *map(str, args)],
+            return subprocess.run([sys.executable, "-B", str(runner), "paper", *map(str, args)],
                                   capture_output=True, text=True, env=env, timeout=30)
         mixed = check("--check-deps", "--template", "bib", "--language", "bilingual")
         self.assertNotEqual(mixed.returncode, 0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or explicitly regenerate the catalog/count blocks in public guides."""
+"""Check or explicitly regenerate the template table and count blocks from the catalog."""
 
 from __future__ import annotations
 
@@ -32,26 +32,15 @@ def article_types(item) -> str:
 def generated_blocks(catalog):
     """Generate declarations only; submission guidance remains hand maintained."""
     templates = ordered_templates(catalog)
-    groups = {}
-    for item in templates:
-        groups.setdefault(item.publisher or "通用", []).append(item)
-    summary = ["| 出版社 / 类别 | 模板短名称 |", "| --- | --- |"]
-    for publisher, items in groups.items():
-        summary.append(f"| {publisher} | " + "、".join(
-            f"[`{item.alias}`]({item.guide_path})" for item in items) + " |")
-    guide = ["| 模板 | 期刊 / 用途 |", "| --- | --- |"]
     overview = ["| 标识 | 期刊 / 用途 | 出版社 | 稿型 |", "| --- | --- | --- | --- |"]
     for item in templates:
         path = Path(item.guide_path).relative_to("docs").as_posix()
-        guide.append(f"| [`{item.alias}`]({path}) | {item.venue} |")
         overview.append(f"| [`{item.alias}`]({path}) | {item.venue} | "
                         f"{item.publisher or '通用'} | {article_types(item)} |")
     return {
         "README.md": {
             "template-count": f"- **{len(templates)} 套离线模板**：覆盖化学、生物信息学与综合期刊，按出版社分组查询；可选稿型由目录统一列出，模板资源随仓库提供。",
-            "template-catalog": "\n".join(summary),
         },
-        "docs/guide.zh-CN.md": {"template-catalog": "\n".join(guide)},
         "docs/templates.md": {"template-catalog": "\n".join(overview)},
     }
 

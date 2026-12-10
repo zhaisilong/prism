@@ -17,7 +17,7 @@
 
 ## 单一实现，不留兼容外壳
 
-构建实现只在 `scripts/lib/prism_latex/`；`skills/*/scripts/` 只保留三个入口。不再维护向后兼容的外壳和覆盖变量。
+构建实现只在 `scripts/lib/prism_latex/`，由共用启动器 `scripts/lib/prism_run.py` 调用；`skills/` 下没有 Python 文件。不再维护向后兼容的外壳、`templates.py` 门面和覆盖变量。
 
 ## 移除公开代码同步
 

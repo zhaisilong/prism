@@ -44,7 +44,8 @@ def _render_script(
     if workflow not in WORKFLOW_WRAPPERS:
         raise ValueError(f"Unsupported workflow: {workflow}")
     identity = _identity(input_path, project_dir)
-    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"  # only used to recognize a Prism checkout
+    module = {"notes-latex": "notes", "reviewer-latex": "reviewer", "paper-latex": "paper"}[workflow]
+    entrypoint = f"scripts/lib/prism_latex/{module}.py"  # only used to recognize a Prism checkout
     wrapper = WORKFLOW_WRAPPERS[workflow]
     first_argument = '"$SCRIPT_DIR"' if workflow == "paper-latex" else _path_word(input_path, project_dir)
     command_words = ['"${RUNNER[@]}"', '"$ENTRYPOINT"', first_argument, "--out", _path_word(output_path, project_dir)]
@@ -62,7 +63,7 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${{BASH_SOURCE[0]}}")" && pwd -P)"
 WRAPPER_NAME={shlex.quote(wrapper)}
 
 is_prism_project() {{
-  [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/skills/{entrypoint}" ]]
+  [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/{entrypoint}" ]]
 }}
 
 # Lookup order: PRISM_PROJECT_DIR, then upward from this script, then a sibling prism/ checkout.

@@ -1,0 +1,904 @@
+{
+ "schema_version": 2,
+ "projects": {
+  "prism/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-paper.sty",
+    "prism-template.json",
+    "references.bib",
+    "sections/abstract.tex",
+    "sections/appendix.tex",
+    "sections/discussion.tex",
+    "sections/introduction.tex",
+    "sections/methods.tex",
+    "sections/results.tex",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "prism",
+    "template_id": "generic/prism",
+    "engine": "auto",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "prism/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-paper.sty",
+    "prism-template.json",
+    "references.bib",
+    "sections/abstract.tex",
+    "sections/appendix.tex",
+    "sections/discussion.tex",
+    "sections/introduction.tex",
+    "sections/methods.tex",
+    "sections/results.tex",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "prism",
+    "template_id": "generic/prism",
+    "engine": "auto",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "nature/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nature",
+    "template_id": "journal/nature",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": "prism-article"
+   }
+  },
+  "nature/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nature",
+    "template_id": "journal/nature",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": "prism-article"
+   }
+  },
+  "nature-communications/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nature-communications",
+    "template_id": "journal/nature-communications",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "nature-communications/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nature-communications",
+    "template_id": "journal/nature-communications",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jcheminformatics/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jcheminformatics",
+    "template_id": "journal/journal-of-cheminformatics",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jcheminformatics/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jcheminformatics",
+    "template_id": "journal/journal-of-cheminformatics",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "science-advances/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "scicite.sty",
+    "science-template-LICENSE.txt",
+    "science-template-NOTICE.md",
+    "science-template-readme.txt",
+    "sciencemag.bst"
+   ],
+   "metadata": {
+    "template": "science-advances",
+    "template_id": "journal/science-advances",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "science-advances/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "scicite.sty",
+    "science-template-LICENSE.txt",
+    "science-template-NOTICE.md",
+    "science-template-readme.txt",
+    "sciencemag.bst"
+   ],
+   "metadata": {
+    "template": "science-advances",
+    "template_id": "journal/science-advances",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "bib/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "bib",
+    "template_id": "journal/briefings-in-bioinformatics",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "bib/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "bib",
+    "template_id": "journal/briefings-in-bioinformatics",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "ddt/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "highlights.txt",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex",
+    "teaser.txt"
+   ],
+   "metadata": {
+    "template": "ddt",
+    "template_id": "journal/drug-discovery-today",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "ddt/default/english": {
+   "files": [
+    "examples.tex",
+    "highlights.txt",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex",
+    "teaser.txt"
+   ],
+   "metadata": {
+    "template": "ddt",
+    "template_id": "journal/drug-discovery-today",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jcim/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jcim",
+    "template_id": "journal/jcim",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jcim/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jcim",
+    "template_id": "journal/jcim",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jacs/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jacs",
+    "template_id": "journal/jacs",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "jacs/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "jacs",
+    "template_id": "journal/jacs",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "chemrev/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "chemrev",
+    "template_id": "journal/chemical-reviews",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "chemrev/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "chemrev",
+    "template_id": "journal/chemical-reviews",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "bioinformatics/default/bilingual": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "oup-abbrvnat.bst",
+    "oup-authoring-template.cls",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "bioinformatics",
+    "template_id": "journal/bioinformatics",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "bioinformatics/default/english": {
+   "files": [
+    "examples.tex",
+    "main.tex",
+    "oup-abbrvnat.bst",
+    "oup-authoring-template.cls",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "bioinformatics",
+    "template_id": "journal/bioinformatics",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": null,
+    "variant": null
+   }
+  },
+  "nar/research/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-cjk.sty",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "nar/research/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "nar/database/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-cjk.sty",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "database",
+    "variant": null
+   }
+  },
+  "nar/database/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "database",
+    "variant": null
+   }
+  },
+  "nar/web-server/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-cjk.sty",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "web-server",
+    "variant": null
+   }
+  },
+  "nar/web-server/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "graphical_abstract.tex",
+    "main.tex",
+    "oup-authoring-template.cls",
+    "oup-plain.bst",
+    "oup-template-LICENSE.txt",
+    "oup-template-NOTICE.md",
+    "oup-template-README",
+    "oup-template-manifest.txt",
+    "prism-nar.bst",
+    "prism-template.json",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "nar",
+    "template_id": "journal/nucleic-acids-research",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "web-server",
+    "variant": null
+   }
+  },
+  "angew/research/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "angew/research/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "angew/communication/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "communication",
+    "variant": null
+   }
+  },
+  "angew/communication/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "communication",
+    "variant": null
+   }
+  },
+  "angew/review/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "review",
+    "variant": null
+   }
+  },
+  "angew/review/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "review",
+    "variant": null
+   }
+  },
+  "angew/minireview/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "minireview",
+    "variant": null
+   }
+  },
+  "angew/minireview/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-angew.bst",
+    "prism-template.json",
+    "prism-wiley-article.cls",
+    "references.bib",
+    "supplementary.tex",
+    "wiley-article.cls",
+    "wiley-template-LICENSE.txt",
+    "wiley-template-NOTICE.md"
+   ],
+   "metadata": {
+    "template": "angew",
+    "template_id": "journal/angewandte-chemie-international-edition",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "minireview",
+    "variant": null
+   }
+  },
+  "advanced-science/research/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "advanced-science/research/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "research",
+    "variant": null
+   }
+  },
+  "advanced-science/review/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "review",
+    "variant": null
+   }
+  },
+  "advanced-science/review/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "review",
+    "variant": null
+   }
+  },
+  "advanced-science/perspective/bilingual": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-cjk.sty",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "xelatex",
+    "language": "bilingual",
+    "article_type": "perspective",
+    "variant": null
+   }
+  },
+  "advanced-science/perspective/english": {
+   "files": [
+    "NOTICE.md",
+    "examples.tex",
+    "main.tex",
+    "prism-template.json",
+    "prism-wiley-numeric.bst",
+    "references.bib",
+    "supplementary.tex"
+   ],
+   "metadata": {
+    "template": "advanced-science",
+    "template_id": "journal/advanced-science",
+    "engine": "pdflatex",
+    "language": "english",
+    "article_type": "perspective",
+    "variant": null
+   }
+  }
+ }
+}

@@ -28,21 +28,18 @@ class BuildScriptTests(unittest.TestCase):
             for skill in ("notes-latex", "reviewer-latex", "paper-latex")
         }
 
-    def make_stub(self, skills_dir: Path, workflow: str, origin: str | None = None) -> None:
-        entrypoint = skills_dir / workflow / "scripts" / f"{workflow.replace('-', '_')}.py"
-        entrypoint.parent.mkdir(parents=True)
-        arguments = "sys.argv[1:]" if origin is None else f"[{origin!r}, *sys.argv[1:]]"
-        entrypoint.write_text(f"import json, sys\nprint(json.dumps({arguments}, ensure_ascii=False))\n", encoding="utf-8")
-
     def make_local_repo(self, repo: Path, workflow: str, origin: str = "local") -> None:
-        self.make_stub(repo / "skills", workflow, origin)
+        """Create a stub checkout whose wrapper echoes its arguments as JSON."""
+        module = {"notes-latex": "notes", "reviewer-latex": "reviewer", "paper-latex": "paper"}[workflow]
+        entrypoint = repo / "scripts" / "lib" / "prism_latex" / f"{module}.py"
+        entrypoint.parent.mkdir(parents=True)
+        entrypoint.write_text(f"import json, sys\nprint(json.dumps([{origin!r}, *sys.argv[1:]], ensure_ascii=False))\n", encoding="utf-8")
         wrappers = {"notes-latex": "latex-note.sh", "reviewer-latex": "latex-review.sh", "paper-latex": "latex-paper.sh"}
         wrapper = repo / "scripts" / wrappers[workflow]
-        wrapper.parent.mkdir(parents=True, exist_ok=True)
         wrapper.write_text(
             '#!/usr/bin/env bash\nset -Eeuo pipefail\n'
             'ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"\n'
-            f'exec {shlex.quote(sys.executable)} "$ROOT_DIR/skills/{workflow}/scripts/{workflow.replace("-", "_")}.py" "$@"\n',
+            f'exec {shlex.quote(sys.executable)} "$ROOT_DIR/scripts/lib/prism_latex/{module}.py" "$@"\n',
             encoding="utf-8",
         )
         wrapper.chmod(0o755)

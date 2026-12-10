@@ -8,7 +8,7 @@ import sys
 
 from .build_support import project_version
 from .catalog import CATALOG
-from .templates import format_template_catalog
+from .catalog import format_template_catalog
 
 
 def parser():

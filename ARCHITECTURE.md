@@ -11,7 +11,7 @@ ln -s ../projects prism/projects
 
 ## 构建流程
 
-`scripts/latex-{note,review,paper}.sh` → `skills/<工作流>/scripts/*_latex.py`（仅入口）→ `scripts/lib/prism_latex/`。
+`scripts/latex-{note,review,paper}.sh` → `scripts/lib/prism_run.py`（共用启动器）→ `scripts/lib/prism_latex/`。
 
 1. 工作流适配器解析输入，决定输出路径（`notes.py`、`reviewer.py`、`paper.py`）。
 2. `runtime.py` 在临时目录执行 `BuildJob`（latexmk，默认 `-no-shell-escape`），校验日志和严格检查。

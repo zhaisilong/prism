@@ -27,8 +27,7 @@ class TemplateDocumentationTests(unittest.TestCase):
                                        guide_path="docs/templates/generic.md"),
         })
         blocks = {
-            "README.md": ("template-count", "template-catalog"),
-            "docs/guide.zh-CN.md": ("template-catalog",),
+            "README.md": ("template-count",),
             "docs/templates.md": ("template-catalog",),
         }
         for relative, names in blocks.items():
@@ -55,8 +54,6 @@ class TemplateDocumentationTests(unittest.TestCase):
         self.assertEqual(docs.synchronize(self.root, catalog=self.catalog), ())
         readme = after["README.md"].decode()
         self.assertIn("2 套离线模板", readme)
-        self.assertLess(readme.index("Example Press"), readme.index("通用"))
-        self.assertIn("[`sample`](docs/templates/sample.md)", readme)
         overview = after["docs/templates.md"].decode()
         self.assertIn("`research`（默认）、`review`", overview)
         self.assertIn("[`sample`](templates/sample.md)", overview)

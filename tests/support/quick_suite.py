@@ -11,7 +11,7 @@ QUICK_MODULES = (
     "catalog.test_template_details",
     "catalog.test_templates",
     "catalog.test_templates_compatibility",
-    "workflows.test_refactor_compatibility",
+    "workflows.test_starter_contracts",
     "workflows.test_renderers",
     "workflows.test_runtime",
     "workflows.test_provenance",

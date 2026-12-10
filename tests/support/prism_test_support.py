@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAPER = ROOT / "scripts/latex-paper.sh"
-ENTRYPOINT = ROOT / "skills/paper-latex/scripts/paper_latex.py"
+RUNNER = ROOT / "scripts/lib/prism_run.py"
 INTERMEDIATES = frozenset({".aux", ".bbl", ".bcf", ".blg", ".fdb_latexmk", ".fls",
                            ".log", ".out", ".spl", ".toc", ".lof", ".lot"})
 
@@ -63,14 +63,14 @@ class TemplateSupport:
         self.env = isolated_environment(self.root)
 
     def cli(self, *arguments, env=None, timeout=180):
-        command = [str(PAPER)] if env is None else [sys.executable, "-B", str(ENTRYPOINT)]
+        command = [str(PAPER)] if env is None else [sys.executable, "-B", str(RUNNER), "paper"]
         return subprocess.run([*command, *map(str, arguments)], cwd=self.root,
                               env=self.env if env is None else env, capture_output=True,
                               text=True, check=False, timeout=timeout)
 
     def initialize(self, project, *, article_type=None, language="bilingual", force=False,
                    template=None, alias=None):
-        from prism_latex import templates
+        from support import templates_api as templates
         with contextlib.redirect_stdout(io.StringIO()):
             templates.initialize(project, force, alias or template or self.default_template,
                                  language=language, article_type=article_type)
