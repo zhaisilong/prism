@@ -66,8 +66,9 @@ is_prism_project() {{
   [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/{entrypoint}" ]]
 }}
 
-# Lookup order: PRISM_PROJECT_DIR, then upward from this script, then a sibling prism/ checkout.
-# The build machine's absolute path is deliberately not recorded, so sharing a project leaks no local paths.
+# Lookup order: PRISM_PROJECT_DIR, then each ancestor of this script
+# (the ancestor itself, then its sibling-style prism/ child). Covers standalone projects
+# such as ../first-paper next to prism/. No absolute build-machine path is recorded.
 PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
 if [[ -n "$PROJECT_DIR" ]]; then
   if ! is_prism_project "$PROJECT_DIR"; then
@@ -76,20 +77,18 @@ if [[ -n "$PROJECT_DIR" ]]; then
   fi
 else
   candidate="$SCRIPT_DIR"
-  while :; do
+  while [[ -z "$PROJECT_DIR" ]]; do
     if is_prism_project "$candidate"; then
       PROJECT_DIR="$candidate"
-      break
-    fi
-    if [[ "${{candidate##*/}}" == projects ]] && is_prism_project "$candidate/../prism"; then
-      PROJECT_DIR="$candidate/../prism"
-      break
+    elif is_prism_project "$candidate/prism"; then
+      PROJECT_DIR="$candidate/prism"
     fi
     [[ "$candidate" == / ]] && break
     candidate="$(dirname "$candidate")"
   done
   if [[ -z "$PROJECT_DIR" ]]; then
-    echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository." >&2
+    echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository," >&2
+    echo "or regenerate this script by rebuilding with <prism>/scripts/$WRAPPER_NAME." >&2
     exit 1
   fi
 fi

@@ -81,7 +81,7 @@ cd projects/Papers/my-paper
 ./prism-build.sh
 ```
 
-脚本记录输入、输出和有效参数，不记录本机绝对路径，并按 `PRISM_PROJECT_DIR`、向上查找、同级 `prism/` 的顺序定位 Prism。若使用了 `--no-build-script`，或同名的其他脚本被保留，直接重用实际 wrapper 命令，例如 `scripts/latex-paper.sh projects/Papers/my-paper --strict`；不要把保留的无关脚本当作当前输出的入口。仓库移动后可用 `PRISM_PROJECT_DIR` 指向新位置，或重新运行安装器；不要从全局 skill 寻找本项目的实现。
+脚本记录输入、输出和有效参数，不记录本机绝对路径，并按 `PRISM_PROJECT_DIR`、逐级向上查找（每一级先检查自身，再检查其下的 `prism/`）的顺序定位 Prism，因此 `projects/…` 下的项目和与 `prism/` 同级的独立项目（如 `../first-paper`）都能自动找到；放在其他位置时设置 `PRISM_PROJECT_DIR`，找不到时脚本会给出明确提示。升级前生成的旧 `prism-build.sh` 依赖已删除的 `skills/*/scripts/`，会误判仓库无效：用新版 wrapper 重新构建一次（`scripts/latex-paper.sh <项目目录>`）即可就地刷新，无需 `--force-build-script`。若使用了 `--no-build-script`，或同名的其他脚本被保留，直接重用实际 wrapper 命令，例如 `scripts/latex-paper.sh projects/Papers/my-paper --strict`；不要把保留的无关脚本当作当前输出的入口。仓库移动后可用 `PRISM_PROJECT_DIR` 指向新位置，或重新运行安装器；不要从全局 skill 寻找本项目的实现。
 
 | 遇到的问题 | 处理方式 |
 | --- | --- |

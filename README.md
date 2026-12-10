@@ -11,7 +11,7 @@ scripts/latex-paper.sh --init ../first-paper --template prism
 scripts/latex-paper.sh ../first-paper --strict
 ```
 
-打开 `../first-paper/main.pdf` 查看结果；同目录的 `main.build-info.json` 记录了本次构建的引擎、字体和源文件哈希。编辑同目录的 `main.tex` 后可运行 `../first-paper/prism-build.sh` 重建。
+打开 `../first-paper/main.pdf` 查看结果；同目录的 `main.build-info.json` 记录了本次构建的引擎、字体和源文件哈希。编辑同目录的 `main.tex` 后可运行 `../first-paper/prism-build.sh` 重建（`first-paper` 与 `prism/` 同级即可自动定位仓库；其他位置请设置 `PRISM_PROJECT_DIR`；旧版生成的 `prism-build.sh` 重新运行一次 `scripts/latex-paper.sh ../first-paper` 即可刷新）。
 
 ## 日常使用
 

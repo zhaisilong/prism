@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 
 from prism_latex import runtime
 from prism_latex.build_support import latexmk_command
-from prism_latex.provenance import collect_build_info, write_build_info
+from prism_latex import provenance
+from prism_latex.provenance import collect_build_info, scrub_paths, write_build_info
 from prism_latex.runtime import BuildJob, build_info_path, execute_build, failure_log_path
 
 
@@ -43,6 +44,33 @@ class ProvenanceTests(unittest.TestCase):
                 self.assertIn(key, info)
             written = write_build_info(root / "info.json", info)
             self.assertEqual(json.loads(written.read_text(encoding="utf-8"))["workflow"], "paper-latex")
+
+    def test_fonts_record_names_only_and_warnings_are_scrubbed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            font = root / "texmf" / "fonts" / "FakeFont.otf"
+            font.parent.mkdir(parents=True)
+            font.write_bytes(b"font")
+            fake = subprocess.CompletedProcess([], 0, stdout=str(font) + "\n", stderr="")
+            with mock.patch.object(provenance, "LATIN_FONTS", ("FakeFont.otf",)), \
+                    mock.patch.object(provenance, "CJK_FONTS", ()), \
+                    mock.patch.object(provenance, "_first_line", return_value="tool 1"), \
+                    mock.patch.object(provenance.shutil, "which", return_value="/usr/bin/kpsewhich"), \
+                    mock.patch.object(provenance.subprocess, "run", return_value=fake):
+                info = collect_build_info(
+                    workflow="paper-latex", engine="xelatex", inputs=[], root=root,
+                    warnings=[f"Overfull in {root}/sec/a.tex", "see /home/alice/texmf/x.sty line 3",
+                              f"under {Path.home()}/cache"],
+                )
+            self.assertEqual(set(info["fonts"]["FakeFont.otf"]), {"sha256"})
+            text = json.dumps(info)
+            for leaked in (str(root), "alice", str(Path.home()) + "/"):
+                self.assertNotIn(leaked, text)
+            self.assertIn("<project>/sec/a.tex", text)
+
+    def test_scrub_paths_handles_windows_and_system_paths(self):
+        self.assertNotIn("bob", scrub_paths(r"C:\Users\bob\x.sty"))
+        self.assertNotIn("/Users/carol", scrub_paths("/Users/carol/Library/f.otf"))
 
     def test_artifact_names_are_beside_the_pdf(self):
         pdf = Path("/x/out/paper.pdf")

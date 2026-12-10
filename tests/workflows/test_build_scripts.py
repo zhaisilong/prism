@@ -105,6 +105,57 @@ class BuildScriptTests(unittest.TestCase):
             output = subprocess.check_output([script], env=self.local_env(workspace), text=True)
             self.assertEqual(json.loads(output)[0], "sibling")
 
+    def test_standalone_project_next_to_repository_finds_it(self):
+        for layout in ("first-paper", "deep/er/first-paper"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
+                workspace = Path(temporary)
+                project = workspace / layout
+                project.mkdir(parents=True)
+                self.make_local_repo(workspace / "prism", "paper-latex", "standalone")
+                source = project / "main.tex"
+                source.touch()
+                script = self.writers["paper-latex"].write_build_script(
+                    workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                    project_dir=project, options=[],
+                )
+                output = subprocess.check_output([script], env=self.local_env(workspace), text=True)
+                self.assertEqual(json.loads(output)[0], "standalone")
+
+    def test_missing_repository_error_suggests_fix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            source = project / "main.tex"
+            source.touch()
+            script = self.writers["paper-latex"].write_build_script(
+                workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                project_dir=project, options=[],
+            )
+            result = subprocess.run([str(script)], capture_output=True, text=True,
+                                    env=self.local_env(project), check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("PRISM_PROJECT_DIR", result.stderr)
+            self.assertIn("regenerate", result.stderr)
+
+    def test_old_format_managed_script_is_upgraded_in_place(self):
+        writer = self.writers["paper-latex"]
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            source = project / "main.tex"
+            source.touch()
+            old = project / "prism-build.sh"
+            old.write_text(
+                "#!/usr/bin/env bash\n\n" + writer.MANAGED_MARKER +
+                "\n# prism-workflow: paper-latex\n# prism-input: main.tex\n"
+                '[[ -f "$1/skills/paper-latex/scripts/paper_latex.py" ]]\n', encoding="utf-8")
+            writer.write_build_script(
+                workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                project_dir=project, options=[],
+            )
+            text = old.read_text(encoding="utf-8")
+            self.assertIn("PRISM_PROJECT_DIR", text)
+            self.assertNotIn("skills/paper-latex/scripts", text)
+            self.assertFalse(list(project.glob("prism-build.sh.backup-*")))
+
     def test_conflict_is_preserved_unless_force_is_explicit(self):
         writer = self.writers["notes-latex"]
         with tempfile.TemporaryDirectory() as temporary:

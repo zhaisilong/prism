@@ -11,6 +11,7 @@ import datetime as dt
 import hashlib
 import json
 import platform
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -43,6 +44,22 @@ def _first_line(command: list[str]) -> str | None:
     return lines[0].strip() if result.returncode == 0 and lines else None
 
 
+_ABS_PATH = re.compile(r"(?:/(?:Users|home|root|tmp|var|private|opt|usr)/[^\s'\"):]+|[A-Za-z]:\\[^\s'\"):]+)")
+
+
+def scrub_paths(text: str, root: Path | None = None) -> str:
+    """Replace absolute local paths in free text so shared build-info leaks no user names or layout."""
+    if root is not None:
+        text = text.replace(str(root.resolve()), "<project>").replace(str(root), "<project>")
+    try:
+        home = str(Path.home())
+        if home not in ("/", ""):
+            text = text.replace(home, "~")
+    except RuntimeError:
+        pass
+    return _ABS_PATH.sub(lambda m: "<path>/" + re.split(r"[/\\]", m.group(0))[-1], text)
+
+
 def _font_records(engine: str) -> dict[str, dict[str, str]]:
     kpsewhich = shutil.which("kpsewhich")
     if not kpsewhich or engine == "pdflatex":
@@ -57,7 +74,7 @@ def _font_records(engine: str) -> dict[str, dict[str, str]]:
             continue
         found = result.stdout.strip() if result.returncode == 0 else ""
         if found and Path(found).is_file():
-            records[name] = {"path": found, "sha256": sha256_file(Path(found))}
+            records[name] = {"sha256": sha256_file(Path(found))}  # file name only: no local paths
     return records
 
 
@@ -85,7 +102,7 @@ def collect_build_info(
         "python": platform.python_version(),
         "fonts": _font_records(engine),
         "sources": sources,
-        "warnings": list(warnings)[:30],
+        "warnings": [scrub_paths(str(w), root) for w in list(warnings)[:30]],
     }
 
 
