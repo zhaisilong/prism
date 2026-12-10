@@ -1,6 +1,6 @@
 # Prism LaTeX
 
-Prism 将笔记、审稿意见和论文编译为 PDF，支持中英混排、期刊模板与项目级重建。需要 Python 3.9+、TeX Live 和 latexmk。依赖安装见[安装指南](docs/install.zh-CN.md)。
+Prism 将笔记、审稿意见和论文编译为 PDF，支持中英混排、期刊模板与项目级重建。需要 Python 3.9+、TeX Live 和 latexmk。依赖安装见[安装指南](docs/install.zh-CN.md)。编译以英文模板和英文字体为底，中文通过 CJK 宏包叠加；中文稿译成英文时，用 `--language english` 重新初始化或切换即可，结构不变。
 
 ## 第一次构建
 
@@ -11,7 +11,7 @@ scripts/latex-paper.sh --init ../first-paper --template prism
 scripts/latex-paper.sh ../first-paper --strict
 ```
 
-打开 `../first-paper/main.pdf` 查看结果。编辑同目录的 `main.tex` 后可运行 `../first-paper/prism-build.sh` 重建。
+打开 `../first-paper/main.pdf` 查看结果；同目录的 `main.build-info.json` 记录了本次构建的引擎、字体和源文件哈希。编辑同目录的 `main.tex` 后可运行 `../first-paper/prism-build.sh` 重建。
 
 ## 日常使用
 

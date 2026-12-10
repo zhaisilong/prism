@@ -3,7 +3,7 @@ import re
 from pathlib import PurePosixPath
 
 ROOT_FILES = frozenset({".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "LICENSE", "README.md", "VERSION", ".codex_rc", "ARCHITECTURE.md", "DECISIONS.md"})
-SOURCE_DIRS = frozenset({"scripts", "skills", "tests", "docs"})
+SOURCE_DIRS = frozenset({"scripts", "skills", "tests", "docs", ".github"})
 TEXT_SUFFIXES = frozenset({
     ".md", ".rst", ".txt", ".py", ".sh", ".tex", ".sty", ".bib", ".cls", ".bst",
     ".yaml", ".yml", ".json", ".toml", ".cfg", ".ini", ".csl", ".dtx", ".ins",

@@ -154,20 +154,20 @@ def template_article_type(template: str, requested: str | None = None) -> str:
 
 def template_engine(template: str | None, requested: str, language: str | None = None) -> str:
     if language not in (None, "bilingual", "english"):
-        raise SystemExit("Invalid template language; use bilingual or english.")
+        raise SystemExit("模板语言无效；请使用 bilingual 或 english。")
     alias = resolve_template(template) if template else None
     if alias and TEMPLATES[alias]["backend"] == "prism" and requested == "pdflatex":
-        raise SystemExit("The prism template requires XeLaTeX or LuaLaTeX; use --engine auto, xelatex, or lualatex.")
+        raise SystemExit("prism 模板需要 XeLaTeX 或 LuaLaTeX；请使用 --engine auto、xelatex 或 lualatex。")
     if alias and TEMPLATES[alias]["engine"] == "pdflatex":
         if language == "bilingual":
             if requested not in ("auto", "xelatex"):
-                raise SystemExit(f"The bilingual {alias} template requires XeLaTeX; use --engine auto or xelatex.")
+                raise SystemExit(f"双语 {alias} 模板需要 XeLaTeX；请使用 --engine auto 或 xelatex。")
             return "xelatex"
         if requested in ("auto", "pdflatex"):
             return "pdflatex"
         if requested == "xelatex":
             return "xelatex"
-        raise SystemExit(f"The {alias} template supports pdfLaTeX or XeLaTeX; use --engine auto, pdflatex, or xelatex.")
+        raise SystemExit(f"{alias} 模板支持 pdfLaTeX 或 XeLaTeX；请使用 --engine auto、pdflatex 或 xelatex。")
     return requested
 
 def template_packages(

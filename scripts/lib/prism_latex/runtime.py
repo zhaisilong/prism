@@ -6,6 +6,7 @@ never publishes files; a batch is published only after every job has succeeded.
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
-from .build_support import enforce_strict, latexmk_command, warning_summary
+from .build_support import DEFAULT_OVERFULL_LIMIT, enforce_strict, latexmk_command, warning_summary
 
 
 @dataclass(frozen=True)
@@ -30,10 +31,12 @@ class BuildJob:
     failure_context: str | None = None
     tail_lines: int = 80
     outdir_argument: bool = False
+    failure_log: Path | None = None  # 编译失败时保存完整输出的位置
+    overfull_limit: float = DEFAULT_OVERFULL_LIMIT
 
     def __post_init__(self) -> None:
         if not self.tex_input or self.tail_lines < 1:
-            raise ValueError("A build needs a TeX input and a positive log-tail length.")
+            raise ValueError("构建需要 TeX 输入文件和正的日志尾部行数。")
         if self.env is not None:
             object.__setattr__(self, "env", MappingProxyType(dict(self.env)))
 
@@ -65,17 +68,25 @@ def execute_build(job: BuildJob) -> BuildResult:
     if result.returncode:
         tail = "\n".join(result.stdout.splitlines()[-job.tail_lines:])
         context = job.failure_context or str(job.cwd / job.tex_input)
-        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}")
+        saved = ""
+        if job.failure_log is not None:
+            try:
+                job.failure_log.parent.mkdir(parents=True, exist_ok=True)
+                job.failure_log.write_text(result.stdout, encoding="utf-8")
+                saved = f"\n完整日志已保存：{job.failure_log}"
+            except OSError:
+                pass
+        raise SystemExit(f"LaTeX 编译失败：{context}\n{tail}{saved}")
     pdf = job.output_dir / f"{Path(job.tex_input).stem}.pdf"
     if not pdf.is_file():
-        raise SystemExit(f"LaTeX finished but did not create {pdf}")
+        raise SystemExit(f"LaTeX 已结束，但未生成 {pdf}")
     log_path = pdf.with_suffix(".log")
     try:
         log = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
-        raise SystemExit(f"Cannot read LaTeX log: {log_path}") from exc
+        raise SystemExit(f"无法读取 LaTeX 日志：{log_path}") from exc
     if job.strict:
-        enforce_strict(log)
+        enforce_strict(log, job.overfull_limit)
     return BuildResult(pdf, log, result.stdout, tuple(warning_summary(log)))
 
 
@@ -180,3 +191,36 @@ def publish_artifacts(artifacts: Sequence[Artifact]) -> None:
         for temporary in (*staged, *(path for path in backups if path is not None)):
             if temporary not in retained:
                 temporary.unlink(missing_ok=True)
+
+
+def build_info_path(pdf_destination: Path) -> Path:
+    """PDF 旁的构建溯源文件路径。"""
+    return pdf_destination.with_name(f"{pdf_destination.stem}.build-info.json")
+
+
+FAILURE_LOGS_KEPT = 20
+
+
+def failure_log_dir() -> Path:
+    """失败日志目录：PRISM_FAILURE_LOG_DIR，否则 $XDG_CACHE_HOME/prism/failures。
+
+    日志不写入源目录或输出目录，以保持项目目录整洁。
+    """
+    explicit = os.environ.get("PRISM_FAILURE_LOG_DIR")
+    if explicit:
+        return Path(explicit).expanduser()
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "prism" / "failures"
+
+
+def failure_log_path(pdf_destination: Path) -> Path:
+    """编译失败时完整日志的保存位置，文件名带时间戳；只保留最近若干份。"""
+    directory = failure_log_dir()
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    try:
+        old = sorted(directory.glob("*.log"), key=lambda path: path.stat().st_mtime)
+        for path in old[: max(0, len(old) - FAILURE_LOGS_KEPT + 1)]:
+            path.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return directory / f"{pdf_destination.stem}-{stamp}.log"

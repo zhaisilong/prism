@@ -55,7 +55,8 @@ python3 scripts/sync-template-docs.py --check
 | `template_assets.py`、`initialization.py` | 校验来源，生成明确文件计划，暂存与安全替换 |
 | `runtime.py` | 管理工作目录，执行 `BuildJob` 并返回 `BuildResult`；通过明确的 `Artifact` 列表发布，失败时回滚 |
 | `notes.py`、`reviewer.py`、`paper.py` | 分别处理笔记、审稿和论文语义，选择任务与交付路径 |
-| `build_support.py`、`build_script.py` | 字体、依赖、严格检查及可移植重建脚本 |
+| `build_support.py`、`build_script.py` | 字体、依赖、严格检查及可移植重建脚本（仅此一份实现，无兼容外壳） |
+| `provenance.py` | 构建溯源：引擎、字体与源文件哈希，生成 `*.build-info.json` |
 | `templates.py` | 原有模板 API 的兼容接口 |
 
 编译任务不选择交付目录，也不发布文件。审稿适配器先完成作者稿和编辑稿全部编译，再发布明确的两份文件；不扫描或复制整个临时目录。多个输出在普通文件操作失败时回滚，不能视作断电时跨文件的原子事务。不同工作流的输入解析器保持独立。

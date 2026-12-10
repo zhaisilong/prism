@@ -135,7 +135,7 @@ class NARTests(NARTestSupport, unittest.TestCase):
             with self.subTest(article_type=article_type):
                 original = json.dumps({"template": "nar", "article_type": article_type}).encode()
                 path.write_bytes(original)
-                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
+                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
                     templates.template_article_type_for_project(project)
                 self.assertEqual(path.read_bytes(), original)
 
@@ -144,7 +144,7 @@ class NARTests(NARTestSupport, unittest.TestCase):
         self.initialize(project, article_type="research", language="english")
         (project / "local.txt").write_bytes(b"synthetic author material")
         before = self.inventory(project)
-        with self.assertRaisesRegex(SystemExit, "not empty"):
+        with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
             self.initialize(project, article_type="database")
         self.assertEqual(self.inventory(project), before)
         self.initialize(project, article_type="database", force=True)

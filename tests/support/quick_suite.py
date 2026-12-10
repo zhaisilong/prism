@@ -16,6 +16,7 @@ QUICK_MODULES = (
     "security.test_public_export_safety",
     "workflows.test_renderers",
     "workflows.test_runtime",
+    "workflows.test_provenance",
     "workflows.test_build_scripts",
     "security.test_skill_install",
     "core.test_runner",

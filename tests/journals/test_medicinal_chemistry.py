@@ -106,7 +106,7 @@ class MedicinalChemistryTests(TemplateSupport, unittest.TestCase):
                 with self.subTest(template=alias, invalid=invalid):
                     bad = json.dumps(dict(metadata, article_type=invalid)).encode()
                     path.write_bytes(bad)
-                    with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
+                    with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
                         templates.template_for_project(project)
                     self.assertEqual(path.read_bytes(), bad)
 
@@ -138,7 +138,7 @@ class MedicinalChemistryTests(TemplateSupport, unittest.TestCase):
             self.initialize(project, template=alias, language="english")
             (project / "local.txt").write_text("synthetic author notes")
             before = self.inventory(project)
-            with self.assertRaisesRegex(SystemExit, "not empty"):
+            with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
                 self.initialize(project, template=alias, article_type=kinds[1])
             self.assertEqual(self.inventory(project), before)
             self.initialize(project, template=alias, article_type=kinds[1], force=True)
@@ -169,7 +169,7 @@ class MedicinalChemistryTests(TemplateSupport, unittest.TestCase):
                     path.unlink()
                     try:
                         with mock.patch.object(templates, "ASSET_DIR", assets):
-                            with self.assertRaisesRegex(SystemExit, "missing"):
+                            with self.assertRaisesRegex(SystemExit, "(missing|缺失)"):
                                 self.initialize(target, template=alias, article_type=kinds[1], force=True)
                         self.assertEqual(self.inventory(target), before)
                         self.assertFalse(list(self.root.glob(target.name + ".backup*")))

@@ -69,7 +69,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
                 source.write_bytes(b"source archive fixture")
                 original = target / "research.tex"
                 original.write_bytes(b"private research fixture")
-                with self.assertRaisesRegex(SystemExit, "must not overlap"):
+                with self.assertRaisesRegex(SystemExit, "(must not overlap|不得重叠)"):
                     templates.initialize(target, True, name, source, language="english")
                 self.assertEqual(source.read_bytes(), b"source archive fixture")
                 self.assertEqual(original.read_bytes(), b"private research fixture")
@@ -126,7 +126,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         destination = self.root / "existing"
         destination.mkdir()
         (destination / "original").write_text("keep")
-        with self.assertRaisesRegex(SystemExit, "not empty"):
+        with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
             templates.initialize(destination, False, language="english")
         regular_file = self.root / "file"
         regular_file.write_text("keep")
@@ -159,7 +159,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         for operation in ("write_bytes", "replace"):
             module = Path if operation == "write_bytes" else templates.os
             with self.subTest(operation=operation), mock.patch.object(module, operation, side_effect=OSError("deliberate failure")):
-                with self.assertRaisesRegex(SystemExit, "Could not initialize"):
+                with self.assertRaisesRegex(SystemExit, "(Could not initialize|无法初始化论文)"):
                     templates.initialize(destination, True, language="english")
             self.assertEqual((destination / "original").read_text(), "keep")
             self.assertFalse(destination.with_name("existing.backup").exists())
@@ -174,7 +174,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
             original.write_text("changed while preparing source")
             return b"archive", {"sn-jnl.cls": b"class", "sn-nature.bst": b"bst"}
         with mock.patch.object(templates, "nature_package", side_effect=changed_source):
-            with self.assertRaisesRegex(SystemExit, "changed during preparation"):
+            with self.assertRaisesRegex(SystemExit, "(changed during preparation|在准备期间发生变化)"):
                 templates.initialize(destination, True, "nature", self.root / "explicit source.zip", language="english")
         self.assertEqual(original.read_text(), "changed while preparing source")
         self.assertFalse(destination.with_name("existing.backup").exists())
@@ -184,7 +184,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         for content in ('{"template":"unknown"}', '{"template":[]}', "[]", "not json"):
             with self.subTest(content=content):
                 (self.root / templates.METADATA_NAME).write_text(content)
-                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
+                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
                     templates.template_for_project(self.root)
 
     def test_canonical_ids_resolve_to_existing_aliases(self):
@@ -253,7 +253,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
             with self.subTest(metadata=metadata):
                 original = json.dumps(metadata).encode()
                 path.write_bytes(original)
-                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
+                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
                     templates.template_for_project(self.root)
                 self.assertEqual(path.read_bytes(), original)
 
@@ -323,16 +323,16 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         self.assertEqual(templates.template_engine("science-advances", "auto"), "pdflatex")
         self.assertEqual(templates.template_engine("science-advances", "pdflatex"), "pdflatex")
         self.assertEqual(templates.template_engine(None, "pdflatex"), "pdflatex")
-        with self.assertRaisesRegex(SystemExit, "requires"):
+        with self.assertRaisesRegex(SystemExit, "(requires|需要)"):
             templates.template_engine("prism", "pdflatex")
         for template in ("nature", "nature-communications", "bib", "ddt", "jcim", "science-advances"):
             with self.subTest(template=template):
                 self.assertEqual(templates.template_engine(template, "xelatex"), "xelatex")
                 with self.assertRaisesRegex(SystemExit, "engine"):
                     templates.template_engine(template, "lualatex")
-                with self.assertRaisesRegex(SystemExit, "requires"):
+                with self.assertRaisesRegex(SystemExit, "(requires|需要)"):
                     templates.template_engine(template, "pdflatex", "bilingual")
-                with self.assertRaisesRegex(SystemExit, "requires"):
+                with self.assertRaisesRegex(SystemExit, "(requires|需要)"):
                     templates.template_packages(template, "pdflatex", language="bilingual")
 
     def test_bib_dependency_profile_has_oup_packages_and_local_resources(self):

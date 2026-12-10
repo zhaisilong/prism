@@ -22,14 +22,14 @@ class PaperDependencyTests(WorkflowSupport, unittest.TestCase):
             with self.subTest(output=path):
                 result = self.run_cli("paper-latex", [str(cli_input), "--out", str(path), "--no-build-script"])
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn(".pdf suffix", result.stderr)
+                self.assertIn(".pdf 结尾", result.stderr)
                 self.assertEqual(path.read_bytes(), originals[path])
                 self.assertEqual(self.compiler_calls(), [])
         alias = cli_input / "out.pdf"
         alias.symlink_to("sections/introduction.tex")
         result = self.run_cli("paper-latex", [str(cli_input), "--out", str(alias), "--no-build-script"])
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("resolved output path", result.stderr)
+        self.assertIn("输出路径", result.stderr)
         self.assertTrue(alias.is_symlink())
         for path, content in originals.items():
             self.assertEqual(path.read_bytes(), content)
@@ -39,7 +39,7 @@ class PaperDependencyTests(WorkflowSupport, unittest.TestCase):
         default_output.symlink_to("main.tex")
         result = self.run_cli("paper-latex", [str(cli_input), "--no-build-script"])
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("resolved output path", result.stderr)
+        self.assertIn("输出路径", result.stderr)
         self.assertTrue(default_output.is_symlink())
         self.assertEqual(source.read_bytes(), originals[source])
         self.assertEqual(self.compiler_calls(), [])

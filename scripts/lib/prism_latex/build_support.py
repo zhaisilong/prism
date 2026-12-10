@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Shared dependency, font, and build helpers for Prism workflows."""
+"""Prism 工作流共用的依赖、字体与构建辅助函数。
+
+编译以英文字体和英文模板为底（TeX Gyre），中文通过 xeCJK 或 luatexja 叠加，
+因此从中文稿切换为英文稿时无需改动结构。
+"""
 
 from __future__ import annotations
 
 import datetime as dt
-import os
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 
@@ -27,6 +29,7 @@ CJK_FONTS = (
     "FandolSong-Regular.otf", "FandolSong-Bold.otf",
     "FandolHei-Regular.otf", "FandolHei-Bold.otf", "FandolFang-Regular.otf",
 )
+DEFAULT_OVERFULL_LIMIT = 2.0  # 严格模式下允许的最大 Overfull hbox（pt）
 STRICT_PATTERNS = (
     re.compile(r"Missing character:"),
     re.compile(r"(?:Citation|Reference) .+ undefined", re.IGNORECASE),
@@ -44,27 +47,27 @@ def project_version() -> str:
     try:
         version = path.read_text(encoding="utf-8").strip()
     except OSError as exc:
-        raise SystemExit(f"Cannot read Prism version: {path}: {exc}") from exc
+        raise SystemExit(f"无法读取 Prism 版本：{path}：{exc}") from exc
     if not re.fullmatch(r"\d{4}\.\d{2}\.\d{2}(?:\.[1-9]\d*)?", version):
-        raise SystemExit(f"Invalid Prism version in {path}: expected YYYY.MM.DD or YYYY.MM.DD.N.")
+        raise SystemExit(f"{path} 中的 Prism 版本无效：应为 YYYY.MM.DD 或 YYYY.MM.DD.N。")
     try:
         dt.date.fromisoformat(version[:10].replace(".", "-"))
     except ValueError as exc:
-        raise SystemExit(f"Invalid calendar date in Prism version: {version}") from exc
+        raise SystemExit(f"Prism 版本中的日期无效：{version}") from exc
     return version
 
 
 def choose_engine(requested: str) -> str:
     if requested != "auto":
         if requested not in SUPPORTED_ENGINES:
-            raise SystemExit(f"Unsupported engine: {requested}")
+            raise SystemExit(f"不支持的引擎：{requested}")
         if not shutil.which(requested):
-            raise SystemExit(f"{requested} was not found on PATH.")
+            raise SystemExit(f"PATH 中未找到 {requested}。")
         return requested
     for engine in ENGINES:
         if shutil.which(engine):
             return engine
-    raise SystemExit("Neither xelatex nor lualatex was found on PATH.")
+    raise SystemExit("PATH 中未找到 xelatex 或 lualatex。")
 
 
 def dependency_report(
@@ -72,7 +75,7 @@ def dependency_report(
     include_latin_fonts: bool = True, include_cjk: bool = True,
 ) -> tuple[bool, list[str]]:
     if engine not in ("auto", *SUPPORTED_ENGINES):
-        raise SystemExit(f"Unsupported engine: {engine}")
+        raise SystemExit(f"不支持的引擎：{engine}")
     available_engines = {name: shutil.which(name) for name in SUPPORTED_ENGINES}
     selected = (
         next((name for name in ENGINES if available_engines[name]), None)
@@ -144,16 +147,20 @@ def font_setup(engine: str, cjk: bool) -> str:
     )
 
 
-def latexmk_command(engine: str, tex_name: str, outdir: Path | None = None) -> list[str]:
+def latexmk_command(
+    engine: str, tex_name: str, outdir: Path | None = None, *, allow_shell_escape: bool = False,
+) -> list[str]:
+    """构建 latexmk 命令；默认显式禁用 shell escape，防止不可信 TeX 执行外部命令。"""
     modes = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}
     if engine not in modes:
-        raise SystemExit(f"Unsupported engine: {engine}")
+        raise SystemExit(f"不支持的引擎：{engine}")
     command = [
         "latexmk",
         modes[engine],
         "-interaction=nonstopmode",
         "-halt-on-error",
         "-file-line-error",
+        "-shell-escape" if allow_shell_escape else "-no-shell-escape",
     ]
     if outdir is not None:
         command.append(f"-outdir={outdir}")
@@ -171,7 +178,7 @@ def warning_summary(log_text: str) -> list[str]:
     return found
 
 
-def enforce_strict(log_text: str) -> None:
+def enforce_strict(log_text: str, overfull_limit: float = DEFAULT_OVERFULL_LIMIT) -> None:
     failures = [
         line.strip()
         for line in log_text.splitlines()
@@ -179,22 +186,8 @@ def enforce_strict(log_text: str) -> None:
     ]
     for line in log_text.splitlines():
         match = re.search(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", line)
-        if match and float(match.group(1)) > 2.0:
+        if match and float(match.group(1)) > overfull_limit:
             failures.append(line.strip())
     if failures:
         unique = list(dict.fromkeys(failures))
-        raise SystemExit("Strict LaTeX checks failed:\n" + "\n".join(unique[:40]))
-
-
-def atomic_copy(source: Path, destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(
-        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
-    )
-    os.close(fd)
-    temp_path = Path(temporary)
-    try:
-        shutil.copy2(source, temp_path)
-        os.replace(temp_path, destination)
-    finally:
-        temp_path.unlink(missing_ok=True)
+        raise SystemExit("严格检查未通过：\n" + "\n".join(unique[:40]))

@@ -203,7 +203,7 @@ def _inventory(source: Path, protected_hashes) -> Inventory:
             if path.name in CACHE_DIRS:
                 exclusions["generated-directories"] += 1
                 return
-            if path.name.startswith("."):
+            if path.name.startswith(".") and path.parts[0] != ".github":
                 findings.append(f"{relative}: unrecognized-hidden-directory")
                 return
             with _checked_directory(name, relative, parent_fd=parent_fd, expected=info) as descriptor:

@@ -91,7 +91,7 @@ class AdvancedScienceTests(AdvancedScienceSupport, unittest.TestCase):
                 invalid = dict(metadata, article_type=value)
                 original = json.dumps(invalid).encode()
                 path.write_bytes(original)
-                with self.assertRaisesRegex(SystemExit, "Invalid Prism template metadata"):
+                with self.assertRaisesRegex(SystemExit, "(Invalid Prism template metadata|Prism 模板元数据无效)"):
                     templates.template_for_project(project)
                 self.assertEqual(path.read_bytes(), original)
 
@@ -155,7 +155,7 @@ class AdvancedScienceTests(AdvancedScienceSupport, unittest.TestCase):
         self.initialize(target, article_type="research", language="english")
         (target / "local.txt").write_bytes(b"synthetic local notes")
         before = self.inventory(target)
-        with self.assertRaisesRegex(SystemExit, "not empty"):
+        with self.assertRaisesRegex(SystemExit, "(not empty|不为空)"):
             self.initialize(target, article_type="review")
         self.assertEqual(self.inventory(target), before)
         self.initialize(target, article_type="review", force=True)
@@ -185,7 +185,7 @@ class AdvancedScienceTests(AdvancedScienceSupport, unittest.TestCase):
                 try:
                     with mock.patch.object(templates, "ASSET_DIR", assets):
                         for destination, force in ((target, True), (missing_parent, False)):
-                            with self.assertRaisesRegex(SystemExit, "missing"):
+                            with self.assertRaisesRegex(SystemExit, "(missing|缺失)"):
                                 self.initialize(destination, article_type="review", force=force)
                     self.assertEqual(self.inventory(target), before)
                     self.assertFalse(list(target.parent.glob(target.name + ".backup*")))

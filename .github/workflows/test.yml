@@ -1,0 +1,36 @@
+name: 测试
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quick:
+    # 不依赖 TeX 的快速检查，覆盖 Python 3.9 至 3.13。
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: scripts/test.sh --quick
+      - run: python3 -B scripts/export-public-code.py --check
+
+  full:
+    # 完整工具链：在固定的 TeX Live 容器中编译真实模板。
+    runs-on: ubuntu-latest
+    container: texlive/texlive:TL2025-historic
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 Python 与 latexmk
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3 git latexmk
+      - name: 检查依赖
+        run: scripts/latex-paper.sh --check-deps
+      - run: scripts/test.sh --full

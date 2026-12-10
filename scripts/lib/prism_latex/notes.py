@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render and compile a single note with the bundled Prism template."""
+"""用内置 Prism 模板渲染并编译单篇笔记（英文字体为底，叠加中文支持）。"""
 
 from __future__ import annotations
 
@@ -13,17 +13,15 @@ import sys
 from pathlib import Path
 
 from .build_support import (
-    atomic_copy,
+    DEFAULT_OVERFULL_LIMIT,
     choose_engine,
     dependency_report,
-    enforce_strict,
     font_setup as portable_font_setup,
-    latexmk_command,
     project_version,
-    warning_summary,
 )
+from .provenance import collect_build_info, write_build_info
 from .build_script import write_build_script
-from .runtime import Artifact, BuildJob, Workspace, execute_build, publish_artifacts
+from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "notes-latex"
@@ -72,26 +70,27 @@ def render_source(
     if source.suffix.lower() == ".tex" and re.search(r"\\documentclass(?:\[[^\]]+\])?\{", text):
         return text
     if source.suffix.lower() not in {".md", ".txt", ".tex"}:
-        raise SystemExit(f"Unsupported note type: {source.suffix}. Use .md, .txt, or .tex.")
+        raise SystemExit(f"不支持的笔记类型：{source.suffix}。请使用 .md、.txt 或 .tex。")
     return render_wrapped_document(source, text, title, created_date, updated_date, engine)
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"Prism {project_version()}")
-    parser.add_argument("source", nargs="?", type=Path, help="Source .md, .txt, or .tex note")
+    parser.add_argument("source", nargs="?", type=Path, help="笔记源文件（.md、.txt 或 .tex）")
     parser.add_argument("--workdir", type=Path, help=argparse.SUPPRESS)
-    parser.add_argument("--out", type=Path, help="Output PDF path; defaults beside the source")
-    parser.add_argument("--title", help="Override the rendered note title")
-    parser.add_argument("--created-date", help="Override the rendered creation date")
-    parser.add_argument("--updated-date", help="Override the rendered update date")
-    parser.add_argument("--date", help="Backward-compatible alias for --updated-date")
+    parser.add_argument("--out", type=Path, help="输出 PDF 路径；默认与源文件同目录")
+    parser.add_argument("--title", help="覆盖笔记标题")
+    parser.add_argument("--created-date", help="覆盖创建日期")
+    parser.add_argument("--updated-date", help="覆盖更新日期")
+    parser.add_argument("--date", help="--updated-date 的别名")
     parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto")
-    parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
-    parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
-    parser.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages, then exit")
-    parser.add_argument("--no-build-script", action="store_true", help="Do not create prism-build.sh after a successful build")
-    parser.add_argument("--force-build-script", action="store_true", help="Back up and replace a conflicting prism-build.sh")
+    parser.add_argument("--strict", action="store_true", help="缺字、引用未定义或 Overfull 超限时失败")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="严格模式下允许的最大 Overfull hbox（pt，默认 2.0）")
+    parser.add_argument("--keep-work", action="store_true", help="保留临时构建目录")
+    parser.add_argument("--check-deps", action="store_true", help="检查所需命令与 TeX 宏包后退出")
+    parser.add_argument("--no-build-script", action="store_true", help="构建成功后不生成 prism-build.sh")
+    parser.add_argument("--force-build-script", action="store_true", help="备份并替换冲突的 prism-build.sh")
     return parser
 
 
@@ -105,18 +104,18 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(rows))
         return 0 if ok else 1
     if args.source is None:
-        raise SystemExit("SOURCE is required unless --check-deps is used.")
+        raise SystemExit("除 --check-deps 外，必须提供 SOURCE。")
 
     source = args.source.expanduser().resolve()
     if not source.exists():
-        raise SystemExit(f"Source not found: {source}")
+        raise SystemExit(f"未找到源文件：{source}")
     if not source.is_file():
-        raise SystemExit(f"Source is not a file: {source}")
+        raise SystemExit(f"源路径不是文件：{source}")
 
     engine = choose_engine(args.engine)
     destination = args.out.expanduser().resolve() if args.out else source.with_suffix(".pdf")
     if destination == source:
-        raise SystemExit("The output path must not replace the source file.")
+        raise SystemExit("输出路径不得覆盖源文件。")
     workspace = Workspace("prism-notes-latex.", args.workdir, keep=args.keep_work)
     workdir = workspace.path
     try:
@@ -131,15 +130,24 @@ def main(argv: list[str] | None = None) -> int:
         result = execute_build(BuildJob(
             engine, output.name, workdir, workdir,
             env=env, strict=args.strict, compile_log=workdir / "compile.log",
-            failure_context=str(source),
+            failure_context=str(source), overfull_limit=args.overfull_limit,
+            failure_log=failure_log_path(destination),
         ))
         pdf = result.pdf
         warnings = result.warnings
         if warnings:
-            print("LaTeX warnings:", file=sys.stderr)
+            print("LaTeX 警告：", file=sys.stderr)
             print("\n".join(warnings[:20]), file=sys.stderr)
-        publish_artifacts((Artifact(pdf, destination),))
-        print(f"Wrote PDF: {destination}")
+        info = collect_build_info(
+            workflow="notes-latex", engine=engine, inputs=(source,),
+            root=source.parent, strict=args.strict, warnings=warnings,
+        )
+        info_source = write_build_info(workdir / "build-info.json", info)
+        publish_artifacts((
+            Artifact(pdf, destination),
+            Artifact(info_source, build_info_path(destination)),
+        ))
+        print(f"已生成 PDF：{destination}")
         if not args.no_build_script:
             script_options = ["--engine", args.engine]
             if args.title is not None:
@@ -150,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
                 script_options.extend(["--updated-date", updated_date])
             if args.strict:
                 script_options.append("--strict")
+            if args.overfull_limit != DEFAULT_OVERFULL_LIMIT:
+                script_options.extend(["--overfull-limit", str(args.overfull_limit)])
             write_build_script(
                 workflow="notes-latex",
                 input_path=source,
@@ -162,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         workspace.__exit__(None, None, None)
         if args.keep_work:
-            print(f"Kept work directory: {workdir}", file=sys.stderr)
+            print(f"已保留工作目录：{workdir}", file=sys.stderr)
 
 
 if __name__ == "__main__":

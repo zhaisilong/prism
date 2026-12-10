@@ -177,7 +177,7 @@ def read_text(path: Path) -> str:
         return read_docx(path)
     if suffix == ".pdf":
         return read_pdf(path)
-    raise SystemExit(f"Unsupported input type: {suffix}. Use .md, .txt, .docx, or text-based .pdf.")
+    raise SystemExit(f"不支持的输入类型：{suffix}。请使用 .md、.txt、.docx 或含文本层的 .pdf。")
 
 
 def read_plain_text(path: Path) -> str:

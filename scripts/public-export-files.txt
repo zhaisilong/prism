@@ -58,6 +58,7 @@ scripts/lib/prism_latex/notes.py
 scripts/lib/prism_latex/paper.py
 scripts/lib/prism_latex/paths.py
 scripts/lib/prism_latex/project.py
+scripts/lib/prism_latex/provenance.py
 scripts/lib/prism_latex/review_parser.py
 scripts/lib/prism_latex/reviewer.py
 scripts/lib/prism_latex/runtime.py
@@ -70,8 +71,6 @@ scripts/test_runner.py
 skills/notes-latex/SKILL.md
 skills/notes-latex/agents/openai.yaml
 skills/notes-latex/assets/note_template.tex
-skills/notes-latex/scripts/build_script.py
-skills/notes-latex/scripts/build_support.py
 skills/notes-latex/scripts/notes_latex.py
 skills/paper-latex/SKILL.md
 skills/paper-latex/agents/openai.yaml
@@ -203,15 +202,11 @@ skills/paper-latex/assets/upstream/wiley-overleaf/2019/LICENSE.txt
 skills/paper-latex/assets/upstream/wiley-overleaf/2019/NOTICE.md
 skills/paper-latex/assets/upstream/wiley-overleaf/2019/wiley-article.cls
 skills/paper-latex/references/layout.md
-skills/paper-latex/scripts/build_script.py
-skills/paper-latex/scripts/build_support.py
 skills/paper-latex/scripts/paper_latex.py
 skills/reviewer-latex/SKILL.md
 skills/reviewer-latex/agents/openai.yaml
 skills/reviewer-latex/assets/reviewer_report_template.tex
 skills/reviewer-latex/references/template-notes.md
-skills/reviewer-latex/scripts/build_script.py
-skills/reviewer-latex/scripts/build_support.py
 skills/reviewer-latex/scripts/reviewer_latex.py
 tests/catalog/__init__.py
 tests/catalog/test_catalog.py
@@ -262,8 +257,10 @@ tests/workflows/test_bilingual.py
 tests/workflows/test_build_scripts.py
 tests/workflows/test_paper_dependencies.py
 tests/workflows/test_prism_layout.py
+tests/workflows/test_provenance.py
 tests/workflows/test_refactor_compatibility.py
 tests/workflows/test_renderers.py
 tests/workflows/test_runtime.py
 tests/workflows/test_workflows.py
 tests/workflows/test_workflows_paper.py
+.github/workflows/test.yml

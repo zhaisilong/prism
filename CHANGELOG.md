@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## v0.2.0 — 2026.12.10.1
+
+### 变更（不兼容）
+
+- 删除 `skills/*/scripts/` 下的 `build_support.py`、`build_script.py` 兼容外壳，以及 `PRISM_LATEX_SKILLS_DIR` 覆盖；构建实现只保留在 `scripts/lib/prism_latex/`。
+- `prism-build.sh` 不再写入构建机器的绝对路径，只按 `PRISM_PROJECT_DIR`、向上查找、同级 `prism/` 定位仓库。
+- 删除未使用的 `atomic_copy` 与 notes、reviewer 中的死导入。
+- 命令行 `--help`、报错和提示改为中文；AGENTS、公开同步说明改为中文并按单仓库重写。
+
+### 新增
+
+- 每次成功构建在 PDF 旁生成 `<名称>.build-info.json`，记录引擎、latexmk、字体和源文件哈希。
+- `latexmk` 默认 `-no-shell-escape`。
+- 编译失败时把完整日志保存到 `~/.cache/prism/failures/`（可用 `PRISM_FAILURE_LOG_DIR` 改位置，保留最近 20 份），错误信息给出路径；新增 `--overfull-limit`。
+- 新增 GitHub Actions：Python 3.9–3.13 快速测试，以及固定 TeX Live 的完整测试。
+- 新增 `tests/workflows/test_provenance.py` 与 CHANGELOG 版本一致性测试。
+
 ## v0.1.0 — 2026.12.10
 
 - 三个工作流随同一仓库发布。研究项目和共享作者资料分别存放，公开导出跳过整个本地项目入口。

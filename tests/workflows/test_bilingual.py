@@ -33,7 +33,7 @@ class BilingualTests(unittest.TestCase):
         self.work.mkdir()
         self.env = os.environ.copy()
         self.env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             self.env.pop(key, None)
 
     def cli(self, wrapper, *arguments, env=None, timeout=180):

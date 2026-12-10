@@ -62,8 +62,10 @@ class RendererTests(unittest.TestCase):
         self.assertIn(r"\reviewplainpoint{3}", author_tex)
 
     def test_strict_check_rejects_final_layout_errors(self):
+        from prism_latex.build_support import enforce_strict
         with self.assertRaises(SystemExit):
-            self.notes.enforce_strict("Overfull \\hbox (5.0pt too wide)")
+            enforce_strict("Overfull \\hbox (5.0pt too wide)")
+        enforce_strict("Overfull \\hbox (5.0pt too wide)", overfull_limit=6.0)
 
     def test_reviewer_default_basename_is_portable(self):
         self.assertEqual(

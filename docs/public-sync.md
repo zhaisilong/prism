@@ -1,15 +1,15 @@
 # 公开代码同步
 
-公开目标为 [zhaisilong/prism](https://github.com/zhaisilong/prism)。研究数据留在本地。原仓库历史曾包含后来排除的资料和旧模板；`.gitignore` 不会从历史中删除文件，因此首次同步使用独立的全新代码历史。
+公开仓库为 [zhaisilong/prism](https://github.com/zhaisilong/prism)，现已是唯一的代码仓库，研究数据留在本地。公开前先审计并导出一份不含 Git 历史的快照；`.gitignore` 不会从历史中删除文件，所以任何含研究资料的旧历史都不得并入。
 
 ## 审核与导出
 
 ```bash
 python3 -B scripts/export-public-code.py --check
-mkdir -p archives/2026-10-24
+mkdir -p archives/示例日期
 python3 -B scripts/export-public-code.py \
-  --out archives/2026-10-24/public-code \
-  --manifest archives/2026-10-24/public-export-manifest.json
+  --out archives/示例日期/public-code \
+  --manifest archives/示例日期/public-export-manifest.json
 ```
 
 输出目录与 manifest 文件都必须尚不存在，父目录需已存在。`scripts/public-export-files.txt` 逐项列出允许公开的文件，包括清单自身。新增维护文件须显式加入清单并审核；维护目录内有未列文件或清单文件缺失时，导出失败。清单只接受精确相对文件路径，不接受目录、通配符、重复项或越界路径。缓存等已有排除项继续忽略。
@@ -34,6 +34,6 @@ python3 -B scripts/export-public-code.py --check \
 
 ## 发布
 
-从公开仓库的 main 检出代码，审阅变更与逐文件清单，执行完整测试和上面的导出检查。核对 Git 候选文件与审核快照后，以快进方式更新 main。保留旧研究仓库的独立历史。
+从公开仓库的 main 检出代码，审阅变更与逐文件清单，执行完整测试和上面的导出检查。核对 Git 候选文件与审核快照后，以快进方式更新 main。不要合并任何含研究资料的旧仓库历史。
 
 命令行版本取自 VERSION（上海日期），发布标签采用语义版本。v0.1.0 开启新版标签序列。在本地保存旧标签对象后，核对远端引用并原子发布标签变更。最后从发布标签检出并验证命令入口。

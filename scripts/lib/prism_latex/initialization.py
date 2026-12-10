@@ -45,11 +45,11 @@ class InitializationPlan:
 def _snapshot(target: Path) -> tuple | None:
     """Inventory existing content without following links before replacement."""
     if target.is_symlink():
-        raise SystemExit(f"Initialization target must not be a symbolic link: {target}")
+        raise SystemExit(f"初始化目标不得是符号链接：{target}")
     if not target.exists():
         return None
     if not target.is_dir():
-        raise SystemExit(f"Initialization target is not a directory: {target}")
+        raise SystemExit(f"初始化目标不是目录：{target}")
     rows = []
     for directory, dirnames, filenames in os.walk(target, followlinks=False):
         for name in sorted((*dirnames, *filenames)):
@@ -68,11 +68,11 @@ def _snapshot(target: Path) -> tuple | None:
 
 def _collect_assets(directory: Path, files: dict[str, GeneratedFile], inventory: list) -> None:
     if directory.is_symlink() or not directory.is_dir():
-        raise SystemExit(f"Template assets are missing or unsafe: {directory}")
+        raise SystemExit(f"模板资源缺失或不安全：{directory}")
     for root, directories, names in os.walk(directory, followlinks=False):
         for name in directories:
             if (Path(root) / name).is_symlink():
-                raise SystemExit("Template assets must not contain symbolic links.")
+                raise SystemExit("模板资源不得包含符号链接。")
         for name in sorted(names):
             path = Path(root) / name
             content = sources._read_science_file(path, 2_000_000)
@@ -84,7 +84,7 @@ def _collect_assets(directory: Path, files: dict[str, GeneratedFile], inventory:
 
 def _add_asset(path: Path, destination: str, files: dict, inventory: list) -> None:
     if path.is_symlink():
-        raise SystemExit("Template assets must not contain symbolic links.")
+        raise SystemExit("模板资源不得包含符号链接。")
     content = sources._read_science_file(path, 2_000_000)
     info = path.stat()
     files[destination] = GeneratedFile(destination, content, stat.S_IMODE(info.st_mode))
@@ -94,7 +94,7 @@ def _add_asset(path: Path, destination: str, files: dict, inventory: list) -> No
 def _enable_bilingual(files: dict[str, GeneratedFile], template: str, context: AssetContext, inventory: list) -> None:
     style = context.root / "prism-cjk.sty"
     if not style.is_file():
-        raise SystemExit("Bilingual template assets are missing: prism-cjk.sty")
+        raise SystemExit("双语模板资源缺失：prism-cjk.sty")
     _add_asset(style, "prism-cjk.sty", files, inventory)
     documents = ("examples.tex",) if template == "prism" else (
         "main.tex", "supplementary.tex", "examples.tex", "graphical_abstract.tex", "extended_data.tex",
@@ -110,11 +110,11 @@ def _enable_bilingual(files: dict[str, GeneratedFile], template: str, context: A
             text, count=1,
         )
         if count != 1:
-            raise SystemExit(f"Bilingual template is missing a supported document class: {name}")
+            raise SystemExit(f"双语模板缺少受支持的文档类：{name}")
         if name == "examples.tex":
             marker = r"\section{Bibliography mechanics}"
             if text.count(marker) != 1:
-                raise SystemExit("Bilingual typesetting examples are missing their insertion point.")
+                raise SystemExit("双语排版示例缺少插入位置。")
             example = (
                 "\\section{中英混排示例 / Bilingual example}\n"
                 "这是合成的排版示例：English text、数字 123 和公式 $E=mc^2$。\n\n"
@@ -142,46 +142,46 @@ def plan_initialization(
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     if language not in ("bilingual", "english"):
-        raise SystemExit("Invalid template language; use bilingual or english.")
+        raise SystemExit("模板语言无效；请使用 bilingual 或 english。")
     variant = ("sn-jnl" if source is not None else "prism-article") if template == "nature" else None
     record = catalog.templates[template]
     profile = catalog.profile(template, variant)
     upstream_type = profile.source
     if source is not None and profile.bundled:
-        raise SystemExit("This maintained template does not accept --template-source; its reviewed resources are bundled.")
+        raise SystemExit("该维护模板不接受 --template-source；其已审核资源随仓库提供。")
     requested = Path(os.path.abspath(target.expanduser()))
     destination = requested.parent.resolve() / requested.name
     before = _snapshot(destination)
     if before is not None and before[2] and not force:
-        raise SystemExit(f"Initialization target is not empty: {destination}")
+        raise SystemExit(f"初始化目标不为空：{destination}")
     directory = "nature-official-template" if variant == "sn-jnl" else record.directory
     asset = context.root / directory
     if context.root.is_symlink() or asset.is_symlink():
-        raise SystemExit("Template assets must not contain symbolic links.")
+        raise SystemExit("模板资源不得包含符号链接。")
     multi_type = record.supports_article_type
     main_asset = asset / selected_article / "main.tex" if multi_type else asset / "main.tex"
     if not main_asset.is_file():
-        raise SystemExit(f"Template assets are missing: {asset}")
+        raise SystemExit(f"模板资源缺失：{asset}")
     if multi_type:
         for name in profile.required_common:
             if not (asset / "common" / name).is_file():
-                raise SystemExit(f"Template assets are missing: {asset / 'common' / name}")
+                raise SystemExit(f"模板资源缺失：{asset / 'common' / name}")
     for name in profile.shared_assets:
         if not (context.root / name).is_file():
-            raise SystemExit(f"Shared template assets are missing: {context.root / name}")
+            raise SystemExit(f"共享模板资源缺失：{context.root / name}")
     for name in record.required_assets:
         if not (asset / name).is_file():
-            raise SystemExit(f"Template assets are missing: {asset / name}")
+            raise SystemExit(f"模板资源缺失：{asset / name}")
     examples = context.root / "paper-template" / "examples.tex"
     if profile.examples and not examples.is_file():
-        raise SystemExit(f"Shared typesetting examples are missing: {examples}")
+        raise SystemExit(f"共享排版示例缺失：{examples}")
     archive, members, bundled_upstream = None, {}, None
     inventory = []
     if source is not None:
         source_path = source.expanduser().resolve()
         if (source_path == destination or destination in source_path.parents
                 or (source_path.is_dir() and source_path in destination.parents)):
-            raise SystemExit("Template source and initialization target must not overlap. The initialization target was not changed.")
+            raise SystemExit("模板来源与初始化目标不得重叠。初始化目标未被改动。")
     if upstream_type == "nature" and variant == "sn-jnl":
         archive, members = readers[upstream_type](source)
     elif upstream_type in ("oup-numeric", "oup-authoryear"):
@@ -235,13 +235,13 @@ def plan_initialization(
             metadata["upstream"] = {"template": "Science-family v1.0 (July 2024)", "files_sha256": dict(context.science_sha256)}
         files[METADATA_NAME] = GeneratedFile(METADATA_NAME, (json.dumps(metadata, indent=2) + "\n").encode("utf-8"))
     except (OSError, ValueError) as exc:
-        raise SystemExit(f"Could not initialize manuscript: {exc}") from exc
+        raise SystemExit(f"无法初始化论文：{exc}") from exc
     return InitializationPlan(template, selected_article, language, variant, destination, before, tuple(files.values()), tuple(inventory))
 
 
 def _verify_plan(plan: InitializationPlan):
     if _snapshot(plan.destination) != plan.before:
-        raise SystemExit("Initialization target changed during preparation; no existing files were moved.")
+        raise SystemExit("初始化目标在准备期间发生变化；未移动任何现有文件。")
     for path, size, modified, digest in plan.source_inventory:
         try:
             content = sources._read_science_file(path, size)
@@ -250,7 +250,7 @@ def _verify_plan(plan: InitializationPlan):
         except (OSError, ValueError):
             unchanged = False
         if not unchanged:
-            raise SystemExit("Template assets changed during preparation; no existing files were moved.")
+            raise SystemExit("模板资源在准备期间发生变化；未移动任何现有文件。")
 
 
 def apply_initialization(plan: InitializationPlan) -> int:
@@ -281,7 +281,7 @@ def apply_initialization(plan: InitializationPlan) -> int:
                 backup = None
             raise
     except OSError as exc:
-        raise SystemExit(f"Could not initialize manuscript: {exc}") from exc
+        raise SystemExit(f"无法初始化论文：{exc}") from exc
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     if backup is not None:

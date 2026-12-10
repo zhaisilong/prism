@@ -27,7 +27,7 @@ class CatalogTests(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.env = os.environ.copy()
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             self.env.pop(key, None)
 
     def cli(self, wrapper, *args, env=None):

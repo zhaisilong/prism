@@ -21,7 +21,7 @@ INTERMEDIATES = frozenset({".aux", ".bbl", ".bcf", ".blg", ".fdb_latexmk", ".fls
 def isolated_environment(temporary):
     env = os.environ.copy()
     env.update(TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE="1")
-    for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+    for key in ("PRISM_PROJECT_DIR",):
         env.pop(key, None)
     return env
 
@@ -99,6 +99,9 @@ def install_fake_compiler(bin_dir):
         f"#!{sys.executable}\n"
         "import json, os, sys\n"
         "from pathlib import Path\n"
+        "if any(arg in ('--version', '-v') for arg in sys.argv[1:]):\n"
+        "    print('Latexmk, version: stub')\n"
+        "    sys.exit(0)\n"
         "source = Path(sys.argv[-1])\n"
         "outdir = next((Path(arg.split('=', 1)[1]) for arg in sys.argv if arg.startswith('-outdir=')), Path.cwd())\n"
         "outdir.mkdir(parents=True, exist_ok=True)\n"

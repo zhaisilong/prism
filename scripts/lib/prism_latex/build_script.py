@@ -44,9 +44,8 @@ def _render_script(
     if workflow not in WORKFLOW_WRAPPERS:
         raise ValueError(f"Unsupported workflow: {workflow}")
     identity = _identity(input_path, project_dir)
-    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"
+    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"  # 仅用于识别仓库
     wrapper = WORKFLOW_WRAPPERS[workflow]
-    local_root = shlex.quote(str(Path(__file__).resolve().parents[3]))
     first_argument = '"$SCRIPT_DIR"' if workflow == "paper-latex" else _path_word(input_path, project_dir)
     command_words = ['"${RUNNER[@]}"', '"$ENTRYPOINT"', first_argument, "--out", _path_word(output_path, project_dir)]
     command_words.extend(_word(value) for value in options)
@@ -60,54 +59,41 @@ set -euo pipefail
 # prism-input: {identity}
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${{BASH_SOURCE[0]}}")" && pwd -P)"
-RECORDED_PROJECT_DIR={local_root}
 WRAPPER_NAME={shlex.quote(wrapper)}
 
 is_prism_project() {{
   [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/skills/{entrypoint}" ]]
 }}
 
-if [[ -n "${{PRISM_LATEX_SKILLS_DIR:-}}" ]]; then
-  ENTRYPOINT="$PRISM_LATEX_SKILLS_DIR/{entrypoint}"
-  RUNNER=(python3)
-else
-  PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
-  if [[ -n "$PROJECT_DIR" ]]; then
-    if ! is_prism_project "$PROJECT_DIR"; then
-      echo "PRISM_PROJECT_DIR does not contain the Prism workflow: $PROJECT_DIR" >&2
-      exit 1
-    fi
-  else
-    candidate="$SCRIPT_DIR"
-    while :; do
-      if is_prism_project "$candidate"; then
-        PROJECT_DIR="$candidate"
-        break
-      fi
-      if [[ "${{candidate##*/}}" == projects ]] && is_prism_project "$candidate/../prism"; then
-        PROJECT_DIR="$candidate/../prism"
-        break
-      fi
-      [[ "$candidate" == / ]] && break
-      candidate="$(dirname "$candidate")"
-    done
-    if [[ -z "$PROJECT_DIR" ]] && is_prism_project "$RECORDED_PROJECT_DIR"; then
-      PROJECT_DIR="$RECORDED_PROJECT_DIR"
-    fi
-    if [[ -z "$PROJECT_DIR" ]]; then
-      echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository." >&2
-      exit 1
-    fi
+# 查找顺序：PRISM_PROJECT_DIR，其次从脚本所在目录向上查找，最后查找工作区内同级的 prism 仓库。
+# 不再记录构建机器上的绝对路径，避免分享项目时泄漏本机目录。
+PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
+if [[ -n "$PROJECT_DIR" ]]; then
+  if ! is_prism_project "$PROJECT_DIR"; then
+    echo "PRISM_PROJECT_DIR 未包含 Prism 工作流：$PROJECT_DIR" >&2
+    exit 1
   fi
-  ENTRYPOINT="$PROJECT_DIR/scripts/$WRAPPER_NAME"
-  RUNNER=(bash)
+else
+  candidate="$SCRIPT_DIR"
+  while :; do
+    if is_prism_project "$candidate"; then
+      PROJECT_DIR="$candidate"
+      break
+    fi
+    if [[ "${{candidate##*/}}" == projects ]] && is_prism_project "$candidate/../prism"; then
+      PROJECT_DIR="$candidate/../prism"
+      break
+    fi
+    [[ "$candidate" == / ]] && break
+    candidate="$(dirname "$candidate")"
+  done
+  if [[ -z "$PROJECT_DIR" ]]; then
+    echo "未找到 Prism 仓库。请将 PRISM_PROJECT_DIR 设为 Prism 仓库路径。" >&2
+    exit 1
+  fi
 fi
-
-if [[ ! -f "$ENTRYPOINT" ]]; then
-  echo "Prism LaTeX entrypoint not found: $ENTRYPOINT" >&2
-  echo "Set PRISM_PROJECT_DIR or PRISM_LATEX_SKILLS_DIR to an existing local workflow." >&2
-  exit 1
-fi
+ENTRYPOINT="$PROJECT_DIR/scripts/$WRAPPER_NAME"
+RUNNER=(bash)
 
 command=(
 {command}
@@ -158,14 +144,14 @@ def write_build_script(
         if not _matches(existing, workflow, identity):
             if not force:
                 print(
-                    f"Warning: kept existing {destination}; use --force-build-script "
-                    "to back it up and replace it.",
+                    f"警告：已保留现有 {destination}；使用 --force-build-script "
+                    "可备份并替换。",
                     file=sys.stderr,
                 )
                 return None
             backup = _backup_path(destination)
             destination.replace(backup)
-            print(f"Backed up build script: {backup}")
+            print(f"已备份构建脚本：{backup}")
 
     content = _render_script(workflow, input_path, output_path, project_dir, options)
     fd, temporary = tempfile.mkstemp(
@@ -179,5 +165,5 @@ def write_build_script(
         os.replace(temporary_path, destination)
     finally:
         temporary_path.unlink(missing_ok=True)
-    print(f"Wrote build script: {destination}")
+    print(f"已写入构建脚本：{destination}")
     return destination
