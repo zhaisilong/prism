@@ -6,6 +6,7 @@ never publishes files; a batch is published only after every job has succeeded.
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
-from .build_support import enforce_strict, latexmk_command, warning_summary
+from .build_support import DEFAULT_OVERFULL_LIMIT, enforce_strict, latexmk_command, warning_summary
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,8 @@ class BuildJob:
     failure_context: str | None = None
     tail_lines: int = 80
     outdir_argument: bool = False
+    failure_log: Path | None = None  # where the full output is saved when compilation fails
+    overfull_limit: float = DEFAULT_OVERFULL_LIMIT
 
     def __post_init__(self) -> None:
         if not self.tex_input or self.tail_lines < 1:
@@ -65,7 +68,15 @@ def execute_build(job: BuildJob) -> BuildResult:
     if result.returncode:
         tail = "\n".join(result.stdout.splitlines()[-job.tail_lines:])
         context = job.failure_context or str(job.cwd / job.tex_input)
-        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}")
+        saved = ""
+        if job.failure_log is not None:
+            try:
+                job.failure_log.parent.mkdir(parents=True, exist_ok=True)
+                job.failure_log.write_text(result.stdout, encoding="utf-8")
+                saved = f"\nFull log saved: {job.failure_log}"
+            except OSError:
+                pass
+        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}{saved}")
     pdf = job.output_dir / f"{Path(job.tex_input).stem}.pdf"
     if not pdf.is_file():
         raise SystemExit(f"LaTeX finished but did not create {pdf}")
@@ -75,7 +86,7 @@ def execute_build(job: BuildJob) -> BuildResult:
     except OSError as exc:
         raise SystemExit(f"Cannot read LaTeX log: {log_path}") from exc
     if job.strict:
-        enforce_strict(log)
+        enforce_strict(log, job.overfull_limit)
     return BuildResult(pdf, log, result.stdout, tuple(warning_summary(log)))
 
 
@@ -180,3 +191,36 @@ def publish_artifacts(artifacts: Sequence[Artifact]) -> None:
         for temporary in (*staged, *(path for path in backups if path is not None)):
             if temporary not in retained:
                 temporary.unlink(missing_ok=True)
+
+
+def build_info_path(pdf_destination: Path) -> Path:
+    """Path of the build-provenance file beside the PDF."""
+    return pdf_destination.with_name(f"{pdf_destination.stem}.build-info.json")
+
+
+FAILURE_LOGS_KEPT = 20
+
+
+def failure_log_dir() -> Path:
+    """Failure-log directory: PRISM_FAILURE_LOG_DIR, else $XDG_CACHE_HOME/prism/failures.
+
+    Logs are never written to the source or output directory, which stay clean.
+    """
+    explicit = os.environ.get("PRISM_FAILURE_LOG_DIR")
+    if explicit:
+        return Path(explicit).expanduser()
+    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "prism" / "failures"
+
+
+def failure_log_path(pdf_destination: Path) -> Path:
+    """Timestamped location for a failed build's full log; only the newest few are kept."""
+    directory = failure_log_dir()
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    try:
+        old = sorted(directory.glob("*.log"), key=lambda path: path.stat().st_mtime)
+        for path in old[: max(0, len(old) - FAILURE_LOGS_KEPT + 1)]:
+            path.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return directory / f"{pdf_destination.stem}-{stamp}.log"

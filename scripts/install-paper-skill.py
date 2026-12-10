@@ -162,7 +162,7 @@ def backup_group(skills_dir: Path) -> Path:
 def install(repository: Path, skills_dir: Path | None = None, force: bool = False) -> tuple[Path, Path | None]:
     repository = repository.expanduser().resolve()
     required = ("skills/paper-latex/SKILL.md", "skills/paper-latex/agents/openai.yaml",
-                "scripts/latex-paper.sh", "scripts/lib/prism_latex/templates.py")
+                "scripts/latex-paper.sh", "scripts/lib/prism_latex/paper.py")
     if any(not (repository / name).is_file() for name in required):
         raise InstallError("Install from a complete Prism checkout containing its skills and shared scripts.")
     skills_dir = choose_skills_dir(skills_dir)

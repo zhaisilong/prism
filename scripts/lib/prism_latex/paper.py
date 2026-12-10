@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize or compile a portable academic LaTeX manuscript."""
+"""Initialize or compile a portable academic LaTeX manuscript (English base, Chinese layered on)."""
 
 from __future__ import annotations
 
@@ -15,21 +15,23 @@ from .build_support import (
     project_version,
 )
 from .build_script import write_build_script
-from .runtime import Artifact, BuildJob, Workspace, execute_build, publish_artifacts
+from .build_support import DEFAULT_OVERFULL_LIMIT
+from .provenance import collect_build_info, recorded_inputs, write_build_info
+from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
-from .templates import (
-    initialize,
+from .catalog import (
+    article_type_choices,
+    format_template_catalog,
     resolve_template,
+    template_article_type,
     template_choices,
     template_engine,
     template_isolated_build,
     template_packages,
     template_profile,
-    template_resources,
-    template_article_type,
-    article_type_choices,
-    format_template_catalog,
 )
+from .initialization import initialize, template_resources
+
 
 
 def parser() -> argparse.ArgumentParser:
@@ -47,6 +49,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--out", type=Path, help="Output PDF path")
     result.add_argument("--engine", choices=("auto", "xelatex", "lualatex", "pdflatex"), default="auto")
     result.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
+    result.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
     result.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     result.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages")
     result.add_argument("--force", action="store_true", help="Back up and replace an existing --init target")
@@ -165,15 +168,26 @@ def main(argv: list[str] | None = None) -> int:
                 cwd=workdir if isolate_cwd else paper_dir, output_dir=workdir, env=env,
                 strict=args.strict, compile_log=workdir / "compile.log",
                 failure_context=str(main_path), tail_lines=100, outdir_argument=True,
+                failure_log=failure_log_path(destination), overfull_limit=args.overfull_limit,
             ))
             if result.warnings:
                 print("LaTeX warnings:\n" + "\n".join(result.warnings[:30]), file=sys.stderr)
-            publish_artifacts((Artifact(result.pdf, destination),))
+            info = collect_build_info(
+                workflow="paper-latex", engine=engine, inputs=[main_path, *recorded_inputs(workdir / f"{main_path.stem}.fls", paper_dir)],
+                root=paper_dir, strict=args.strict, warnings=result.warnings,
+            )
+            info_source = write_build_info(workdir / "build-info.json", info)
+            publish_artifacts((
+                Artifact(result.pdf, destination),
+                Artifact(info_source, build_info_path(destination)),
+            ))
             print(f"Wrote PDF: {destination}")
             if not args.no_build_script:
                 script_options = ["--main", args.main, "--engine", args.engine]
                 if args.strict:
                     script_options.append("--strict")
+                if args.overfull_limit != DEFAULT_OVERFULL_LIMIT:
+                    script_options.extend(["--overfull-limit", str(args.overfull_limit)])
                 legacy_xe_override = (
                     language is None and args.engine == "xelatex"
                     and os.path.lexists(paper_dir / "prism-build.sh")

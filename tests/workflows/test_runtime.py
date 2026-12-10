@@ -167,7 +167,7 @@ class RuntimeTests(unittest.TestCase):
         artifacts = [Artifact(draft, author), Artifact(draft, editor)]
         compiled = []
 
-        def compile_tex(path, engine, strict):
+        def compile_tex(path, engine, strict, **_options):
             compiled.append(path.name)
             output = path.with_suffix(".pdf")
             output.write_bytes(path.read_bytes())

@@ -1,0 +1,146 @@
+"""Build provenance: engine, TeX Live, fonts, and input-file hashes for one build.
+
+After TeX Live or the fonts change, the same source can typeset differently.
+Every successful build writes ``<name>.build-info.json`` beside the PDF so the
+environment can be reconstructed later.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import platform
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Iterable
+
+from .build_support import CJK_FONTS, LATIN_FONTS, project_version
+
+BUILD_INFO_SCHEMA = 1
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _first_line(command: list[str]) -> str | None:
+    """Return the first output line of a command, or None if it is missing or fails."""
+    if not shutil.which(command[0]):
+        return None
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, check=False, timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lines = (result.stdout or result.stderr).strip().splitlines()
+    return lines[0].strip() if result.returncode == 0 and lines else None
+
+
+# Warning text is never stored: it can contain arbitrary local paths (including names with spaces),
+# which no pattern can scrub reliably. Only categories and counts are shareable; the full warnings
+# are printed to stderr at build time and kept in the local failure log on failure.
+WARNING_CATEGORIES = (
+    ("overfull_hbox", re.compile(r"Overfull \\hbox")),
+    ("undefined_reference", re.compile(r"undefined (?:references|citations?)|Reference .* undefined|Citation .* undefined", re.I)),
+    ("font", re.compile(r"font", re.I)),
+    ("package", re.compile(r"Package .+ Warning:")),
+    ("latex", re.compile(r"LaTeX Warning:")),
+)
+
+
+def summarize_warnings(warnings: Iterable[str]) -> dict:
+    """Return ``{"count": n, "categories": {name: n}}`` without any warning text."""
+    categories: dict[str, int] = {}
+    total = 0
+    for line in warnings:
+        total += 1
+        name = next((key for key, pattern in WARNING_CATEGORIES if pattern.search(str(line))), "other")
+        categories[name] = categories.get(name, 0) + 1
+    return {"count": total, "categories": dict(sorted(categories.items()))}
+
+
+def _tool_line(value: str | None) -> str | None:
+    """Tool version lines are kept, except tokens that look like absolute paths."""
+    if value is None:
+        return None
+    return re.sub(r"(?:(?<=[\s(\[\"'=,])|^)(?:~|/|[A-Za-z]:[\\/])[^\s)\]\"',]*", "<path>", value)
+
+
+def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
+    """Return project files that the compiler actually read, from a ``-recorder`` ``.fls`` file."""
+    if not fls_path.is_file():
+        return []
+    root = root.resolve()
+    found: list[Path] = []
+    for line in fls_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith("INPUT "):
+            continue
+        candidate = Path(line[6:].strip())
+        if not candidate.is_absolute():
+            candidate = root / candidate
+        try:
+            candidate = candidate.resolve()
+        except OSError:
+            continue
+        if root in candidate.parents and candidate.is_file():
+            found.append(candidate)
+    return found
+
+
+def _font_records(engine: str) -> dict[str, dict[str, str]]:
+    kpsewhich = shutil.which("kpsewhich")
+    if not kpsewhich or engine == "pdflatex":
+        return {}
+    records: dict[str, dict[str, str]] = {}
+    for name in (*LATIN_FONTS, *CJK_FONTS):
+        try:
+            result = subprocess.run(
+                [kpsewhich, name], capture_output=True, text=True, check=False, timeout=15,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        found = result.stdout.strip() if result.returncode == 0 else ""
+        if found and Path(found).is_file():
+            records[name] = {"sha256": sha256_file(Path(found))}  # file name only: no local paths
+    return records
+
+
+def collect_build_info(
+    *, workflow: str, engine: str, inputs: Iterable[Path], root: Path | None = None,
+    strict: bool = False, warnings: Iterable[str] = (),
+) -> dict:
+    """Collect the build environment; ``inputs`` are recorded as paths relative to ``root`` with SHA-256."""
+    sources = {}
+    for path in sorted({Path(item).resolve() for item in inputs}):
+        if not path.is_file():
+            continue
+        key = path.relative_to(root.resolve()).as_posix() if root and root.resolve() in path.parents else path.name
+        sources[key] = sha256_file(path)
+    return {
+        "schema_version": BUILD_INFO_SCHEMA,
+        "prism_version": project_version(),
+        "workflow": workflow,
+        "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "strict": strict,
+        "engine": {"name": engine, "version": _tool_line(_first_line([engine, "--version"]))},
+        "latexmk": _tool_line(_first_line(["latexmk", "--version"])),
+        "bibtex": _tool_line(_first_line(["bibtex", "--version"])),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "fonts": _font_records(engine),
+        "sources": sources,
+        "warnings": summarize_warnings(warnings),
+    }
+
+
+def write_build_info(path: Path, info: dict) -> Path:
+    path.write_text(json.dumps(info, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return path

@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quick:
+    # TeX-independent quick checks on Python 3.9 through 3.13.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: scripts/test.sh --quick
+
+  full:
+    # Full toolchain: compile real templates in a pinned TeX Live container.
+    runs-on: ubuntu-latest
+    container: texlive/texlive:TL2025-historic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python and latexmk
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3 git latexmk
+      - name: Check dependencies
+        run: scripts/latex-paper.sh --check-deps
+      - run: scripts/test.sh --full

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import importlib.util
+import importlib
 import sys
 import tempfile
 import unittest
@@ -10,35 +10,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_module(name: str, path: Path):
-    # Each workflow must resolve its own compatibility imports. A previous
-    # workflow's short module names must not mask a broken local helper.
-    helpers = {key: sys.modules.pop(key, None) for key in ("build_support", "build_script")}
-    sys.path.insert(0, str(path.parent))
-    try:
-        spec = importlib.util.spec_from_file_location(name, path)
-        module = importlib.util.module_from_spec(spec)
-        assert spec and spec.loader
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-        return module
-    finally:
-        sys.path.pop(0)
-        for key, previous in helpers.items():
-            sys.modules.pop(key, None)
-            if previous is not None:
-                sys.modules[key] = previous
+def load_module(name: str):
+    """Import a workflow implementation from the shared library."""
+    sys.path.insert(0, str(ROOT / "scripts/lib"))
+    return importlib.import_module(f"prism_latex.{name}")
 
 
 class RendererTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.notes = load_module(
-            "prism_notes", ROOT / "skills/notes-latex/scripts/notes_latex.py"
-        )
-        cls.reviewer = load_module(
-            "prism_reviewer", ROOT / "skills/reviewer-latex/scripts/reviewer_latex.py"
-        )
+        cls.notes = load_module("notes")
+        cls.reviewer = load_module("reviewer")
 
     def test_note_long_table_and_portable_fonts(self):
         source = ROOT / "tests/fixtures/note.md"
@@ -62,8 +44,10 @@ class RendererTests(unittest.TestCase):
         self.assertIn(r"\reviewplainpoint{3}", author_tex)
 
     def test_strict_check_rejects_final_layout_errors(self):
+        from prism_latex.build_support import enforce_strict
         with self.assertRaises(SystemExit):
-            self.notes.enforce_strict("Overfull \\hbox (5.0pt too wide)")
+            enforce_strict("Overfull \\hbox (5.0pt too wide)")
+        enforce_strict("Overfull \\hbox (5.0pt too wide)", overfull_limit=6.0)
 
     def test_reviewer_default_basename_is_portable(self):
         self.assertEqual(
@@ -73,9 +57,7 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(self.reviewer.default_basename(Path("中文.md")), "review")
 
     def test_workflows_share_build_and_font_helpers(self):
-        paper = load_module(
-            "prism_paper", ROOT / "skills/paper-latex/scripts/paper_latex.py"
-        )
+        paper = load_module("paper")
         self.assertEqual(self.notes.choose_engine.__module__, "prism_latex.build_support")
         self.assertIs(self.notes.choose_engine, self.reviewer.choose_engine)
         self.assertIs(self.notes.choose_engine, paper.choose_engine)

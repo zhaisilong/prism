@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render and compile a single note with the bundled Prism template."""
+"""Render and compile a single note with the bundled Prism template (English base, Chinese layered on)."""
 
 from __future__ import annotations
 
@@ -13,17 +13,15 @@ import sys
 from pathlib import Path
 
 from .build_support import (
-    atomic_copy,
+    DEFAULT_OVERFULL_LIMIT,
     choose_engine,
     dependency_report,
-    enforce_strict,
     font_setup as portable_font_setup,
-    latexmk_command,
     project_version,
-    warning_summary,
 )
+from .provenance import collect_build_info, write_build_info
 from .build_script import write_build_script
-from .runtime import Artifact, BuildJob, Workspace, execute_build, publish_artifacts
+from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "notes-latex"
@@ -88,6 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--date", help="Backward-compatible alias for --updated-date")
     parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto")
     parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
     parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     parser.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages, then exit")
     parser.add_argument("--no-build-script", action="store_true", help="Do not create prism-build.sh after a successful build")
@@ -131,14 +130,23 @@ def main(argv: list[str] | None = None) -> int:
         result = execute_build(BuildJob(
             engine, output.name, workdir, workdir,
             env=env, strict=args.strict, compile_log=workdir / "compile.log",
-            failure_context=str(source),
+            failure_context=str(source), overfull_limit=args.overfull_limit,
+            failure_log=failure_log_path(destination),
         ))
         pdf = result.pdf
         warnings = result.warnings
         if warnings:
             print("LaTeX warnings:", file=sys.stderr)
             print("\n".join(warnings[:20]), file=sys.stderr)
-        publish_artifacts((Artifact(pdf, destination),))
+        info = collect_build_info(
+            workflow="notes-latex", engine=engine, inputs=(source,),
+            root=source.parent, strict=args.strict, warnings=warnings,
+        )
+        info_source = write_build_info(workdir / "build-info.json", info)
+        publish_artifacts((
+            Artifact(pdf, destination),
+            Artifact(info_source, build_info_path(destination)),
+        ))
         print(f"Wrote PDF: {destination}")
         if not args.no_build_script:
             script_options = ["--engine", args.engine]
@@ -150,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
                 script_options.extend(["--updated-date", updated_date])
             if args.strict:
                 script_options.append("--strict")
+            if args.overfull_limit != DEFAULT_OVERFULL_LIMIT:
+                script_options.extend(["--overfull-limit", str(args.overfull_limit)])
             write_build_script(
                 workflow="notes-latex",
                 input_path=source,

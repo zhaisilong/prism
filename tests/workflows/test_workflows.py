@@ -87,7 +87,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
                 destination.write_bytes(b"previous published PDF")
                 result = self.run_cli(workflow, [str(cli_input), "--no-build-script"])
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("Unsupported", result.stderr)
+                self.assertRegex(result.stderr, "Unsupported")
                 self.assertEqual(destination.read_bytes(), b"previous published PDF")
                 self.assertEqual(list(self.work.iterdir()), [])
                 self.assert_no_intermediates(source.parent)
@@ -112,7 +112,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
         final_dir = self.root / "published output"
         result = self.run_cli("reviewer-latex", [str(cli_input), "--outdir", str(final_dir), "--no-build-script"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual({path.name for path in final_dir.iterdir()}, {"draft.pdf", "draft_editor_notes.pdf"})
+        self.assertEqual({path.name for path in final_dir.iterdir()}, {"draft.pdf", "draft_editor_notes.pdf", "draft.build-info.json"})
         explicit = self.root / "custom" / "report.pdf"
         unused = self.root / "unused final dir"
         result = self.run_cli("reviewer-latex", [str(cli_input), "--outdir", str(unused), "--out", str(explicit), "--no-build-script"])

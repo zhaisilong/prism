@@ -44,9 +44,9 @@ def _render_script(
     if workflow not in WORKFLOW_WRAPPERS:
         raise ValueError(f"Unsupported workflow: {workflow}")
     identity = _identity(input_path, project_dir)
-    entrypoint = f"{workflow}/scripts/{workflow.replace('-', '_')}.py"
+    module = {"notes-latex": "notes", "reviewer-latex": "reviewer", "paper-latex": "paper"}[workflow]
+    entrypoint = f"scripts/lib/prism_latex/{module}.py"  # only used to recognize a Prism checkout
     wrapper = WORKFLOW_WRAPPERS[workflow]
-    local_root = shlex.quote(str(Path(__file__).resolve().parents[3]))
     first_argument = '"$SCRIPT_DIR"' if workflow == "paper-latex" else _path_word(input_path, project_dir)
     command_words = ['"${RUNNER[@]}"', '"$ENTRYPOINT"', first_argument, "--out", _path_word(output_path, project_dir)]
     command_words.extend(_word(value) for value in options)
@@ -60,54 +60,40 @@ set -euo pipefail
 # prism-input: {identity}
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "${{BASH_SOURCE[0]}}")" && pwd -P)"
-RECORDED_PROJECT_DIR={local_root}
 WRAPPER_NAME={shlex.quote(wrapper)}
 
 is_prism_project() {{
-  [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/skills/{entrypoint}" ]]
+  [[ -f "$1/scripts/$WRAPPER_NAME" && -f "$1/{entrypoint}" ]]
 }}
 
-if [[ -n "${{PRISM_LATEX_SKILLS_DIR:-}}" ]]; then
-  ENTRYPOINT="$PRISM_LATEX_SKILLS_DIR/{entrypoint}"
-  RUNNER=(python3)
-else
-  PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
-  if [[ -n "$PROJECT_DIR" ]]; then
-    if ! is_prism_project "$PROJECT_DIR"; then
-      echo "PRISM_PROJECT_DIR does not contain the Prism workflow: $PROJECT_DIR" >&2
-      exit 1
-    fi
-  else
-    candidate="$SCRIPT_DIR"
-    while :; do
-      if is_prism_project "$candidate"; then
-        PROJECT_DIR="$candidate"
-        break
-      fi
-      if [[ "${{candidate##*/}}" == projects ]] && is_prism_project "$candidate/../prism"; then
-        PROJECT_DIR="$candidate/../prism"
-        break
-      fi
-      [[ "$candidate" == / ]] && break
-      candidate="$(dirname "$candidate")"
-    done
-    if [[ -z "$PROJECT_DIR" ]] && is_prism_project "$RECORDED_PROJECT_DIR"; then
-      PROJECT_DIR="$RECORDED_PROJECT_DIR"
-    fi
-    if [[ -z "$PROJECT_DIR" ]]; then
-      echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository." >&2
-      exit 1
-    fi
+# Lookup order: PRISM_PROJECT_DIR, then each ancestor of this script
+# (the ancestor itself, then its sibling-style prism/ child). Covers standalone projects
+# such as ../first-paper next to prism/. No absolute build-machine path is recorded.
+PROJECT_DIR="${{PRISM_PROJECT_DIR:-}}"
+if [[ -n "$PROJECT_DIR" ]]; then
+  if ! is_prism_project "$PROJECT_DIR"; then
+    echo "PRISM_PROJECT_DIR does not contain the Prism workflow: $PROJECT_DIR" >&2
+    exit 1
   fi
-  ENTRYPOINT="$PROJECT_DIR/scripts/$WRAPPER_NAME"
-  RUNNER=(bash)
+else
+  candidate="$SCRIPT_DIR"
+  while [[ -z "$PROJECT_DIR" ]]; do
+    if is_prism_project "$candidate"; then
+      PROJECT_DIR="$candidate"
+    elif is_prism_project "$candidate/prism"; then
+      PROJECT_DIR="$candidate/prism"
+    fi
+    [[ "$candidate" == / ]] && break
+    candidate="$(dirname "$candidate")"
+  done
+  if [[ -z "$PROJECT_DIR" ]]; then
+    echo "Prism project not found. Set PRISM_PROJECT_DIR to the Prism repository," >&2
+    echo "or regenerate this script by rebuilding with <prism>/scripts/$WRAPPER_NAME." >&2
+    exit 1
+  fi
 fi
-
-if [[ ! -f "$ENTRYPOINT" ]]; then
-  echo "Prism LaTeX entrypoint not found: $ENTRYPOINT" >&2
-  echo "Set PRISM_PROJECT_DIR or PRISM_LATEX_SKILLS_DIR to an existing local workflow." >&2
-  exit 1
-fi
+ENTRYPOINT="$PROJECT_DIR/scripts/$WRAPPER_NAME"
+RUNNER=(bash)
 
 command=(
 {command}

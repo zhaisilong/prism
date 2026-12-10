@@ -15,17 +15,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .build_support import (
-    atomic_copy,
+    DEFAULT_OVERFULL_LIMIT,
     choose_engine,
     dependency_report,
-    enforce_strict,
     font_setup,
-    latexmk_command,
     project_version,
     warning_summary,
 )
+from .provenance import collect_build_info, write_build_info
 from .build_script import write_build_script
-from .runtime import Artifact, BuildJob, Workspace, execute_build, publish_artifacts
+from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "reviewer-latex"
@@ -311,11 +310,15 @@ def render_editor_notes(report: Report, date: str, engine: str = "xelatex") -> s
     return render_template(report, date, "Confidential Notes to Editor", body_sections, engine)
 
 
-def compile_tex(tex_path: Path, engine: str, strict: bool = False) -> tuple[Path, str]:
+def compile_tex(
+    tex_path: Path, engine: str, strict: bool = False, *,
+    overfull_limit: float = DEFAULT_OVERFULL_LIMIT, failure_log: Path | None = None,
+) -> tuple[Path, str]:
     result = execute_build(BuildJob(
         engine, tex_path.name, tex_path.parent, tex_path.parent,
         strict=strict, failure_context=str(tex_path),
         compile_log=tex_path.with_suffix(".compile.log"),
+        overfull_limit=overfull_limit, failure_log=failure_log,
     ))
     return result.pdf, result.log
 
@@ -335,6 +338,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Printed date, default: today.")
     parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto", help="LaTeX engine.")
     parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
     parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     parser.add_argument("--check-deps", action="store_true", help="Check commands, packages, and optional input support")
     parser.add_argument("--no-compile", action="store_true", help="Export persistent author/editor .tex files without requiring a TeX compiler.")
@@ -408,22 +412,34 @@ def main(argv: list[str] | None = None) -> int:
             for artifact in artifacts:
                 print(f"Wrote TeX: {artifact.destination}")
             return 0
-        pdf_path, log = compile_tex(tex_path, engine, args.strict)
+        pdf_path, log = compile_tex(
+            tex_path, engine, args.strict,
+            overfull_limit=args.overfull_limit, failure_log=failure_log_path(destination),
+        )
         warnings = warning_summary(log)
         if warnings:
             print("LaTeX warnings:\n" + "\n".join(warnings[:20]), file=sys.stderr)
         editor_notes_pdf = None
         if editor_notes_path:
-            editor_notes_pdf, editor_log = compile_tex(editor_notes_path, engine, args.strict)
+            editor_notes_pdf, editor_log = compile_tex(
+                editor_notes_path, engine, args.strict,
+                overfull_limit=args.overfull_limit, failure_log=failure_log_path(editor_destination),
+            )
             editor_warnings = warning_summary(editor_log)
             if editor_warnings:
                 print("Editor-notes LaTeX warnings:\n" + "\n".join(editor_warnings[:20]), file=sys.stderr)
         artifacts = [Artifact(pdf_path, destination)]
         if editor_notes_pdf:
             artifacts.append(Artifact(editor_notes_pdf, editor_destination))
+        info = collect_build_info(
+            workflow="reviewer-latex", engine=engine, inputs=(input_path,),
+            root=input_path.parent, strict=args.strict, warnings=warnings,
+        )
+        artifacts.append(Artifact(write_build_info(outdir / "build-info.json", info), build_info_path(destination)))
         publish_artifacts(artifacts)
         for artifact in artifacts:
-            print(f"Wrote PDF: {artifact.destination}")
+            if artifact.destination.suffix == ".pdf":
+                print(f"Wrote PDF: {artifact.destination}")
         if not editor_notes_pdf and editor_destination.exists():
             print("Warning: an older editor-notes PDF exists beside the output; it was not removed.", file=sys.stderr)
         if not args.no_build_script:
@@ -439,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
                     script_options.extend([option, value])
             if args.strict:
                 script_options.append("--strict")
+            if args.overfull_limit != DEFAULT_OVERFULL_LIMIT:
+                script_options.extend(["--overfull-limit", str(args.overfull_limit)])
             write_build_script(
                 workflow="reviewer-latex",
                 input_path=input_path,

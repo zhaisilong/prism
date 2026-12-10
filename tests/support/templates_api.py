@@ -1,27 +1,27 @@
-"""Compatibility API for the explicit catalog and project initialization layers.
+"""Test-only facade over the catalog, project, and initialization layers.
 
-New integrations can inject TemplateCatalog and AssetContext directly.
+Tests patch ASSET_DIR here to initialize projects from synthetic assets.
 """
 from __future__ import annotations
 
 import os
 import shutil
 from pathlib import Path
-from .paths import PROJECT_DIR, ASSET_DIR, METADATA_NAME
-from .catalog import (
+from prism_latex.paths import PROJECT_DIR, ASSET_DIR, METADATA_NAME
+from prism_latex.catalog import (
     CATALOG, TEMPLATES, BUILD_PROFILES, TemplateDefinition, TemplateCatalog, BuildProfile,
     template_choices, resolve_template, article_type_choices, format_template_catalog,
     template_profile, template_isolated_build, template_article_type, template_engine, template_packages,
     PRISM_PACKAGES, NATURE_PACKAGES, NATURE_COMMUNICATIONS_PACKAGES, SCIENCE_PACKAGES,
     BIB_PACKAGES, DDT_PACKAGES, JCIM_PACKAGES, WILEY_PACKAGES, ADVANCED_SCIENCE_PACKAGES,
 )
-from .project import ProjectConfig, load_project_config
-from .template_assets import (
+from prism_latex.project import ProjectConfig, load_project_config
+from prism_latex.template_assets import (
     AssetContext, BUNDLED_PACKAGES, BUNDLED_NOTICES, NATURE_URL, NATURE_SIZE, NATURE_SHA256,
     NATURE_ARCHIVE, NATURE_MEMBERS, BIB_URL, BIB_SIZE, BIB_SHA256, BIB_ARCHIVE, BIB_MEMBERS,
     BIOINFORMATICS_MEMBERS, SCIENCE_SHA256, SCIENCE_MEMBERS,
 )
-from . import initialization, template_assets
+from prism_latex import initialization, template_assets
 
 
 def _asset_context() -> AssetContext:
@@ -55,11 +55,6 @@ def initialize(target: Path, force: bool, template: str = "prism", source: Path 
         source_readers={"nature": nature_package, "oup-numeric": bib_package,
                         "oup-authoryear": bioinformatics_package, "science": science_package},
     )
-
-
-def _template_metadata(project):
-    config = load_project_config(project)
-    return config.template, config.variant, config.language, config.article_type
 
 
 def template_for_project(project):

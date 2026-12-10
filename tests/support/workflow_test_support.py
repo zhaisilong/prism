@@ -37,15 +37,16 @@ class WorkflowSupport:
             PYTHONDONTWRITEBYTECODE="1",
             PRISM_TEST_LATEX_TRACE=str(self.trace),
         )
-        for name in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for name in ("PRISM_PROJECT_DIR",):
             self.env.pop(name, None)
 
     def run_cli(self, workflow: str, arguments: list[str], *, mode: str = "success"):
         env = self.env.copy()
         env["PRISM_TEST_LATEX_MODE"] = mode
-        entrypoint = ROOT / "skills" / workflow / "scripts" / f"{workflow.replace('-', '_')}.py"
+        runner = ROOT / "scripts/lib/prism_run.py"
+        key = {"notes-latex": "note", "reviewer-latex": "review", "paper-latex": "paper"}[workflow]
         return subprocess.run(
-            [sys.executable, str(entrypoint), *arguments],
+            [sys.executable, str(runner), key, *arguments],
             capture_output=True,
             text=True,
             env=env,
@@ -126,7 +127,7 @@ class WorkflowSupport:
         before = {path: path.read_bytes() for path in project.rglob("*") if path.is_file()}
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         command = [str(ROOT / "scripts" / "latex-paper.sh"), str(project), "--strict", "--no-build-script"]
         result = subprocess.run(command, capture_output=True, text=True, check=False, env=env, timeout=120)

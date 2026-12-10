@@ -29,7 +29,7 @@ class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
         target = self.root / "论文 with spaces" / "Science Advances"
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         wrapper = str(ROOT / "scripts" / "latex-paper.sh")
         initialized = subprocess.run([wrapper, "--init", str(target), "--template", "science-advances"], capture_output=True, text=True, check=False, env=env, timeout=120)
@@ -111,7 +111,7 @@ class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
         project = self.root / "论文 with spaces" / "Nature offline draft"
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         wrapper = str(ROOT / "scripts" / "latex-paper.sh")
         initialized = subprocess.run([wrapper, "--init", str(project), "--template", "nature"],
@@ -153,7 +153,7 @@ class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
         project = self.root / "论文 with spaces" / "Nature Communications"
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         wrapper = str(ROOT / "scripts" / "latex-paper.sh")
         init = subprocess.run([wrapper, "--init", str(project), "--template", "nature-communications"], capture_output=True, text=True, check=False, env=env, timeout=120)
@@ -199,7 +199,7 @@ class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
         project = self.root / "论文 with spaces" / "Bioinformatics"
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         wrapper = str(ROOT / "scripts" / "latex-paper.sh")
         init = subprocess.run([wrapper, "--init", str(project), "--template", "journal/bioinformatics"], capture_output=True, text=True,
@@ -296,7 +296,7 @@ First citation\cite{zulu2025}; second citation\cite{alpha2025}.
         (project / "prism-template.json").write_text('{"template":"ddt","engine":"pdflatex"}', encoding="utf-8")
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         result = subprocess.run(
             [str(ROOT / "scripts" / "latex-paper.sh"), str(project), "--strict", "--no-build-script"],
@@ -328,7 +328,7 @@ First citation\cite{zulu2025}; second citation\cite{alpha2025}.
         project = self.root / "论文 with spaces" / "JACS"
         env = os.environ.copy()
         env.update(TMPDIR=str(self.work), PYTHONDONTWRITEBYTECODE="1")
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         wrapper = str(ROOT / "scripts" / "latex-paper.sh")
         init = subprocess.run([wrapper, "--init", str(project), "--template", "journal/jacs"],

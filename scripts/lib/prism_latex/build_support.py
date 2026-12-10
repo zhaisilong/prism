@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Shared dependency, font, and build helpers for Prism workflows."""
+"""Shared dependency, font, and build helpers for Prism workflows.
+
+Compilation is English-based (TeX Gyre fonts, English templates); Chinese is
+layered on with xeCJK or luatexja, so switching a manuscript from Chinese to
+English needs no structural change.
+"""
 
 from __future__ import annotations
 
 import datetime as dt
-import os
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 
@@ -27,6 +30,7 @@ CJK_FONTS = (
     "FandolSong-Regular.otf", "FandolSong-Bold.otf",
     "FandolHei-Regular.otf", "FandolHei-Bold.otf", "FandolFang-Regular.otf",
 )
+DEFAULT_OVERFULL_LIMIT = 2.0  # largest overfull hbox (pt) tolerated in strict mode
 STRICT_PATTERNS = (
     re.compile(r"Missing character:"),
     re.compile(r"(?:Citation|Reference) .+ undefined", re.IGNORECASE),
@@ -144,7 +148,10 @@ def font_setup(engine: str, cjk: bool) -> str:
     )
 
 
-def latexmk_command(engine: str, tex_name: str, outdir: Path | None = None) -> list[str]:
+def latexmk_command(
+    engine: str, tex_name: str, outdir: Path | None = None, *, allow_shell_escape: bool = False,
+) -> list[str]:
+    """Build the latexmk command; shell escape is disabled by default so untrusted TeX cannot run external commands."""
     modes = {"xelatex": "-xelatex", "lualatex": "-lualatex", "pdflatex": "-pdf"}
     if engine not in modes:
         raise SystemExit(f"Unsupported engine: {engine}")
@@ -154,6 +161,8 @@ def latexmk_command(engine: str, tex_name: str, outdir: Path | None = None) -> l
         "-interaction=nonstopmode",
         "-halt-on-error",
         "-file-line-error",
+        "-recorder",  # writes <job>.fls so provenance lists only the files actually read
+        "-shell-escape" if allow_shell_escape else "-no-shell-escape",
     ]
     if outdir is not None:
         command.append(f"-outdir={outdir}")
@@ -171,7 +180,7 @@ def warning_summary(log_text: str) -> list[str]:
     return found
 
 
-def enforce_strict(log_text: str) -> None:
+def enforce_strict(log_text: str, overfull_limit: float = DEFAULT_OVERFULL_LIMIT) -> None:
     failures = [
         line.strip()
         for line in log_text.splitlines()
@@ -179,22 +188,8 @@ def enforce_strict(log_text: str) -> None:
     ]
     for line in log_text.splitlines():
         match = re.search(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", line)
-        if match and float(match.group(1)) > 2.0:
+        if match and float(match.group(1)) > overfull_limit:
             failures.append(line.strip())
     if failures:
         unique = list(dict.fromkeys(failures))
         raise SystemExit("Strict LaTeX checks failed:\n" + "\n".join(unique[:40]))
-
-
-def atomic_copy(source: Path, destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(
-        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
-    )
-    os.close(fd)
-    temp_path = Path(temporary)
-    try:
-        shutil.copy2(source, temp_path)
-        os.replace(temp_path, destination)
-    finally:
-        temp_path.unlink(missing_ok=True)

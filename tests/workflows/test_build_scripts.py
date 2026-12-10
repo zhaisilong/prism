@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import shlex
@@ -15,14 +14,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_writer(skill: str):
-    path = ROOT / f"skills/{skill}/scripts/build_script.py"
-    name = "prism_build_script_" + skill.replace("-", "_")
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec and spec.loader
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+    """All three workflows share one script writer; import it from the shared library."""
+    sys.path.insert(0, str(ROOT / "scripts/lib"))
+    from prism_latex import build_script
+    return build_script
 
 
 class BuildScriptTests(unittest.TestCase):
@@ -33,28 +28,25 @@ class BuildScriptTests(unittest.TestCase):
             for skill in ("notes-latex", "reviewer-latex", "paper-latex")
         }
 
-    def make_stub(self, skills_dir: Path, workflow: str, origin: str | None = None) -> None:
-        entrypoint = skills_dir / workflow / "scripts" / f"{workflow.replace('-', '_')}.py"
-        entrypoint.parent.mkdir(parents=True)
-        arguments = "sys.argv[1:]" if origin is None else f"[{origin!r}, *sys.argv[1:]]"
-        entrypoint.write_text(f"import json, sys\nprint(json.dumps({arguments}, ensure_ascii=False))\n", encoding="utf-8")
-
     def make_local_repo(self, repo: Path, workflow: str, origin: str = "local") -> None:
-        self.make_stub(repo / "skills", workflow, origin)
+        """Create a stub checkout whose wrapper echoes its arguments as JSON."""
+        module = {"notes-latex": "notes", "reviewer-latex": "reviewer", "paper-latex": "paper"}[workflow]
+        entrypoint = repo / "scripts" / "lib" / "prism_latex" / f"{module}.py"
+        entrypoint.parent.mkdir(parents=True)
+        entrypoint.write_text(f"import json, sys\nprint(json.dumps([{origin!r}, *sys.argv[1:]], ensure_ascii=False))\n", encoding="utf-8")
         wrappers = {"notes-latex": "latex-note.sh", "reviewer-latex": "latex-review.sh", "paper-latex": "latex-paper.sh"}
         wrapper = repo / "scripts" / wrappers[workflow]
-        wrapper.parent.mkdir(parents=True, exist_ok=True)
         wrapper.write_text(
             '#!/usr/bin/env bash\nset -Eeuo pipefail\n'
             'ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"\n'
-            f'exec {shlex.quote(sys.executable)} "$ROOT_DIR/skills/{workflow}/scripts/{workflow.replace("-", "_")}.py" "$@"\n',
+            f'exec {shlex.quote(sys.executable)} "$ROOT_DIR/scripts/lib/prism_latex/{module}.py" "$@"\n',
             encoding="utf-8",
         )
         wrapper.chmod(0o755)
 
     def local_env(self, root: Path):
         env = os.environ.copy()
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             env.pop(key, None)
         env["HOME"] = str(root / "empty home")
         env["CODEX_HOME"] = str(root / "empty codex")
@@ -80,15 +72,17 @@ class BuildScriptTests(unittest.TestCase):
                 self.assertEqual(script, (project / "prism-build.sh").resolve())
                 self.assertTrue(os.access(script, os.X_OK))
 
-                skills_dir = root / "installed skills"
-                self.make_stub(skills_dir, workflow)
-                env = os.environ.copy()
-                env["PRISM_LATEX_SKILLS_DIR"] = str(skills_dir)
+                repo = root / "installed prism"
+                self.make_local_repo(repo, workflow, "installed")
+                env = self.local_env(root)
+                env["PRISM_PROJECT_DIR"] = str(repo)
                 result = subprocess.run(
                     [str(script)], capture_output=True, text=True, env=env, check=False
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 arguments = json.loads(result.stdout)
+                self.assertEqual(arguments[0], "installed")
+                arguments = arguments[1:]
                 expected_input = project if workflow == "paper-latex" else input_path
                 self.assertEqual(Path(arguments[0]).resolve(), expected_input.resolve())
                 self.assertEqual(arguments[1], "--out")
@@ -110,6 +104,57 @@ class BuildScriptTests(unittest.TestCase):
             )
             output = subprocess.check_output([script], env=self.local_env(workspace), text=True)
             self.assertEqual(json.loads(output)[0], "sibling")
+
+    def test_standalone_project_next_to_repository_finds_it(self):
+        for layout in ("first-paper", "deep/er/first-paper"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
+                workspace = Path(temporary)
+                project = workspace / layout
+                project.mkdir(parents=True)
+                self.make_local_repo(workspace / "prism", "paper-latex", "standalone")
+                source = project / "main.tex"
+                source.touch()
+                script = self.writers["paper-latex"].write_build_script(
+                    workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                    project_dir=project, options=[],
+                )
+                output = subprocess.check_output([script], env=self.local_env(workspace), text=True)
+                self.assertEqual(json.loads(output)[0], "standalone")
+
+    def test_missing_repository_error_suggests_fix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            source = project / "main.tex"
+            source.touch()
+            script = self.writers["paper-latex"].write_build_script(
+                workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                project_dir=project, options=[],
+            )
+            result = subprocess.run([str(script)], capture_output=True, text=True,
+                                    env=self.local_env(project), check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("PRISM_PROJECT_DIR", result.stderr)
+            self.assertIn("regenerate", result.stderr)
+
+    def test_old_format_managed_script_is_upgraded_in_place(self):
+        writer = self.writers["paper-latex"]
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            source = project / "main.tex"
+            source.touch()
+            old = project / "prism-build.sh"
+            old.write_text(
+                "#!/usr/bin/env bash\n\n" + writer.MANAGED_MARKER +
+                "\n# prism-workflow: paper-latex\n# prism-input: main.tex\n"
+                '[[ -f "$1/skills/paper-latex/scripts/paper_latex.py" ]]\n', encoding="utf-8")
+            writer.write_build_script(
+                workflow="paper-latex", input_path=source, output_path=project / "main.pdf",
+                project_dir=project, options=[],
+            )
+            text = old.read_text(encoding="utf-8")
+            self.assertIn("PRISM_PROJECT_DIR", text)
+            self.assertNotIn("skills/paper-latex/scripts", text)
+            self.assertFalse(list(project.glob("prism-build.sh.backup-*")))
 
     def test_conflict_is_preserved_unless_force_is_explicit(self):
         writer = self.writers["notes-latex"]
@@ -199,7 +244,7 @@ class BuildScriptTests(unittest.TestCase):
                 self.assertEqual(Path(arguments[3]).resolve(), (final_project / "final result.pdf").resolve())
                 self.assertEqual(arguments[-1], "--no-build-script")
 
-    def test_explicit_project_and_skills_overrides_take_precedence(self):
+    def test_explicit_project_override_takes_precedence(self):
         workflow = "notes-latex"
         writer = self.writers[workflow]
         with tempfile.TemporaryDirectory() as temporary:
@@ -208,8 +253,6 @@ class BuildScriptTests(unittest.TestCase):
             alternate = root / "explicit Prism"
             self.make_local_repo(ancestor, workflow, "ancestor")
             self.make_local_repo(alternate, workflow, "explicit-project")
-            standalone = root / "explicit skills"
-            self.make_stub(standalone, workflow, "explicit-skills")
             project = ancestor / "projects/Notes/note"
             project.mkdir(parents=True)
             source = project / "note.md"
@@ -223,13 +266,22 @@ class BuildScriptTests(unittest.TestCase):
             )
             env = self.local_env(root)
             env["PRISM_PROJECT_DIR"] = str(alternate)
-            project_result = subprocess.run([str(script)], capture_output=True, text=True, env=env, check=False, timeout=20)
-            self.assertEqual(project_result.returncode, 0, project_result.stderr)
-            self.assertEqual(json.loads(project_result.stdout)[0], "explicit-project")
-            env["PRISM_LATEX_SKILLS_DIR"] = str(standalone)
-            skills_result = subprocess.run([str(script)], capture_output=True, text=True, env=env, check=False, timeout=20)
-            self.assertEqual(skills_result.returncode, 0, skills_result.stderr)
-            self.assertEqual(json.loads(skills_result.stdout)[0], "explicit-skills")
+            result = subprocess.run([str(script)], capture_output=True, text=True, env=env, check=False, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)[0], "explicit-project")
+
+    def test_generated_script_does_not_record_build_machine_path(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "note.md"
+            source.write_text("content", encoding="utf-8")
+            script = self.writers["notes-latex"].write_build_script(
+                workflow="notes-latex", input_path=source, output_path=root / "note.pdf",
+                project_dir=root, options=[],
+            )
+            text = script.read_text(encoding="utf-8")
+            self.assertNotIn(str(ROOT), text)
+            self.assertNotIn("PRISM_LATEX_SKILLS_DIR", text)
 
     def test_invalid_explicit_repository_is_reported_without_fallback(self):
         writer = self.writers["notes-latex"]

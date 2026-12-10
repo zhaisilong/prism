@@ -13,7 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PAPER = ROOT / "scripts/latex-paper.sh"
-ENTRYPOINT = ROOT / "skills/paper-latex/scripts/paper_latex.py"
+RUNNER = ROOT / "scripts/lib/prism_run.py"
 INTERMEDIATES = frozenset({".aux", ".bbl", ".bcf", ".blg", ".fdb_latexmk", ".fls",
                            ".log", ".out", ".spl", ".toc", ".lof", ".lot"})
 
@@ -21,7 +21,7 @@ INTERMEDIATES = frozenset({".aux", ".bbl", ".bcf", ".blg", ".fdb_latexmk", ".fls
 def isolated_environment(temporary):
     env = os.environ.copy()
     env.update(TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE="1")
-    for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+    for key in ("PRISM_PROJECT_DIR",):
         env.pop(key, None)
     return env
 
@@ -63,14 +63,14 @@ class TemplateSupport:
         self.env = isolated_environment(self.root)
 
     def cli(self, *arguments, env=None, timeout=180):
-        command = [str(PAPER)] if env is None else [sys.executable, "-B", str(ENTRYPOINT)]
+        command = [str(PAPER)] if env is None else [sys.executable, "-B", str(RUNNER), "paper"]
         return subprocess.run([*command, *map(str, arguments)], cwd=self.root,
                               env=self.env if env is None else env, capture_output=True,
                               text=True, check=False, timeout=timeout)
 
     def initialize(self, project, *, article_type=None, language="bilingual", force=False,
                    template=None, alias=None):
-        from prism_latex import templates
+        from support import templates_api as templates
         with contextlib.redirect_stdout(io.StringIO()):
             templates.initialize(project, force, alias or template or self.default_template,
                                  language=language, article_type=article_type)
@@ -99,6 +99,9 @@ def install_fake_compiler(bin_dir):
         f"#!{sys.executable}\n"
         "import json, os, sys\n"
         "from pathlib import Path\n"
+        "if any(arg in ('--version', '-v') for arg in sys.argv[1:]):\n"
+        "    print('Latexmk, version: stub')\n"
+        "    sys.exit(0)\n"
         "source = Path(sys.argv[-1])\n"
         "outdir = next((Path(arg.split('=', 1)[1]) for arg in sys.argv if arg.startswith('-outdir=')), Path.cwd())\n"
         "outdir.mkdir(parents=True, exist_ok=True)\n"

@@ -1,18 +1,18 @@
 ---
 name: reviewer-latex
-description: Format an existing academic peer-review draft from Markdown, TXT, DOCX, or a text-based PDF into an author-facing PDF and optional separate confidential editor-notes PDF. Use for restructuring reviewer metadata and Overall, Major, and Minor comments without changing the reviewer's scientific judgment.
+description: 把已有的同行评审草稿（Markdown、TXT、DOCX 或含文本层的 PDF）整理为面向作者的 PDF，并可另出保密的编辑意见 PDF；用于规范审稿元数据与 Overall、Major、Minor 意见，不改变审稿人的科学判断。(Format an existing peer-review draft into an author-facing PDF plus an optional confidential editor-notes PDF.)
 ---
 
-# Reviewer LaTeX
+# 审稿意见 LaTeX（Reviewer LaTeX）
 
-Format an existing review while preserving the author's wording, recommendation, and scientific judgment. Accept Markdown, TXT, DOCX (python-docx), or a text-based PDF (pypdf or pdftotext). Read the [template notes](references/template-notes.md) to map Chinese or English metadata and headings. Clarify the audience of ambiguous confidential material before export.
+整理已有的审稿意见，保留作者的措辞、建议和科学判断。支持 Markdown、TXT、DOCX（需要 python-docx）和含文本层的 PDF（需要 pypdf 或 pdftotext）。中英文元数据与标题的对应关系见[模板说明](references/template-notes.md)。保密内容的受众不明确时，导出前先向用户确认。
 
 ```bash
 scripts/latex-review.sh INPUT --strict
 ```
 
-Run the wrapper by absolute path outside the checkout. Supply `--journal`, `--review-id`, `--title`, or `--decision` to fill in supplied metadata. The author copy contains Overall, Major, and Minor comments, with continuous point numbering. Editor-only material goes into the separate `_editor_notes` artifact.
+在检出目录之外请用绝对路径调用入口脚本。用 `--journal`、`--review-id`、`--title` 或 `--decision` 补充元数据。作者版包含 Overall、Major、Minor 意见，条目连续编号；仅编辑可见的内容放入单独的 `_editor_notes` 文件。
 
-Use `--outdir` for a destination directory or `--out` to override the author-facing path. Use `--no-compile` for persistent TeX without a compiler. For TeX editing in Codex desktop, use the native editor and compiler when available.
+用 `--outdir` 指定输出目录，或用 `--out` 覆盖作者版路径。`--no-compile` 只导出可长期保存的 TeX，不需要编译器。在 Codex 桌面端编辑 TeX 时，优先使用宿主自带的编辑器和编译器。
 
-Inspect both rendered outputs before delivery. Verify confidential passages occur only in the editor file, and label each link by audience. If a previous output survives a failed build, report the failure. Use the generated rebuild script only after verifying its input and output. Run `--help` for engine, date and build-script options.
+交付前检查两份输出，确认保密内容只出现在编辑版中，并按受众标注每个链接。构建失败而旧输出仍在时，要如实报告失败。只有核对过输入与输出后才使用生成的重建脚本。引擎、日期和脚本选项见 `--help`。

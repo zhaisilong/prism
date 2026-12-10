@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import templates
+from support import templates_api as templates
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
 CATALOG = ROOT / "scripts" / "latex-templates.sh"
@@ -27,7 +27,7 @@ class CatalogTests(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.env = os.environ.copy()
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
-        for key in ("PRISM_PROJECT_DIR", "PRISM_LATEX_SKILLS_DIR"):
+        for key in ("PRISM_PROJECT_DIR",):
             self.env.pop(key, None)
 
     def cli(self, wrapper, *args, env=None):

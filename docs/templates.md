@@ -39,71 +39,7 @@ scripts/latex-templates.sh --show advanced-science --json
 
 期刊草稿以英文稿结构和版式为基础，中文支持仅补充中文字体，不叠加 Prism 通用英文与数学排版。各模板均附合成 `examples.tex`；Science Advances 在 `main.tex` 中合并补充材料，其余模板提供独立 `supplementary.tex`。独立材料和示例使用 `--no-build-script` 保留主文重建入口。
 
-以下保留旧链接入口，详细规则按需阅读。
-
-## Prism
-
-见[Prism 通用模板说明](templates/prism.md)。
-
-## Nature
-
-见 [Nature 本刊模板说明](templates/nature.md)和 [Nature Machine Intelligence 模板说明](templates/nmi.md)。
-
-## Nature Communications
-
-见[Nature Communications 模板说明](templates/nature-communications.md)。
-
-## BIB
-
-见[Briefings in Bioinformatics 模板说明](templates/bib.md)。
-
-## DDT
-
-见[Drug Discovery Today 模板说明](templates/ddt.md)。
-
-## JCIM
-
-见[Journal of Chemical Information and Modeling 模板说明](templates/jcim.md)。
-
-## Journal of Cheminformatics
-
-见[Journal of Cheminformatics 模板说明](templates/jcheminformatics.md)。
-
-## JACS
-
-见[Journal of the American Chemical Society 模板说明](templates/jacs.md)。
-
-## Bioinformatics
-
-见[Bioinformatics 模板说明](templates/bioinformatics.md)。
-
-## Science Advances
-
-见[Science Advances 模板说明](templates/science-advances.md)。
-
-## Chemical Reviews
-
-见[Chemical Reviews 模板说明](templates/chemrev.md)。
-
-## NAR
-
-见[NAR 模板说明](templates/nar.md)。
-
-## Angew
-
-见[Angew 模板说明](templates/angew.md)。
-
-## Advanced Science
-
-见[Advanced Science 模板说明](templates/advanced-science.md)。
-
-## JMC
-
-见[Journal of Medicinal Chemistry 模板说明](templates/jmc.md)。
-
-## EJMC
-
-见[European Journal of Medicinal Chemistry 模板说明](templates/ejmc.md)。
+各期刊的来源、稿型、写作范围和人工投稿提示，都在上表链接的模板说明里，这里不重复。
 
 ## 其他高质量官方模板
 

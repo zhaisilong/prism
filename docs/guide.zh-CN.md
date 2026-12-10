@@ -27,7 +27,7 @@ Prism 以目标期刊的英文稿结构和版式为基础，默认支持中文�
 
 > 用 $paper-latex 的 Nature 模板创建论文，放在 `projects/Papers/my-paper`，并编译。
 
-第一次使用先在完整仓库中运行 `python3 scripts/install-paper-skill.py` 安装入口。
+第一次使用先在完整仓库中运行 `python3 scripts/install-paper-skill.py` 安装入口（见[安装指南](install.zh-CN.md)）。
 
 自己操作时，在 Prism 根目录完成下面三步。
 
@@ -41,30 +41,7 @@ scripts/latex-templates.sh
 
 需要某个模板的引擎、稿型和文件说明时，用 `scripts/latex-templates.sh --show advanced-science`，将名称换成你选的模板即可。
 
-<!-- prism:template-catalog:start -->
-| 模板 | 期刊 / 用途 |
-| --- | --- |
-| [`science-advances`](templates/science-advances.md) | Science Advances |
-| [`chemrev`](templates/chemrev.md) | Chemical Reviews |
-| [`jcim`](templates/jcim.md) | Journal of Chemical Information and Modeling |
-| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry |
-| [`jacs`](templates/jacs.md) | Journal of the American Chemical Society |
-| [`ddt`](templates/ddt.md) | Drug Discovery Today |
-| [`dyes`](templates/dyes.md) | Dyes and Pigments |
-| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry |
-| [`bioinformatics`](templates/bioinformatics.md) | Bioinformatics |
-| [`bib`](templates/bib.md) | Briefings in Bioinformatics |
-| [`nar`](templates/nar.md) | Nucleic Acids Research |
-| [`rsc-advances`](templates/rsc-advances.md) | RSC Advances |
-| [`jcheminformatics`](templates/jcheminformatics.md) | Journal of Cheminformatics |
-| [`nature`](templates/nature.md) | Nature |
-| [`nature-communications`](templates/nature-communications.md) | Nature Communications |
-| [`nmi`](templates/nmi.md) | Nature Machine Intelligence |
-| [`nature-methods`](templates/nature-methods.md) | Nature Methods |
-| [`advanced-science`](templates/advanced-science.md) | Advanced Science |
-| [`angew`](templates/angew.md) | Angewandte Chemie International Edition |
-| [`prism`](templates/prism.md) | Prism |
-<!-- prism:template-catalog:end -->
+全部模板、出版社和稿型见[模板目录](templates.md)。
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-paper --template nature
@@ -80,15 +57,7 @@ scripts/latex-paper.sh --init projects/Papers/my-review --template advanced-scie
 
 可选值和默认值由查询命令列出；字数、提案及投稿要求集中在表格链接的模板说明中。
 
-JMC 可选 `research`、`perspective`（观点综述）；EJMC 可选 `research`、`review`。例如 `--template jmc --article-type perspective` 或 `--template ejmc --article-type review`。
-
-Dyes and Pigments 默认研究稿；综述使用 `--template dyes --article-type review`，并请先阅读[模板说明](templates/dyes.md)中的提案要求。
-
-Nature Methods 默认 Article；Resource 或 Analysis 可选 `--template nature-methods --article-type resource` 或 `--article-type analysis`，详见[模板说明](templates/nature-methods.md)。
-
-Nature 本刊使用 `--template nature`；Nature Machine Intelligence 使用 `--template nmi`，可选 `article`、`analysis` 和 `review`。
-
-RSC Advances 默认研究稿；综述使用 `--template rsc-advances --article-type review`，详见[模板说明](templates/rsc-advances.md)。
+各期刊的稿型、默认值和投稿提示见表中链接的模板说明；例如 `--template jmc --article-type perspective`、`--template nature-methods --article-type resource`。Nature 本刊用 `--template nature`，Nature Machine Intelligence 用 `--template nmi`。
 
 ## 2. 写内容
 
@@ -108,7 +77,7 @@ RSC Advances 默认研究稿；综述使用 `--template rsc-advances --article-t
 scripts/latex-paper.sh projects/Papers/my-paper
 ```
 
-打开项目文件夹里的 `main.pdf`。修改后重复这一步即可。
+打开项目文件夹里的 `main.pdf`；旁边的 `main.build-info.json` 记录了本次构建的引擎、字体和源文件哈希。修改后重复这一步即可。
 
 独立补充材料使用：
 
