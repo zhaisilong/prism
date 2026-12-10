@@ -26,8 +26,7 @@ class TestSelectionTests(unittest.TestCase):
         self.assertTrue(quick)
         self.assertEqual(len(quick), len(set(quick)))
         self.assertTrue(set(quick).issubset(full), sorted(set(quick) - set(full)))
-        self.assertTrue(any("test_public_export_safety" in name for name in quick))
-        self.assertTrue(any("test_public_export" in name for name in quick))
+        self.assertTrue(any("test_skill_install" in name for name in quick))
 
     def test_every_test_module_has_an_explicit_suite_classification(self):
         quick, full_only = set(QUICK_MODULES), set(FULL_ONLY_MODULES)

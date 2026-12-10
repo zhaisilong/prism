@@ -31,15 +31,10 @@ __pycache__/
 
 # Local research working data. The workspace owns these directories.
 /projects
-/projects_pro
 /informations
-/trash/
-/works/
 
-# Root bibliographies and legacy local template paths if restored.
+# Root bibliographies (local resources).
 /*.bib
-/latex-templates/
-/Latex-tmplates-todo/
 
 # Local author information.
 /authors.csv

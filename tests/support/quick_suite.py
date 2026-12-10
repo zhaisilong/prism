@@ -12,8 +12,6 @@ QUICK_MODULES = (
     "catalog.test_templates",
     "catalog.test_templates_compatibility",
     "workflows.test_refactor_compatibility",
-    "security.test_public_export",
-    "security.test_public_export_safety",
     "workflows.test_renderers",
     "workflows.test_runtime",
     "workflows.test_provenance",

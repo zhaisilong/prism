@@ -57,11 +57,6 @@ def initialize(target: Path, force: bool, template: str = "prism", source: Path 
     )
 
 
-def _template_metadata(project):
-    config = load_project_config(project)
-    return config.template, config.variant, config.language, config.article_type
-
-
 def template_for_project(project):
     return load_project_config(project).template
 

@@ -19,7 +19,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: scripts/test.sh --quick
-      - run: python3 -B scripts/export-public-code.py --check
 
   full:
     # Full toolchain: compile real templates in a pinned TeX Live container.

@@ -79,11 +79,8 @@ class TemplateDocumentationTests(unittest.TestCase):
             docs.synchronize(self.root, write=True, catalog=self.catalog)
         self.assertEqual(target.read_bytes(), before)
 
-    def test_real_guides_are_current_and_legacy_anchors_remain(self):
+    def test_real_guides_are_current(self):
         self.assertEqual(docs.synchronize(ROOT), ())
-        overview = (ROOT / "docs/templates.md").read_text()
-        for heading in ("NAR", "Angew", "Advanced Science", "Chemical Reviews"):
-            self.assertIn(f"## {heading}\n", overview)
         for template in docs.CATALOG.templates.values():
             guide = ROOT / template.guide_path
             self.assertTrue(guide.is_file(), template.alias)

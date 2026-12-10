@@ -14,7 +14,6 @@ Prism 是单仓库的本地 LaTeX 工作流（笔记、审稿意见、论文）�
 - 构建实现只在 `scripts/lib/prism_latex/`。`skills/<工作流>/scripts/*_latex.py` 是仅有的三个入口，不再保留 `build_support.py`、`build_script.py` 兼容外壳；不要新增。
 - 工作流说明和模板位于 `skills/`；优先使用 `scripts/latex-note.sh`、`latex-review.sh`、`latex-paper.sh`，不要直接调用全局工具或临时编译命令。
 - 不要依赖已删除的全局 reviewer-latex 技能。仅在用户要求时用 `scripts/install-paper-skill.py` 安装或更新 paper-latex 入口。
-- 公开文件必须逐个列入 `scripts/public-export-files.txt`；新增或修改后先审阅再导出。详见 `docs/public-sync.md`。
 - 工作区布局见 `ARCHITECTURE.md`，决策记录见 `DECISIONS.md`。
 
 ## 构建约定
@@ -43,7 +42,6 @@ Prism 是单仓库的本地 LaTeX 工作流（笔记、审稿意见、论文）�
 ```bash
 scripts/test.sh --quick   # 不依赖 TeX，CI 中覆盖 Python 3.9–3.13
 scripts/test.sh --full    # 完整工具链，需要 TeX Live
-python3 -B scripts/export-public-code.py --check
 ```
 
 涉及 PDF 的变更，用合成夹具在临时目录编译，并目视检查首页和代表性分页；覆盖保密性、文献解析、失败时保留旧输出和源目录整洁。
@@ -52,5 +50,5 @@ python3 -B scripts/export-public-code.py --check
 
 ```bash
 git status --short --ignored
-git ls-files | rg '^(projects|archives|latex-templates|Latex-tmplates-todo)/|^[^/]+\.bib$'
+git ls-files | rg '^(projects|archives)/|^[^/]+\.bib$'
 ```

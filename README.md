@@ -22,7 +22,7 @@ scripts/latex-paper.sh ../first-paper --strict
 | 初始化或构建多文件论文 | `scripts/latex-paper.sh --help` |
 | 查询期刊、稿型和模板详情 | `scripts/latex-templates.sh` |
 
-本地工作区通过 `prism/projects` 访问同级的研究目录；作者名录和共享文献位于 `informations/`。[工作区布局](ARCHITECTURE.md) · [使用指南](docs/guide.zh-CN.md) · [高级用法](docs/reference.zh-CN.md)
+本地工作区通过 `prism/projects` 访问同级的研究目录；作者名录和共享文献位于 `informations/`。[架构](ARCHITECTURE.md) · [决策](DECISIONS.md) · [使用指南](docs/guide.zh-CN.md) · [高级用法](docs/reference.zh-CN.md)
 
 ## 模板目录
 
@@ -47,4 +47,4 @@ scripts/latex-paper.sh ../first-paper --strict
 
 ## 维护
 
-运行 `scripts/test.sh --quick` 做快速检查，运行 `scripts/test.sh --full` 验证完整工具链。发布流程与逐文件审核见[公开同步说明](docs/public-sync.md)。[开发指南](docs/development.zh-CN.md) · [变更记录](CHANGELOG.md)
+运行 `scripts/test.sh --quick` 做快速检查，运行 `scripts/test.sh --full` 验证完整工具链。[开发指南](docs/development.zh-CN.md) · [变更记录](CHANGELOG.md)
