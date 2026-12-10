@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts/lib"))
 from prism_latex import runtime
 from prism_latex.build_support import latexmk_command
 from prism_latex import provenance
-from prism_latex.provenance import collect_build_info, recorded_inputs, scrub_paths, write_build_info
+from prism_latex.provenance import collect_build_info, recorded_inputs, summarize_warnings, write_build_info
 from prism_latex.runtime import BuildJob, build_info_path, execute_build, failure_log_path
 
 
@@ -66,30 +66,32 @@ class ProvenanceTests(unittest.TestCase):
             text = json.dumps(info)
             for leaked in (str(root), "alice", str(Path.home()) + "/"):
                 self.assertNotIn(leaked, text)
-            self.assertIn("<project>/sec/a.tex", text)
+            self.assertEqual(info["warnings"]["count"], 3)
 
-    def test_scrub_paths_handles_windows_and_system_paths(self):
-        self.assertNotIn("bob", scrub_paths(r"C:\Users\bob\x.sty"))
-        self.assertNotIn("/Users/carol", scrub_paths("/Users/carol/Library/f.otf"))
+    def test_warning_text_never_enters_build_info(self):
+        secret = "/Volumes/Research Drive/Private Client/Manuscript/font.otf"
+        warnings = [
+            f"LaTeX Font Warning: Font shape not found: cannot find {secret}",
+            "Overfull \\hbox (3.1pt too wide) in paragraph at lines 1--2",
+            "Package hyperref Warning: Token not allowed in /mnt/data/C:\\Lab\\x",
+            "LaTeX Warning: Reference `a' on page 1 undefined",
+            "something else in D:/Private Lab/f.tex",
+        ]
+        summary = summarize_warnings(warnings)
+        self.assertEqual(summary["count"], 5)
+        self.assertEqual(sum(summary["categories"].values()), 5)
+        self.assertEqual(summary["categories"]["overfull_hbox"], 1)
+        with tempfile.TemporaryDirectory() as temporary:
+            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=[],
+                                      root=Path(temporary), warnings=warnings)
+        text = json.dumps(info)
+        for leaked in ("Research Drive", "Private Client", "Manuscript", "Private Lab", "/mnt", "Volumes"):
+            self.assertNotIn(leaked, text)
 
-    def test_scrub_uses_allow_list_for_every_absolute_path(self):
-        root = Path("/work/paper")
-        cases = {
-            "/Volumes/PrivateLab/confidential/font.otf": "<path>/font.otf",
-            "/mnt/data/secret/x.sty": "<path>/x.sty",
-            "/media/usb/a/b.bib": "<path>/b.bib",
-            "D:/Lab/confidential/font.otf": "<path>/font.otf",
-            "E:\\\\Lab\\\\font.otf": "<path>/font.otf",
-            "\\\\fileserver\\share\\f.otf": "<path>/f.otf",
-            "/work/paper/sections/a.tex": "<project>/sections/a.tex",
-        }
-        for raw, expected in cases.items():
-            with self.subTest(raw=raw):
-                out = scrub_paths(f"LaTeX Warning: cannot find {raw} on line 3", root)
-                self.assertIn(expected, out)
-                for word in ("PrivateLab", "confidential", "secret", "usb", "fileserver", "Lab"):
-                    self.assertNotIn(word, out)
-        self.assertEqual(scrub_paths("and/or 1/2 ./rel/file.tex", root), "and/or 1/2 ./rel/file.tex")
+    def test_free_text_tool_versions_have_paths_removed(self):
+        with mock.patch.object(provenance, "_first_line", return_value="xelatex 1 (/home/bob/texlive/bin)"):
+            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=[])
+        self.assertNotIn("bob", json.dumps(info))
 
     def test_only_files_read_by_the_compiler_are_recorded(self):
         with tempfile.TemporaryDirectory() as temporary:

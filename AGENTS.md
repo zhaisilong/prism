@@ -23,7 +23,7 @@ Prism 是单仓库的本地 LaTeX 工作流（笔记、审稿意见、论文）�
 - `latexmk` 默认带 `-no-shell-escape`。需要开启时必须显式传参，不得默认放开。
 - 编译失败时完整日志保存到 `$PRISM_FAILURE_LOG_DIR`（默认 `~/.cache/prism/failures/`，保留最近 20 份），不写入源目录或输出目录；`--keep-work` 仅用于调试。
 - `--strict` 默认容忍不超过 2pt 的 Overfull，可用 `--overfull-limit` 调整。
-- `prism-build.sh` 不记录本机绝对路径，按 `PRISM_PROJECT_DIR`、逐级向上查找（自身及其 `prism/` 子目录）的顺序定位仓库，覆盖独立项目；旧脚本重新构建即可刷新。`build-info.json` 只记录字体文件名和本次编译实际读取的项目文件（`.fls`），警告中的绝对路径一律只保留文件名（项目根为 `<project>`，家目录为 `~`）。
+- `prism-build.sh` 不记录本机绝对路径，按 `PRISM_PROJECT_DIR`、逐级向上查找（自身及其 `prism/` 子目录）的顺序定位仓库，覆盖独立项目；旧脚本重新构建即可刷新。`build-info.json` 只记录字体文件名和本次编译实际读取的项目文件（`.fls`），警告只记录类别和数量，不写原文（完整警告在终端输出）；不要在可分享的 JSON 中加入自由文本字段。
 
 ## 本地数据
 

@@ -44,31 +44,34 @@ def _first_line(command: list[str]) -> str | None:
     return lines[0].strip() if result.returncode == 0 and lines else None
 
 
-# Any absolute path: POSIX (/Volumes/..., /mnt/..., any root), Windows drive (D:\\ or D:/) and UNC (\\\\host\\share).
-_ABS_PATH = re.compile(
-    r"(?<![\w.~<>/\\-])(?:/(?:[^\s'\"():,;<>|*?]+/)*[^\s'\"():,;<>|*?/]+/?"
-    r"|[A-Za-z]:[\\/][^\s'\"():,;<>|*?]*"
-    r"|\\\\[^\s'\"():,;<>|*?]+)"
+# Warning text is never stored: it can contain arbitrary local paths (including names with spaces),
+# which no pattern can scrub reliably. Only categories and counts are shareable; the full warnings
+# are printed to stderr at build time and kept in the local failure log on failure.
+WARNING_CATEGORIES = (
+    ("overfull_hbox", re.compile(r"Overfull \\hbox")),
+    ("undefined_reference", re.compile(r"undefined (?:references|citations?)|Reference .* undefined|Citation .* undefined", re.I)),
+    ("font", re.compile(r"font", re.I)),
+    ("package", re.compile(r"Package .+ Warning:")),
+    ("latex", re.compile(r"LaTeX Warning:")),
 )
 
 
-def scrub_paths(text: str, root: Path | None = None) -> str:
-    """Allow-list scrubbing: only ``<project>``-relative and ``~`` forms survive.
+def summarize_warnings(warnings: Iterable[str]) -> dict:
+    """Return ``{"count": n, "categories": {name: n}}`` without any warning text."""
+    categories: dict[str, int] = {}
+    total = 0
+    for line in warnings:
+        total += 1
+        name = next((key for key, pattern in WARNING_CATEGORIES if pattern.search(str(line))), "other")
+        categories[name] = categories.get(name, 0) + 1
+    return {"count": total, "categories": dict(sorted(categories.items()))}
 
-    The project root becomes ``<project>``, the home directory ``~``, and every other
-    absolute path (external volumes, /mnt, drive letters, UNC) keeps only its file name.
-    """
-    for base, label in ((root, "<project>"), (Path.home(), "~")):
-        if base is None or str(base) in ("", "/"):
-            continue
-        for variant in {str(base), str(base.resolve())}:
-            text = text.replace(variant, label)
 
-    def _basename(match: re.Match) -> str:
-        name = re.split(r"[\\/]", match.group(0).rstrip("\\/"))[-1]
-        return f"<path>/{name}" if name else "<path>"
-
-    return _ABS_PATH.sub(_basename, text)
+def _tool_line(value: str | None) -> str | None:
+    """Tool version lines are kept, except tokens that look like absolute paths."""
+    if value is None:
+        return None
+    return re.sub(r"(?:(?<=[\s(\[\"'=,])|^)(?:~|/|[A-Za-z]:[\\/])[^\s)\]\"',]*", "<path>", value)
 
 
 def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
@@ -127,14 +130,14 @@ def collect_build_info(
         "workflow": workflow,
         "built_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "strict": strict,
-        "engine": {"name": engine, "version": _first_line([engine, "--version"])},
-        "latexmk": _first_line(["latexmk", "--version"]),
-        "bibtex": _first_line(["bibtex", "--version"]),
+        "engine": {"name": engine, "version": _tool_line(_first_line([engine, "--version"]))},
+        "latexmk": _tool_line(_first_line(["latexmk", "--version"])),
+        "bibtex": _tool_line(_first_line(["bibtex", "--version"])),
         "platform": platform.platform(),
         "python": platform.python_version(),
         "fonts": _font_records(engine),
         "sources": sources,
-        "warnings": [scrub_paths(str(w), root) for w in list(warnings)[:30]],
+        "warnings": summarize_warnings(warnings),
     }
 
 
