@@ -1,22 +1,22 @@
 ---
 name: paper-latex
-description: 初始化学术 LaTeX 论文、把已有稿件适配到 Prism 期刊模板，或编译带参考文献和补充材料的论文；用于论文项目，普通单文件笔记请转交 notes-latex。(Initialize academic LaTeX manuscripts, adapt layouts to Prism journal templates, or compile papers with bibliography and supplements.)
+description: Initialize academic LaTeX manuscripts, adapt existing manuscripts to Prism journal templates, or compile papers with bibliographies and supplements, including Chinese and bilingual drafts. Use for paper projects; route plain single-file notes to notes-latex.
 ---
 
-# 论文 LaTeX（Paper LaTeX）
+# Paper LaTeX
 
-以完整的 Prism 仓库为唯一事实来源。在仓库之外请用绝对路径调用它的根入口脚本；已安装的技能只是入口。仓库移动后遵循 `PRISM_PROJECT_DIR`，不要回退到旧的已安装构建实现副本。
+The full Prism repository is the single source of truth. Outside the repository, call its root entry scripts by absolute path; the installed skill is only an entry point. If the repository moves, follow `PRISM_PROJECT_DIR`, and never fall back to an old installed copy of the build implementation.
 
-## 选择任务
+## Choose the task
 
-作者资料仅在稿件需要署名时读取。优先使用用户指定的 CSV，否则读取仓库旁的 `../informations/authors.csv`。按用户指定的作者和顺序填写目标模板，缺少或重名时核实身份。
+Read author data only when the manuscript needs bylines. Prefer a CSV the user names; otherwise read `../informations/authors.csv` next to the repository. Fill in the authors and order the user specifies for the target template, and verify identities when entries are missing or names are duplicated.
 
-- **创建**：选择已实现的模板，模板支持时再选稿型。只阅读目录中 `guide_path` 指向的该模板指南；[模板总览](../../docs/templates.md)链接了全部指南。
-- Nature 用 `--template nature`，Nature Machine Intelligence 用 `--template nmi`。两者都创建离线草稿，请查阅所选期刊的指南。
-- **适配**：先读[版式指引](references/layout.md)。确认实际使用的模板、文档类、样式、覆盖项和构建入口；在范围内主动修正已确认的历史格式冲突，同时保留科学内容、精度、单位、引用键和图板标识。
-- **构建或排错**：先检查现有项目，按其实际的正文与补充材料跨文档步骤构建。除非用户要求或模板需要，保持其引擎和语言设置。选项与排错见[高级用法](../../docs/reference.zh-CN.md)。
+- **Create:** choose an implemented template, and an article type if the template supports them. Read only that template's guide, the one its `guide_path` in the catalog points to; the [template overview](../../docs/templates.md) links all guides.
+- Use `--template nature` for Nature and `--template nmi` for Nature Machine Intelligence. Both create offline drafts; read the guide for the chosen journal.
+- **Adapt:** read the [layout guide](references/layout.md) first. Confirm the template, document class, styles, overrides and build entry point actually in use. Within scope, proactively fix confirmed legacy formatting conflicts while preserving the scientific content, precision, units, citation keys and panel labels.
+- **Build or troubleshoot:** inspect the existing project first and build following its actual cross-document steps for the main text and supplements. Keep its engine and language settings unless the user asks or the template requires otherwise. Options and troubleshooting are in [Advanced usage](../../docs/reference.md).
 
-## 执行
+## Run
 
 ```bash
 scripts/latex-templates.sh
@@ -25,26 +25,26 @@ scripts/latex-paper.sh --init TARGET_DIR --template TEMPLATE
 scripts/latex-paper.sh TARGET_DIR --strict
 ```
 
-默认的起始模板离线初始化，并支持中英混排。**编译以英文为底**：英文字体和英文期刊模板是基础，中文通过 CJK 宏包叠加。期刊模板使用 XeLaTeX，通用 Prism 模板也支持 LuaLaTeX。初始化时 `--language english` 会选择期刊的 pdfLaTeX 模式，它不翻译文字；中文稿译成英文时结构不变。参考文献条目保持英文。日常用法见[中文简明指南](../../docs/guide.zh-CN.md)。
+Default starter templates initialize offline and support mixed Chinese–English text. **Builds are English-first:** English fonts and English journal templates are the base, and Chinese is layered on through CJK packages. Journal templates use XeLaTeX, and the generic Prism template also supports LuaLaTeX. At initialization, `--language english` selects a journal's pdfLaTeX mode; it does not translate text, and the structure stays the same when a Chinese draft is translated into English. Bibliography entries stay in English. Everyday usage is in the [user guide](../../docs/guide.md).
 
-- 保持现有项目结构和跨文档构建步骤。仅要求预览时，使用临时副本。交付前要替换示例文字、作者和引用；不得编造科学结论、数据或参考文献。
-- 编译独立的补充材料或示例时保留主 `prism-build.sh`：使用 `--main supplementary.tex --no-build-script` 或 `--main examples.tex --no-build-script`。Science Advances 的补充材料与正文合并在一起。
+- Keep the existing project structure and cross-document build steps. When the user only wants a preview, work on a temporary copy. Replace sample text, authors and citations before delivery; never invent scientific conclusions, data or references.
+- Keep the main `prism-build.sh` when building a standalone supplement or examples: use `--main supplementary.tex --no-build-script` or `--main examples.tex --no-build-script`. Science Advances merges its supplement into the main text.
 
-## 验证与交付
+## Verify and deliver
 
-按正常阅读比例，对照目标模板检查首页、参考文献、密集的图表、长图注和有代表性的分页。严格编译不能证明模板合规，嵌入图中的文字要单独检查。修改时保持矢量质量和科学内容。
+At normal reading size, compare against the target template: check the first page, the references, dense figures and tables, long captions and representative page breaks. A strict build does not prove template compliance, and text embedded in figures must be checked separately. Preserve vector quality and scientific content when making changes.
 
-给出最终 PDF 的链接和实际的入口命令，包括项目特有的目标。只有本次生成了 `prism-build.sh`，或你已确认它能重建这份输出时，才推荐它；被保留的无关脚本不是重建入口。构建使用临时目录，失败时保留之前的 PDF；成功后 PDF 旁有 `<名称>.build-info.json` 记录构建环境。`--keep-work` 仅用于调试，并报告保留的路径。
+Give a link to the final PDF and the actual entry command, including project-specific targets. Only recommend `prism-build.sh` if it was generated in this run or you have confirmed it rebuilds this output; a kept unrelated script is not a rebuild entry point. Builds use a temporary directory and keep the previous PDF on failure; on success, `<name>.build-info.json` next to the PDF records the build environment. `--keep-work` is for debugging only; report the kept path.
 
-## 选项与边界
+## Options and boundaries
 
-- `--check-deps` 检查已初始化项目的引擎和资源；`--version` 不需要 TeX。缺少依赖时如实报告，不要悄悄安装。
-- 初始化拒绝非空目录，除非显式使用 `--force`（会先备份）。除非要求 `--force-build-script`，否则保留无关的构建脚本。
-- Nature 默认是 Prism 维护的 `article` 草稿。已有的 `sn-jnl` 项目仍受支持；显式导入本地官方包使用 `--template-source`。仅在需要时阅读[高级用法](../../docs/reference.zh-CN.md)。
-- 目录会列出支持的 `--article-type`、文档角色、来源和指南路径。只阅读所选模板的期刊规则；它们是写作指引，不等于自动满足投稿要求。独立的图形摘要使用 `--no-build-script`；部分模板把目录图放在正文最后一页。
-- 现有项目保持其引擎和语言模式，除非用户要求或所选模板需要变更。需要改成双语时，按文档中的手动步骤并显式指定引擎。保留无关的重建脚本。
-- 仅在用户要求时，用 `scripts/install-paper-skill.py` 安装或更新本地入口。不要把共享实现复制进全局技能，也不要修改其他技能。
-- 研究文件和本机安装路径保持私密。排版过程中不得投稿、发布研究成果或上传项目内容。
-- 单文件笔记转交 `notes-latex`，已有的同行评审草稿转交 `reviewer-latex`。不要把 Markdown、DOCX 或 PDF 文档转换成完整的科学论文。
+- `--check-deps` checks the engine and resources of an initialized project; `--version` needs no TeX. Report missing dependencies honestly and never install them silently.
+- Initialization refuses a non-empty directory unless `--force` is given explicitly (which backs it up first). Keep unrelated build scripts unless `--force-build-script` is requested.
+- Nature defaults to the Prism-maintained `article` draft. Existing `sn-jnl` projects remain supported; use `--template-source` to import a local official package explicitly. Read [Advanced usage](../../docs/reference.md) only when needed.
+- The catalog lists the supported `--article-type` values, document roles, sources and guide paths. Read only the chosen template's journal rules; they are writing guidance and do not mean submission requirements are met automatically. Build a standalone graphical abstract with `--no-build-script`; some templates put the TOC graphic on the last page of the main text.
+- Existing projects keep their engine and language mode unless the user asks or the chosen template requires a change. To make a project bilingual, follow the manual steps in the docs and specify the engine explicitly. Keep unrelated rebuild scripts.
+- Use `scripts/install-paper-skill.py` to install or update the local entry only when the user asks. Don't copy the shared implementation into a global skill or modify other skills.
+- Keep research files and local installation paths private. Never submit manuscripts, publish research results or upload project content while typesetting.
+- Route single-file notes to `notes-latex` and existing peer-review drafts to `reviewer-latex`. Don't turn Markdown, DOCX or PDF documents into full scientific papers.
 
-桌面端编辑 TeX 时，优先使用宿主自带的编辑器和编译器；模板初始化和可复现的严格构建使用 Prism 入口脚本。
+When editing TeX in the desktop app, prefer the host's built-in editor and compiler; use the Prism entry scripts for template initialization and reproducible strict builds.

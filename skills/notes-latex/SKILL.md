@@ -1,16 +1,16 @@
 ---
 name: notes-latex
-description: 用项目内的 Prism 工作流把单篇研究笔记（Markdown、TXT 或 TeX）编译为整洁的 PDF，适合单文件笔记和中英混排；多文件论文项目请转交 paper-latex。(Compile one research note from Markdown, TXT, or TeX into a clean PDF; route multi-file manuscripts to paper-latex.)
+description: Compile one research note (Markdown, TXT or TeX) into a clean PDF with the in-repo Prism workflow, including Chinese and mixed Chinese–English notes. Use for single-file notes; route multi-file paper projects to paper-latex.
 ---
 
-# 笔记 LaTeX（Notes LaTeX）
+# Notes LaTeX
 
-使用 Prism 检出编译单篇 Markdown、文本或 TeX 笔记。保留研究结论与引用。笔记模板支持中英混排、公式、列表、代码和简单表格；完整的 TeX 文档保留自己的导言区和日期。
+Use the Prism checkout to compile a single Markdown, text or TeX note. Preserve the research conclusions and citations. The note template supports mixed Chinese–English text, equations, lists, code and simple tables; a complete TeX document keeps its own preamble and dates.
 
 ```bash
 scripts/latex-note.sh SOURCE --strict
 ```
 
-在检出目录之外请用绝对路径调用入口脚本。PDF 默认生成在源文件所在目录，可用 `--out` 指定其他位置；用户提供元数据时使用 `--title`、`--created-date` 或 `--updated-date`。在 Codex 桌面端编辑 TeX 时，优先使用宿主自带的编辑器和编译器。
+Outside the checkout, call the entry script by its absolute path. The PDF is written next to the source by default; use `--out` for another location. When the user supplies metadata, pass `--title`, `--created-date` or `--updated-date`. When editing TeX in the Codex desktop app, prefer the host's built-in editor and compiler.
 
-成功构建后，PDF 旁会生成 `<名称>.build-info.json`，记录引擎、字体和源文件哈希。检查警告和有代表性的页面，给出 PDF 链接和重建命令。只有确认生成的 `prism-build.sh` 属于这篇笔记时才使用它；除非用户要求替换，否则保留冲突的脚本。构建失败时，完整日志保存在 `~/.cache/prism/failures/`，调试时可加 `--keep-work` 并报告保留的路径。引擎、依赖和重建选项见 `--help`。
+After a successful build, `<name>.build-info.json` next to the PDF records the engine, fonts and source file hashes. Check the warnings and representative pages, then give the PDF link and the rebuild command. Only use the generated `prism-build.sh` once you have confirmed it belongs to this note, and keep any conflicting script unless the user asks to replace it. When a build fails, the full log is saved under `~/.cache/prism/failures/`; for debugging, add `--keep-work` and report the kept path. See `--help` for engine, dependency and rebuild options.

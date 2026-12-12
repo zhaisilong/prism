@@ -85,7 +85,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(blocks), set(templates.TEMPLATES))
         expected_groups = {record["publisher"] for record in templates.TEMPLATES.values()
                            if record["publisher"]}
-        expected_order = ["Prism / 通用", *sorted(expected_groups, key=str.casefold)]
+        expected_order = ["Prism / Generic", *sorted(expected_groups, key=str.casefold)]
         self.assertEqual(list(groups), expected_order)
         for label, aliases in groups.items():
             expected = sorted(aliases,
@@ -93,7 +93,7 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(aliases, expected)
             for alias in aliases:
                 record = templates.TEMPLATES[alias]
-                self.assertEqual(label, record["publisher"] or "Prism / 通用")
+                self.assertEqual(label, record["publisher"] or "Prism / Generic")
                 self.assertIn(record["venue"], blocks[alias])
                 self.assertIn(record["id"], blocks[alias])
                 if record.get("article_types"):

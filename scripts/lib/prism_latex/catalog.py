@@ -127,10 +127,10 @@ def format_template_catalog(group_by: str = "none") -> str:
         raise ValueError("Unsupported template grouping; use none or publisher")
     groups: dict[str, list[tuple[str, TemplateDefinition]]] = {}
     for alias, record in TEMPLATES.items():
-        label = "Prism / 通用" if record["kind"] == "generic" else record["publisher"] or "未指定出版社"
+        label = "Prism / Generic" if record["kind"] == "generic" else record["publisher"] or "Unspecified publisher"
         groups.setdefault(label, []).append((alias, record))
     rows = []
-    for label in sorted(groups, key=lambda value: (value != "Prism / 通用", value.casefold())):
+    for label in sorted(groups, key=lambda value: (value != "Prism / Generic", value.casefold())):
         if rows:
             rows.append("")
         rows.append(label)
@@ -140,7 +140,7 @@ def format_template_catalog(group_by: str = "none") -> str:
                 options = ", ".join(record["article_types"])
                 rows.append(f"    --article-type: {options} (default: {record['article_type']})")
             else:
-                rows.append(f"    用途: {record['description']}")
+                rows.append(f"    Purpose: {record['description']}")
     return "\n".join(rows)
 
 def template_profile(template: str, variant: str | None = None) -> BuildProfile:

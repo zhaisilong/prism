@@ -1,24 +1,31 @@
-# 决策记录
+# Decision record
 
-## 单仓库与本地工作区
+## Single repository with a local workspace
 
-三个 LaTeX 工作流共享构建代码和版本，一起发布。研究项目和可复用的个人资料放在仓库旁边，支持独立备份。GitHub 标签从 v0.1.0 起，命令版本沿用上海日期（`VERSION`）。
+The three LaTeX workflows share their build code and version and are released together. Research projects and reusable personal data live next to the repository so they can be backed up independently. All commands read the shared release identifier from [VERSION](VERSION).
 
-## 语言约定
+## Language policy
 
-文档以中文为主、英文为辅；代码、注释、`--help`、命令行输出和报错一律英文。编译以英文字体和英文模板为底（TeX Gyre、期刊英文版式），中文通过 `prism-cjk.sty`（xeCJK 或 luatexja）叠加。中文稿翻译成英文时只需切换 `--language english`，结构不变；系统不做自动翻译。
+English is the primary language of the project; Simplified Chinese is a supporting language.
 
-## 可复现与最小信任
+- **Code and CLI** are English only: identifiers, comments, docstrings, `--help`, command output and error messages.
+- **Documentation** is written in English first. User-facing guides keep a Simplified Chinese translation alongside (`*.zh-CN.md`), and the English version is authoritative when they differ. Maintainer and agent documentation is English only, so there is a single source of truth for project rules.
+- **Builds** are English-first: English fonts and English journal layouts (TeX Gyre, journal house styles) are the base, and Chinese is layered on top through `prism-cjk.sty` (xeCJK or luatexja). Translating a Chinese draft into English only requires switching to `--language english`; the structure stays the same. Prism never translates text automatically.
+- **Chinese input** remains a supported feature: note and review parsers recognize Chinese metadata labels and headings, and bilingual mode is the default for new papers.
 
-- 每次成功构建在 PDF 旁写 `<名称>.build-info.json`（引擎、latexmk、字体与源文件哈希），日后可还原环境。
-- `latexmk` 默认 `-no-shell-escape`；开启必须显式传参。
-- 构建在临时目录进行，成功后才发布；失败保留旧 PDF，完整日志写入缓存目录而不是项目目录。
-- `prism-build.sh` 不记录本机绝对路径，按 `PRISM_PROJECT_DIR`、向上查找、同级 `prism/` 的顺序找仓库。
+Until 2026-12, the documentation was Chinese-first. It was switched to English-first so the project can reach a wider audience, while the existing Chinese guides were kept as translations.
 
-## 单一实现，不留兼容外壳
+## Reproducibility and least trust
 
-构建实现只在 `scripts/lib/prism_latex/`，由共用启动器 `scripts/lib/prism_run.py` 调用；`skills/` 下没有 Python 文件。不再维护向后兼容的外壳、`templates.py` 门面和覆盖变量。
+- Every successful build writes `<name>.build-info.json` next to the PDF (engine, latexmk, font and source file hashes) so the environment can be reconstructed later.
+- `latexmk` runs with `-no-shell-escape` by default; enabling shell escape requires an explicit option.
+- Builds run in a temporary directory and publish only on success; a failure keeps the previous PDF and writes the full log to a cache directory rather than the project directory.
+- `prism-build.sh` records no absolute local paths. It finds the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree, checking each directory and its `prism/` subdirectory.
 
-## 移除公开代码同步
+## One implementation, no compatibility shims
 
-仓库已是唯一的公开代码仓库，研究数据留在仓库之外（`.gitignore` 保证），因此删除了 `export-public-code.py`、逐文件白名单和相关测试。提交前仍按 AGENTS 检查本地数据未被跟踪。
+The build implementation lives only in `scripts/lib/prism_latex/` and is called by the shared launcher `scripts/lib/prism_run.py`; there are no Python files under `skills/`. Backward-compatibility shims, the `templates.py` facade and override variables are no longer maintained.
+
+## Public code sync removed
+
+This repository is the only public code repository, and research data stays outside it (enforced by `.gitignore`). The `export-public-code.py` script, its per-file allowlist and the related tests were therefore removed. Before committing, still check that no local data is tracked, as described in AGENTS.md.

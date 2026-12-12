@@ -1,23 +1,25 @@
 # Dyes and Pigments
 
-`dyes` / `journal/dyes-and-pigments` 提供 Prism 维护的 `research`（默认）和 `review` 写作骨架，面向 Elsevier 的 Dyes and Pigments。它是投稿草稿，不是期刊专用官方模板，也不声称复刻最终出版版式。
+**English** · [简体中文](dyes.zh-CN.md)
+
+`dyes` / `journal/dyes-and-pigments` provides Prism-maintained `research` (default) and `review` skeletons for Elsevier's Dyes and Pigments. It is a submission draft, not an official journal-specific template, and does not claim to reproduce the final published layout.
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-dyes --template dyes
 scripts/latex-paper.sh --init projects/Papers/my-review --template dyes --article-type review
 ```
 
-草稿参考 Elsevier 署名的 [Overleaf `elsarticle` 通用模板](https://www.overleaf.com/latex/templates/elsevier-article-elsarticle-template/vdzfjgjbckgz)，复用本地 TeX 发行版提供的 `elsarticle` 和 `elsarticle-num`。正文数字引用按出现顺序排列，支持 DOI；这是写作时的引用配置，投稿前仍须核对期刊要求。初始化无需联网；默认 XeLaTeX 支持中英混排，创建时加 `--language english` 使用 pdfLaTeX，两种模式均使用 BibTeX，系统不会自动翻译。
+The draft is modelled on Elsevier's [Overleaf `elsarticle` generic template](https://www.overleaf.com/latex/templates/elsevier-article-elsarticle-template/vdzfjgjbckgz) and reuses `elsarticle` and `elsarticle-num` from your local TeX distribution. Numeric citations follow order of appearance and support DOIs; this is a drafting configuration, so check the journal requirements before submission. Initialization needs no network. XeLaTeX is the default and supports mixed Chinese and English; create the project with `--language english` to use pdfLaTeX. Both modes use BibTeX, and nothing is translated automatically.
 
-Research 骨架用于组织引言、设计与合成、表征、结果讨论和结论；Review 使用主题章节、批判性比较与展望。图、表、Scheme 和公式均为合成排版示例，不代表研究结果；使用前请替换为作者核实的内容。补充材料 `supplementary.tex` 独立编译，页码、图、表和公式采用 S 编号。图文摘要 `graphical_abstract.tex` 和 `highlights.txt` 是可删除的写作辅助，不代表已核实的强制投稿材料。
+The research skeleton organizes the introduction, design and synthesis, characterization, results and discussion, and conclusions. The review skeleton uses thematic sections, critical comparison and outlook. Figures, tables, schemes and equations are synthetic layout examples, not research results; replace them with content the authors have verified. The supplement `supplementary.tex` builds separately, with S numbering for pages, figures, tables and equations. The graphical abstract `graphical_abstract.tex` and `highlights.txt` are optional writing aids that can be deleted; they do not represent verified mandatory submission items.
 
 ```bash
 scripts/latex-paper.sh projects/Papers/my-dyes --main supplementary.tex --no-build-script
 scripts/latex-paper.sh projects/Papers/my-dyes --main graphical_abstract.tex --no-build-script
 ```
 
-`examples.tex` 也可使用相同方式独立编译。`--no-build-script` 保留主文重建入口。
+`examples.tex` builds the same way. `--no-build-script` keeps the main rebuild script intact.
 
-[期刊官方介绍](https://shop.elsevier.com/journals/dyes-and-pigments/0143-7208)说明其范围及不接收的主题，并要求综述作者在投稿前提交[提案表](https://legacyfileshare.elsevier.com/promis_misc/dypi-review-paper-proposal.docx)供编辑批准。2026-11-10 核查时，[期刊作者指南](https://www.sciencedirect.com/journal/dyes-and-pigments/publish/guide-for-authors)返回 403；摘要字数、图文摘要、Highlights 等具体要求尚未由该指南核实，请在投稿前重新查阅。模板不会自动提交提案或检查投稿合规性。
+The [official journal page](https://shop.elsevier.com/journals/dyes-and-pigments/0143-7208) describes the scope and excluded topics, and asks review authors to submit a [proposal form](https://legacyfileshare.elsevier.com/promis_misc/dypi-review-paper-proposal.docx) for editorial approval before submission. When checked on 2026-11-10, the [guide for authors](https://www.sciencedirect.com/journal/dyes-and-pigments/publish/guide-for-authors) returned HTTP 403, so specific requirements such as abstract length, graphical abstract and highlights have not been verified against it; check it again before submission. The template does not submit proposals or check submission compliance.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)

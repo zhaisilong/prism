@@ -1,6 +1,8 @@
 # Nature Machine Intelligence
 
-`nmi` / `journal/nature-machine-intelligence` 是 Prism 维护的离线写作草稿，提供 `article`（默认）、`analysis` 和 `review`。Nature 本刊使用 [`nature`](nature.md) 入口。该草稿不是官方专用 class，也不声称复刻成刊版式。
+**English** · [简体中文](nmi.zh-CN.md)
+
+`nmi` / `journal/nature-machine-intelligence` is a Prism-maintained offline writing draft with `article` (default), `analysis` and `review` types. Nature itself uses the [`nature`](nature.md) entry. The draft is not an official journal-specific class and does not claim to reproduce the published layout.
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-nmi --template nmi
@@ -8,10 +10,10 @@ scripts/latex-paper.sh --init projects/Papers/my-analysis --template nmi --artic
 scripts/latex-paper.sh --init projects/Papers/my-review --template nmi --article-type review
 ```
 
-Article 侧重研究问题与证据，Analysis 侧重系统性分析，Review 侧重文献综合与批判性讨论。所有图、表、数值和示例均为合成占位，不代表研究结果。默认 XeLaTeX 支持中文和中英混排；创建时加 `--language english` 使用 pdfLaTeX，两者均使用 BibTeX，不自动翻译。
+An Article centres on a research question and its evidence, an Analysis on systematic analysis, and a Review on literature synthesis and critical discussion. All figures, tables, values and examples are synthetic placeholders, not research results. XeLaTeX is the default and supports Chinese and mixed Chinese–English text; add `--language english` at creation to use pdfLaTeX. Both use BibTeX, and nothing is translated automatically.
 
-独立补充材料使用 `scripts/latex-paper.sh PROJECT --main supplementary.tex --no-build-script`；共享示例同样指定 `--main examples.tex --no-build-script`，以保留主文重建入口。
+Build the standalone supplement with `scripts/latex-paper.sh PROJECT --main supplementary.tex --no-build-script`, and the shared examples with `--main examples.tex --no-build-script`, to keep the main rebuild script intact.
 
-参见[期刊稿型](https://www.nature.com/natmachintell/content)、[初投说明](https://www.nature.com/natmachintell/submission-guidelines/initial-formatting)及[接收后格式要求](https://www.nature.com/natmachintell/submission-guidelines/aip-and-formatting)。2026-11-11 核查时，这些页面直接访问会跳转至登录；稿型信息参考官方页面的搜索索引，投稿前须重新核对当前要求。Prism 不自动判断投稿合规性或整理最终投稿包。
+See the [content types](https://www.nature.com/natmachintell/content), the [initial submission guidelines](https://www.nature.com/natmachintell/submission-guidelines/initial-formatting) and the [formatting requirements after acceptance](https://www.nature.com/natmachintell/submission-guidelines/aip-and-formatting). When checked on 2026-11-11, these pages redirected to a login when accessed directly, so the article type information is based on the search index of the official pages; recheck the current requirements before submission. Prism does not assess submission compliance or prepare the final submission package.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)

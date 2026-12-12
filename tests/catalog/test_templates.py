@@ -23,11 +23,16 @@ from support import templates_api as templates
 
 
 class VersionTests(unittest.TestCase):
-    def test_calendar_versions_and_same_day_revisions(self):
-        for version in ("2026.10.24", "2026.10.24.1", "2024.02.29.12"):
+    def test_version_tag_and_release_date(self):
+        for version in ("v0.1.0 2026-10-24", "v0.1.1 2026-10-24", "v10.20.30 2024-02-29"):
             with self.subTest(version=version), mock.patch.object(Path, "read_text", return_value=version + "\n"):
                 self.assertEqual(build_support.project_version(), version)
-        for version in ("1.0.0", "2026.02.29", "2026.10.24.0", "2026.10.24.01", "2026.1.1", "2026.10.24\nextra"):
+        for version in (
+            "2026.10.24", "2026.10.24.1", "1.0.0 2026-10-24", "v1.0.0",
+            "v1.0 2026-10-24", "v01.0.0 2026-10-24", "v1.0.0 2026-02-29",
+            "v1.0.0 2026-1-1", "v1.0.0 2026.10.24", "v1.0.0  2026-10-24",
+            "v1.0.0 2026-10-24\nextra",
+        ):
             with self.subTest(version=version), mock.patch.object(Path, "read_text", return_value=version):
                 with self.assertRaises(SystemExit):
                     build_support.project_version()
@@ -40,7 +45,7 @@ class VersionTests(unittest.TestCase):
             Path(temporary, "python3").symlink_to(sys.executable)
             Path(temporary, "dirname").symlink_to(shutil.which("dirname"))
             expected = f"Prism {ROOT.joinpath('VERSION').read_text().strip()}\n"
-            for wrapper in ("latex-note.sh", "latex-review.sh", "latex-paper.sh"):
+            for wrapper in ("latex-note.sh", "latex-review.sh", "latex-paper.sh", "latex-templates.sh"):
                 with self.subTest(wrapper=wrapper):
                     result = subprocess.run(["/bin/bash", str(ROOT / "scripts" / wrapper), "--version"], env=env, capture_output=True, text=True, check=False)
                     self.assertEqual(result.returncode, 0, result.stderr)

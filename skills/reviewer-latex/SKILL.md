@@ -1,18 +1,18 @@
 ---
 name: reviewer-latex
-description: 把已有的同行评审草稿（Markdown、TXT、DOCX 或含文本层的 PDF）整理为面向作者的 PDF，并可另出保密的编辑意见 PDF；用于规范审稿元数据与 Overall、Major、Minor 意见，不改变审稿人的科学判断。(Format an existing peer-review draft into an author-facing PDF plus an optional confidential editor-notes PDF.)
+description: Format an existing peer-review draft (Markdown, TXT, DOCX or text-based PDF, in English or Chinese) into an author-facing PDF plus an optional confidential editor-notes PDF. Use to normalize review metadata and Overall, Major and Minor comments without changing the reviewer's scientific judgement.
 ---
 
-# 审稿意见 LaTeX（Reviewer LaTeX）
+# Reviewer LaTeX
 
-整理已有的审稿意见，保留作者的措辞、建议和科学判断。支持 Markdown、TXT、DOCX（需要 python-docx）和含文本层的 PDF（需要 pypdf 或 pdftotext）。中英文元数据与标题的对应关系见[模板说明](references/template-notes.md)。保密内容的受众不明确时，导出前先向用户确认。
+Format an existing review, preserving the reviewer's wording, recommendations and scientific judgement. Supported inputs are Markdown, TXT, DOCX (requires python-docx) and PDFs with a text layer (require pypdf or pdftotext). The mapping of English and Chinese metadata labels and headings is in the [template notes](references/template-notes.md). If the audience of confidential content is unclear, ask the user before exporting.
 
 ```bash
 scripts/latex-review.sh INPUT --strict
 ```
 
-在检出目录之外请用绝对路径调用入口脚本。用 `--journal`、`--review-id`、`--title` 或 `--decision` 补充元数据。作者版包含 Overall、Major、Minor 意见，条目连续编号；仅编辑可见的内容放入单独的 `_editor_notes` 文件。
+Outside the checkout, call the entry script by its absolute path. Add metadata with `--journal`, `--review-id`, `--title` or `--decision`. The author version contains the Overall, Major and Minor comments with continuous item numbering; editor-only content goes into a separate `_editor_notes` file.
 
-用 `--outdir` 指定输出目录，或用 `--out` 覆盖作者版路径。`--no-compile` 只导出可长期保存的 TeX，不需要编译器。在 Codex 桌面端编辑 TeX 时，优先使用宿主自带的编辑器和编译器。
+Use `--outdir` to choose the output directory, or `--out` to override the author version's path. `--no-compile` exports archival TeX only and needs no compiler. When editing TeX in the Codex desktop app, prefer the host's built-in editor and compiler.
 
-交付前检查两份输出，确认保密内容只出现在编辑版中，并按受众标注每个链接。构建失败而旧输出仍在时，要如实报告失败。只有核对过输入与输出后才使用生成的重建脚本。引擎、日期和脚本选项见 `--help`。
+Before delivering, check both outputs, confirm that confidential content appears only in the editor version, and label each link with its audience. If a build fails while an old output remains, report the failure honestly. Only use the generated rebuild script after checking its input and output. See `--help` for engine, date and script options.

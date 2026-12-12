@@ -1,9 +1,11 @@
 # Journal of the American Chemical Society
 
-JACS 采用 `article` + `achemso` / BibTeX 的 ACS 构建，提供 Research Article 草稿、目录图占位和独立补充材料；提交前请查阅 [JACS 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat)。
+**English** · [简体中文](jacs.zh-CN.md)
 
-正文按 Introduction、Experimental、Results 和 Discussion 组织，面向广泛化学研究；实际实验或计算细节及表征由作者据实填写。图表、公式和 TOC 图框均为合成排版示例，须替换；完整实验细节可按需要放入独立补充材料。该草稿不自动检查投稿合规性。
+JACS uses the ACS build with `article` plus `achemso` / BibTeX, and provides a Research Article draft, a TOC graphic placeholder and a standalone supplement. Check the [JACS author guidelines](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) before submission.
 
-独立示例可用 `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script` 构建。模板负责写作与编译支持；投稿前由作者核对当前期刊指南，字数、提案和投稿规则不属于自动合规检查。
+The main text is organized into Introduction, Experimental, Results and Discussion, aimed at broad chemical research. Authors fill in the actual experimental or computational details and characterization. The figures, tables, equations and TOC graphic box are synthetic layout examples to be replaced; full experimental details can go into the standalone supplement as needed. The draft does not check submission compliance.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+Build the standalone examples with `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script`. The template provides writing and build support only; authors must check the current journal guidelines before submission. Word limits, proposals and submission rules are not checked automatically.
+
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)
