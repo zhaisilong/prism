@@ -1,52 +1,53 @@
-# 代理指南
+# Agent guide
 
-Prism 是单仓库的本地 LaTeX 工作流（笔记、审稿意见、论文）。本指南面向项目维护和后续自动化。
+Prism is a single-repository local LaTeX workflow for notes, peer reviews and papers. This guide is for project maintenance and automation.
 
-## 语言与编译原则
+## Language and build principles
 
-- **文档以中文为主、英文为辅**：README、`docs/`、AGENTS、CHANGELOG、SKILL.md 等默认用中文，英文只作术语或辅助说明。
-- **代码与命令行一律用英文**：标识符、注释、docstring、`--help`、命令行输出和报错信息都用英文，测试中的断言也据此编写。
-- 编译以**英文为底**：英文字体（TeX Gyre）和英文期刊模板是基础，中文通过 xeCJK 或 luatexja 叠加（`prism-cjk.sty`、`--language bilingual`）。
-- 中文稿翻译为英文时，只需切换 `--language english`，章节结构、模板和构建流程不变，不要把中文写进模板结构里。
+- **English is the primary language; Simplified Chinese is supporting.** Write README, `docs/`, AGENTS, CHANGELOG, SKILL.md and other documentation in English first.
+- **Keep Chinese translations in sync for user-facing pages.** `README.md`, `docs/install.md`, `docs/guide.md`, `docs/reference.md`, `docs/templates.md` and `docs/templates/*.md` each have a `.zh-CN.md` sibling. When you change one of these English pages, update the Chinese sibling in the same change, or say in the pull request that the translation is pending. The English page is authoritative. Maintainer and agent docs are English only; don't add Chinese copies of them.
+- **Code and CLI are English only:** identifiers, comments, docstrings, `--help`, command output and error messages. Write test assertions accordingly. Chinese strings in code are limited to parser aliases, bilingual fixtures and template content that intentionally exercise Chinese input.
+- Builds are **English-first**: English fonts (TeX Gyre) and English journal templates are the base, and Chinese is layered on top through xeCJK or luatexja (`prism-cjk.sty`, `--language bilingual`).
+- Translating a Chinese draft into English only requires `--language english`; section structure, templates and the build pipeline stay the same. Don't bake Chinese into template structure.
 
-## 代码与事实来源
+## Code and sources of truth
 
-- 构建实现只在 `scripts/lib/prism_latex/`；三个根入口 `scripts/latex-*.sh` 经 `scripts/lib/prism_run.py` 调用它。`skills/` 下只放 SKILL.md、模板和参考资料，不再放 Python 入口或兼容外壳；不要新增。
-- 工作流说明和模板位于 `skills/`；优先使用 `scripts/latex-note.sh`、`latex-review.sh`、`latex-paper.sh`，不要直接调用全局工具或临时编译命令。
-- 不要依赖已删除的全局 reviewer-latex 技能。仅在用户要求时用 `scripts/install-paper-skill.py` 安装或更新 paper-latex 入口。
-- 工作区布局见 `ARCHITECTURE.md`，决策记录见 `DECISIONS.md`。
+- The build implementation lives only in `scripts/lib/prism_latex/`; the three root entry points `scripts/latex-*.sh` call it through `scripts/lib/prism_run.py`. `skills/` holds only SKILL.md files, templates and references, with no Python entry points or compatibility shims; don't add any.
+- Workflow instructions and templates are in `skills/`. Prefer `scripts/latex-note.sh`, `latex-review.sh` and `latex-paper.sh` over calling global tools or ad hoc build commands.
+- Don't rely on the removed global reviewer-latex skill. Use `scripts/install-paper-skill.py` to install or update the paper-latex entry only when the user asks.
+- The workspace layout is in `ARCHITECTURE.md`, and decisions are recorded in `DECISIONS.md`.
 
-## 构建约定
+## Build conventions
 
-- 所有 PDF 构建都在临时目录进行，成功后发布 PDF、`<名称>.build-info.json` 和可选的 `prism-build.sh`。
-- `<名称>.build-info.json` 记录引擎与 latexmk 版本、字体文件哈希、源文件哈希和警告摘要，用于日后还原构建环境。
-- `latexmk` 默认带 `-no-shell-escape`。需要开启时必须显式传参，不得默认放开。
-- 编译失败时完整日志保存到 `$PRISM_FAILURE_LOG_DIR`（默认 `~/.cache/prism/failures/`，保留最近 20 份），不写入源目录或输出目录；`--keep-work` 仅用于调试。
-- `--strict` 默认容忍不超过 2pt 的 Overfull，可用 `--overfull-limit` 调整。
-- `prism-build.sh` 不记录本机绝对路径，按 `PRISM_PROJECT_DIR`、逐级向上查找（自身及其 `prism/` 子目录）的顺序定位仓库，覆盖独立项目；旧脚本重新构建即可刷新。`build-info.json` 只记录字体文件名和本次编译实际读取的项目文件（`.fls`），警告只记录类别和数量，不写原文（完整警告在终端输出）；不要在可分享的 JSON 中加入自由文本字段。
+- Every PDF build runs in a temporary directory; on success it publishes the PDF, `<name>.build-info.json` and an optional `prism-build.sh`.
+- `<name>.build-info.json` records the engine and latexmk versions, font file hashes, source file hashes and a warning summary, so the build environment can be reconstructed later.
+- `latexmk` runs with `-no-shell-escape` by default. Enabling shell escape requires an explicit option and must never become the default.
+- When a build fails, the full log is saved to `$PRISM_FAILURE_LOG_DIR` (default `~/.cache/prism/failures/`, keeping the latest 20), never in the source or output directory; `--keep-work` is for debugging only.
+- `--strict` tolerates Overfull boxes of up to 2pt by default; adjust with `--overfull-limit`.
+- `prism-build.sh` records no absolute local paths. It locates the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree (each directory itself, then its `prism/` subdirectory), which covers standalone projects; rebuilding refreshes old scripts. `build-info.json` records only font file names and the project files the build actually read (`.fls`), and warnings only by category and count, never their text (full warnings are printed to the terminal). Don't add free-text fields to the shareable JSON.
 
-## 本地数据
+## Local data
 
-- 研究项目放在仓库同级的 `projects/Notes`、`Papers`、`Reviews`，通过被忽略的 `projects` 符号链接访问；共享资料在 `../informations/`。
-- `archives/`、根目录 `.bib`、`projects`、`authors.csv` 等本地内容保持未跟踪，不要提交。
-- 不要把历史研究 PDF 当作构建测试输出；测试一律使用合成夹具。
+- Research projects live next to the repository in `projects/Notes`, `Papers` and `Reviews`, reached through the ignored `projects` symlink; shared data is in `../informations/`.
+- Keep local content such as `archives/`, root-level `.bib` files, `projects` and `authors.csv` untracked; never commit them.
+- Don't use historical research PDFs as build test output; tests always use synthetic fixtures.
 
-## 修改流程
+## Change process
 
-- 每项实质性的工作流、目录策略或构建变更都要更新 `CHANGELOG.md`；进行中放在 `Unreleased`，完成后写入带日期的条目。
-- 版本号放在根目录 `VERSION`（`YYYY.MM.DD`，同日再发为 `.1`、`.2`，时区 `Asia/Shanghai`）。CHANGELOG 最新条目必须包含当前 VERSION，由测试保证。
-- 新增工作流放在 `skills/<名称>/`，附简明的 `SKILL.md` 和可复用资源，并在 `scripts/` 提供稳定的根入口。
+- Every substantive workflow, directory policy or build change updates `CHANGELOG.md`: in-progress work goes under `Unreleased`, and finished work goes into a dated entry.
+- The version lives in the root `VERSION` file (`YYYY.MM.DD`, with `.1`, `.2` for further releases on the same day, in the `Asia/Shanghai` time zone). The latest CHANGELOG entry must contain the current VERSION; a test enforces this.
+- New workflows go in `skills/<name>/` with a concise `SKILL.md` and reusable resources, plus a stable root entry point in `scripts/`.
 
-## 验证
+## Verification
 
 ```bash
-scripts/test.sh --quick   # 不依赖 TeX，CI 中覆盖 Python 3.9–3.13
-scripts/test.sh --full    # 完整工具链，需要 TeX Live
+scripts/test.sh --quick   # No TeX needed; CI covers Python 3.9–3.13
+scripts/test.sh --full    # Full toolchain; needs TeX Live
 ```
 
-涉及 PDF 的变更，用合成夹具在临时目录编译，并目视检查首页和代表性分页；覆盖保密性、文献解析、失败时保留旧输出和源目录整洁。
+For changes that affect PDFs, build synthetic fixtures in a temporary directory and visually inspect the first page and representative page breaks; cover confidentiality, bibliography resolution, keeping the old output on failure, and a clean source directory.
 
-提交前确认本地数据未被跟踪，下面第二条命令必须无输出：
+Before committing, confirm that no local data is tracked; the second command below must print nothing:
 
 ```bash
 git status --short --ignored

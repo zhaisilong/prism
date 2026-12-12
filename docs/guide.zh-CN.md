@@ -1,5 +1,7 @@
 # 使用 Prism
 
+[English](guide.md) · **简体中文**
+
 在工作区中先按[布局说明](../ARCHITECTURE.md)连接研究目录。以下命令从 `prism/` 仓库执行，也可以传入其他位置的源文件。
 
 ## 笔记与审稿
@@ -41,7 +43,7 @@ scripts/latex-templates.sh
 
 需要某个模板的引擎、稿型和文件说明时，用 `scripts/latex-templates.sh --show advanced-science`，将名称换成你选的模板即可。
 
-全部模板、出版社和稿型见[模板目录](templates.md)。
+全部模板、出版社和稿型见[模板目录](templates.zh-CN.md)。
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-paper --template nature

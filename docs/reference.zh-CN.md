@@ -1,6 +1,8 @@
 # 高级用法与排错
 
-日常使用只需[三步指南](guide.zh-CN.md)。下面是离线导入、补充材料、排错与维护细节，按需查阅；各期刊的细节见[模板说明](templates.md)。
+[English](reference.md) · **简体中文**
+
+日常使用只需[三步指南](guide.zh-CN.md)。下面是离线导入、补充材料、排错与维护细节，按需查阅；各期刊的细节见[模板说明](templates.zh-CN.md)。
 
 ## 1. 从一篇论文开始
 
@@ -55,7 +57,7 @@ scripts/latex-paper.sh --init projects/Papers/nature-official --template nature 
 
 导入只读取本地文件，不自动下载。原始 ZIP 的 SHA-256 必须匹配，重新打包或 Overleaf 导出不等同于该原包；失败不会覆盖目标。官方 ZIP、class 和样式留在生成的本地项目中，保留上游许可。官方 class 已设置 bibliography style，不重复加载 `natbib` 或 Prism 字体版式。
 
-初稿通常无需模仿成刊版面；最终投稿要求另行核对并整理，本版本没有自动完成最终投稿导出。Nature 见[本刊说明](templates/nature.md)，NMI 见[专用说明](templates/nmi.md)；不同稿型及投稿阶段以当前官方要求为准。
+初稿通常无需模仿成刊版面；最终投稿要求另行核对并整理，本版本没有自动完成最终投稿导出。Nature 见[本刊说明](templates/nature.zh-CN.md)，NMI 见[专用说明](templates/nmi.zh-CN.md)；不同稿型及投稿阶段以当前官方要求为准。
 
 ## 3. 图片、表格与公式较多时
 

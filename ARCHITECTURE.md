@@ -1,20 +1,20 @@
-# Prism 工作区与构建架构
+# Prism workspace and build architecture
 
-## 工作区
+## Workspace
 
-在 Prism 工作区中检出 `prism/` 主仓库。三个工作流的命令入口位于 `scripts/`，Python 实现位于 `scripts/lib/prism_latex/`，技能说明和模板位于 `skills/`。研究项目位于同级的 `projects/Notes`、`projects/Papers` 和 `projects/Reviews`，作者名录在 `informations/authors.csv`，共享文献库可放在 `informations/references.bib`。已有项目保留自己的文献与附件；干净检出可以直接接受工作区之外的项目路径。
+Check out the `prism/` repository inside a Prism workspace. The command entry points for the three workflows are in `scripts/`, the Python implementation is in `scripts/lib/prism_latex/`, and skill instructions and templates are in `skills/`. Research projects live next to the repository in `projects/Notes`, `projects/Papers` and `projects/Reviews`; the author list is `informations/authors.csv`, and a shared bibliography can go in `informations/references.bib`. Existing projects keep their own bibliographies and attachments, and a clean checkout also accepts project paths outside the workspace.
 
 ```bash
 mkdir -p projects/{Notes,Papers,Reviews} informations
 ln -s ../projects prism/projects
 ```
 
-## 构建流程
+## Build pipeline
 
-`scripts/latex-{note,review,paper}.sh` → `scripts/lib/prism_run.py`（共用启动器）→ `scripts/lib/prism_latex/`。
+`scripts/latex-{note,review,paper}.sh` → `scripts/lib/prism_run.py` (shared launcher) → `scripts/lib/prism_latex/`.
 
-1. 工作流适配器解析输入，决定输出路径（`notes.py`、`reviewer.py`、`paper.py`）。
-2. `runtime.py` 在临时目录执行 `BuildJob`（latexmk，默认 `-no-shell-escape`），校验日志和严格检查。
-3. 全部编译成功后，才按明确的 `Artifact` 列表发布 PDF、`*.build-info.json` 和可选的 `prism-build.sh`；发布失败时回滚。编译失败则保留旧 PDF，完整日志写入 `~/.cache/prism/failures/`。
+1. The workflow adapter parses the input and decides the output paths (`notes.py`, `reviewer.py`, `paper.py`).
+2. `runtime.py` runs a `BuildJob` in a temporary directory (latexmk, `-no-shell-escape` by default) and checks the log and the strict-mode rules.
+3. Only after every build succeeds are the PDF, `*.build-info.json` and the optional `prism-build.sh` published, from an explicit list of `Artifact`s; a failed publish is rolled back. A failed build keeps the previous PDF and writes the full log to `~/.cache/prism/failures/`.
 
-模块职责与模板注册见[模板注册与兼容性](docs/template-registry.md)，决策原因见 [DECISIONS](DECISIONS.md)。
+Module responsibilities and template registration are described in [template registry and compatibility](docs/template-registry.md); the reasons behind these choices are in [DECISIONS](DECISIONS.md).

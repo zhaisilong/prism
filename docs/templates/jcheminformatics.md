@@ -1,7 +1,9 @@
 # Journal of Cheminformatics
 
-`jcheminformatics` 是 Prism 为 Journal of Cheminformatics 研究论文维护的原创草稿，不是期刊官方模板。按[期刊研究论文要求](https://link.springer.com/journal/13321/submission-guidelines/research)，摘要不超过 350 词，其中 Scientific Contribution 不超过 3 句；提供 3–10 个关键词，并说明数据和代码可用性。模板示例仅作排版占位，数据、代码和结论由作者提供。期刊的[格式说明](https://link.springer.com/journal/13321/submission-guidelines)要求双倍行距、行号和页码，并建议官方 Springer Nature LaTeX 模板；上传 TeX 时由期刊系统使用 pdfLaTeX 和 TeX Live 2021 编译，提交前应核查兼容性。可用 `--language english` 初始化英文 pdfLaTeX 草稿；中文模式用于写作。
+**English** · [简体中文](jcheminformatics.zh-CN.md)
 
-独立示例可用 `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script` 构建。模板负责写作与编译支持；投稿前由作者核对当前期刊指南，字数、提案和投稿规则不属于自动合规检查。
+`jcheminformatics` is an original Prism draft for Journal of Cheminformatics research articles, not an official journal template. Following the [journal's research article requirements](https://link.springer.com/journal/13321/submission-guidelines/research), the abstract is at most 350 words, including a Scientific Contribution of at most three sentences; provide 3–10 keywords and state the availability of data and code. The template's examples are layout placeholders only; the data, code and conclusions come from the authors. The journal's [formatting guidelines](https://link.springer.com/journal/13321/submission-guidelines) require double spacing, line numbers and page numbers, and recommend the official Springer Nature LaTeX template. Uploaded TeX is compiled by the journal system with pdfLaTeX and TeX Live 2021, so check compatibility before submission. Use `--language english` to initialize an English pdfLaTeX draft; the Chinese mode is intended for writing.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+Build the standalone examples with `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script`. The template provides writing and build support only; authors must check the current journal guidelines before submission. Word limits, proposals and submission rules are not checked automatically.
+
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)

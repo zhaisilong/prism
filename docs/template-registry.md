@@ -1,26 +1,26 @@
-# 模板注册与兼容性
+# Template registry and compatibility
 
-模板标识以投稿目标为中心：`generic/`、`family/`、`journal/`；出版社是说明信息。短名称是稳定的兼容别名，不随出版社变化。每个注册项选择可复用的构建配置，集中定义引擎、依赖、导入来源、示例和必要的构建隔离。
+Template IDs are organized around the submission target: `generic/`, `family/` and `journal/`; the publisher is descriptive metadata. Short names are stable compatibility aliases and do not change when a publisher does. Each registry entry selects a reusable build profile, which defines the engine, dependencies, import sources, examples and any required build isolation in one place.
 
-已有项目的 `prism-template.json` 保持只读兼容。新项目使用 `schema_version: 1`，同时记录短名称 `template`、规范名称 `template_id`、Prism 版本和引擎；两种名称必须指向同一模板。上游文件的版本或哈希单独记录，不写入本地来源路径。`--check-deps` 显式指定的 `--template` 继续优先于项目标识。
+The `prism-template.json` of an existing project is read-only and stays compatible. New projects use `schema_version: 1` and record the short name `template`, the canonical name `template_id`, the Prism version and the engine; both names must refer to the same template. Upstream file versions or hashes are recorded separately, and local source paths are never written. A `--template` passed explicitly to `--check-deps` still takes precedence over the project's recorded ID.
 
-会议模板未来使用 `conference/<会议>/<年份>` 标识，并在注册项分别记录 `venue`、`edition`、`track` 和 `stage`。评审政策和模板的作者显示模式应分别描述；具体模式、年份和来源由对应会议模板实现与验证。未实现的会议不出现在可用模板列表中。
+Conference templates will use `conference/<venue>/<year>` IDs in future, with `venue`, `edition`, `track` and `stage` recorded separately in the registry entry. Review policy and the template's author display mode are described separately; the specific modes, years and sources are implemented and verified by each conference template. Conferences that are not implemented do not appear in the list of available templates.
 
-Nature 新项目记录 `variant: prism-article`（默认离线初稿）或 `sn-jnl`（显式本地官方导入）。旧 Nature 元数据缺少 `variant` 时按原 `sn-jnl` 模式处理，不改写文件；依赖检查按项目模式选择资源。其他模板不接受此字段。
+New Nature projects record `variant: prism-article` (the default offline draft) or `sn-jnl` (explicit local official import). Legacy Nature metadata without `variant` is treated as the original `sn-jnl` mode without rewriting files, and the dependency check selects resources according to the project's mode. Other templates do not accept this field.
 
-默认初始化只复制仓库中的原创骨架和已审核的上游文件。上游文件集中在 `skills/paper-latex/assets/upstream/`，manifest 记录版本、来源、大小和 SHA-256，OUP 模板共享一份资源。`--template-source` 是本地高级覆盖入口，不触发网络请求。
+Default initialization copies only the original skeletons and reviewed upstream files from the repository. Upstream files are kept in `skills/paper-latex/assets/upstream/`, where the manifest records version, source, size and SHA-256; the OUP templates share one set of resources. `--template-source` is a local advanced override and never makes network requests.
 
-新项目的 `language` 为 `bilingual`（默认）或 `english`。期刊混排使用 XeLaTeX 和独立中文字体样式，英文模式保留 pdfLaTeX；Prism 通用稿保留 XeLaTeX/LuaLaTeX。旧项目缺该字段时沿用原引擎和样式，不改写元数据或论文。`--check-deps --template NAME --language english` 可检查英文模式；对已有项目直接运行 `--check-deps` 按已记录模式检查。
+A new project's `language` is `bilingual` (default) or `english`. Bilingual journal projects use XeLaTeX with a separate CJK font style, the English mode keeps pdfLaTeX, and the generic Prism draft keeps XeLaTeX/LuaLaTeX. Legacy projects without this field keep their original engine and styles, and neither their metadata nor the paper is rewritten. `--check-deps --template NAME --language english` checks the English mode; running `--check-deps` on an existing project checks the mode it recorded.
 
-同一期刊的内容骨架以文章类型区分，不增加期刊标识。NAR 声明 `research`（默认）、`database` 和 `web-server`，Angew 声明 `research`（默认）、`communication`、`review` 和 `minireview`，Advanced Science 声明 `research`（默认）、`review` 和 `perspective`。注册项的 `article_types` 驱动可选参数和初始化：共享目录先复制，再用所选稿型目录覆盖正文及对应补充材料；其余稿型不会进入项目。构建配置声明必要共享文件、排版资源与上游许可，不增加期刊专用复制分支。
+Different content skeletons for the same journal are distinguished by article type rather than separate journal IDs. NAR declares `research` (default), `database` and `web-server`; Angew declares `research` (default), `communication`, `review` and `minireview`; Advanced Science declares `research` (default), `review` and `perspective`. The registry's `article_types` drive the available options and initialization: the shared directory is copied first, then the chosen article type's directory overrides the main text and its supplement, and the other article types never enter the project. The build profile declares the required shared files, typesetting resources and upstream licences, without adding journal-specific copy branches.
 
-Advanced Science 使用独立的轻量 `article` 构建配置，共用 `prism-wiley-numeric.bst`。它不加载 Angew 的历史 Wiley class，也不改变 Angew 的既有样式；所需资源通过注册表声明，初始化时验证后复制。
+Advanced Science uses its own lightweight `article` build profile and shares `prism-wiley-numeric.bst`. It does not load Angew's legacy Wiley class or change Angew's existing styles; the resources it needs are declared in the registry and verified before they are copied at initialization.
 
-`--article-type` 仅供支持多类型的模板初始化或依赖预览；普通构建不接受此选项。多类型项目在 schema 1 中记录 `article_type`，缺字段回退注册默认值；未知类型拒绝读取，不改写旧项目。此字段与 Nature 的来源 `variant` 分开。
+`--article-type` is only for initializing, or previewing dependencies of, templates with several article types; regular builds reject it. Multi-type projects record `article_type` in schema 1, falling back to the registry default when the field is missing; an unknown type is rejected without rewriting the old project. This field is separate from Nature's source `variant`.
 
-## 查询与校验
+## Querying and validation
 
-`scripts/latex-templates.sh` 是默认按出版社分组的薄入口。分组与内容都来自同一注册表；通用模板单列，其余组按出版社名称排序，组内按期刊名和别名排序。仅多类型项目显示可传给 `--article-type` 的值；单类型显示用途。原 `scripts/latex-paper.sh --list-templates` 平铺输出保留，显式 `--group-by none` 与其一致。查询不读取当前论文，也不要求网络或 TeX。
+`scripts/latex-templates.sh` is a thin entry point that groups templates by publisher by default. Both the grouping and the content come from the same registry: generic templates are listed first, the remaining groups are sorted by publisher name, and entries within a group by journal name and alias. Only multi-type templates show the values accepted by `--article-type`; single-type templates show their purpose. The flat output of `scripts/latex-paper.sh --list-templates` is unchanged, and an explicit `--group-by none` matches it. Queries never read the current paper and need neither network nor TeX.
 
 ```bash
 scripts/latex-templates.sh --show advanced-science
@@ -29,33 +29,33 @@ scripts/latex-templates.sh --validate
 python3 scripts/sync-template-docs.py --check
 ```
 
-详情 JSON 带独立接口版本，路径相对仓库。它描述模板标识、出版社、稿型、语言与引擎策略、初始化文档角色、来源、说明路径，以及稿型选择和本地官方包导入能力。文档角色描述新项目的起点，不替代已有项目的实际构建入口。
+The detail JSON carries its own interface version, with paths relative to the repository. It describes the template ID, publisher, article types, language and engine policy, initial document roles, sources, guide path, and whether article type selection and local official package import are supported. Document roles describe the starting point of a new project and do not replace an existing project's actual build entry.
 
-离线 `--validate` 检查显式定义、全部稿型资源、路径边界、共享样式、上游许可及哈希和说明链接，不修改文件。它不认证字数、提案资格、期刊当前政策或最终投稿合规性。
+The offline `--validate` checks the explicit definitions, the resources of every article type, path boundaries, shared styles, upstream licences and hashes, and guide links, without modifying files. It does not certify word counts, proposal eligibility, current journal policy or final submission compliance.
 
-## 新增或维护模板
+## Adding or maintaining a template
 
-1. 在共享实现的显式、不可变目录中声明身份、构建配置、语言策略、资源、来源和文档角色。短别名保持稳定，不通过扫描目录自动注册，也不新增外部配置依赖。
-2. 在 `skills/paper-latex/assets/` 维护原创骨架与已核实许可的资源；共享构建配置复用依赖和隔离策略。第三方文件保留原字节、许可、来源及哈希。为新模板添加 `docs/templates/<短名称>.md`，把来源、草稿适用范围和人工投稿提示放在该页。
-3. 运行初始化、全部稿型与语言契约测试，并严格编译合成正文、补充材料和示例，检查正常阅读尺度下的首页、密集图表、引用和代表分页。特殊引用规则和上游兼容性另作针对性验证。
-4. 运行 `python3 scripts/sync-template-docs.py --write`，仅更新 README 的模板数量和模板目录中的标记块；再用 `--check` 检测漂移。手写投稿说明不由此工具生成。
-5. 审核新增文件，更新 `VERSION` 和 CHANGELOG。研究稿件、私有报告及验证输出不进入仓库。
+1. Declare the identity, build profile, language policy, resources, sources and document roles in the shared implementation's explicit, immutable catalog. Keep short aliases stable; don't register templates by scanning directories, and don't add external configuration dependencies.
+2. Maintain original skeletons and resources with verified licences in `skills/paper-latex/assets/`; shared build profiles reuse dependencies and isolation policies. Third-party files keep their original bytes, licence, source and hash. Add `docs/templates/<alias>.md` for the new template, with its sources, the scope of the draft and manual submission notes, plus a Simplified Chinese translation in `docs/templates/<alias>.zh-CN.md`.
+3. Run initialization and the contract tests for every article type and language, and strictly build synthetic main text, supplement and examples. Inspect the first page, dense figures and tables, citations and representative page breaks at normal reading size. Verify special citation rules and upstream compatibility separately.
+4. Run `python3 scripts/sync-template-docs.py --write`, which only updates the template count in the READMEs and the marked blocks in the template catalogs, then use `--check` to detect drift. Hand-written submission notes are not generated by this tool.
+5. Review the new files and update `VERSION` and the CHANGELOG. Research manuscripts, private reports and verification output stay out of the repository.
 
-工作流实现集中在 `scripts/lib/prism_latex/`；`skills/` 下不放 Python 文件，三个根入口经 `scripts/lib/prism_run.py` 启动。目录定义、项目解析与初始化、编译执行、结果发布分别维护；三个工作流各自处理输入语义。修改公共层时回归笔记日期与完整 TeX、审稿保密分离及双份发布、论文多文件和旧元数据读取。
+The workflow implementation is concentrated in `scripts/lib/prism_latex/`; there are no Python files under `skills/`, and the three root entry points start through `scripts/lib/prism_run.py`. Catalog definitions, project parsing and initialization, build execution and result publishing are maintained separately, and each of the three workflows handles its own input semantics. When changing the shared layer, regression-test note dates with a full TeX build, confidential separation and dual publishing of reviews, multi-file papers and reading of legacy metadata.
 
-## 实现边界
+## Implementation boundaries
 
-以下路径均相对于 `scripts/lib/prism_latex/`：
+All paths below are relative to `scripts/lib/prism_latex/`:
 
-| 模块 | 维护职责 |
+| Module | Responsibility |
 | --- | --- |
-| `catalog_models.py`、`catalog.py` | 不可变数据模型、显式模板定义、可复用构建配置与查询 |
-| `catalog_validation.py` | 离线检查全部声明、资源、许可哈希与说明链接 |
-| `project.py` | 一次读取项目记录，统一旧字段默认值，不改写项目 |
-| `template_assets.py`、`initialization.py` | 校验来源，生成明确文件计划，暂存与安全替换 |
-| `runtime.py` | 管理工作目录，执行 `BuildJob` 并返回 `BuildResult`；通过明确的 `Artifact` 列表发布，失败时回滚 |
-| `notes.py`、`reviewer.py`、`paper.py` | 分别处理笔记、审稿和论文语义，选择任务与交付路径 |
-| `build_support.py`、`build_script.py` | 字体、依赖、严格检查及可移植重建脚本（仅此一份实现，无兼容外壳） |
-| `provenance.py` | 构建溯源：引擎、字体与源文件哈希，生成 `*.build-info.json` |
+| `catalog_models.py`, `catalog.py` | Immutable data models, explicit template definitions, reusable build profiles and queries |
+| `catalog_validation.py` | Offline checks of all declarations, resources, licence hashes and guide links |
+| `project.py` | Reads the project record once and normalizes defaults for legacy fields, without rewriting the project |
+| `template_assets.py`, `initialization.py` | Verify sources, produce an explicit file plan, stage files and replace safely |
+| `runtime.py` | Manages the work directory, runs a `BuildJob` and returns a `BuildResult`; publishes through an explicit list of `Artifact`s and rolls back on failure |
+| `notes.py`, `reviewer.py`, `paper.py` | Note, review and paper semantics respectively: choose the jobs and delivery paths |
+| `build_support.py`, `build_script.py` | Fonts, dependencies, strict checks and the portable rebuild script (a single implementation, no compatibility shims) |
+| `provenance.py` | Build provenance: engine, font and source file hashes, written to `*.build-info.json` |
 
-编译任务不选择交付目录，也不发布文件。审稿适配器先完成作者稿和编辑稿全部编译，再发布明确的两份文件；不扫描或复制整个临时目录。多个输出在普通文件操作失败时回滚，不能视作断电时跨文件的原子事务。不同工作流的输入解析器保持独立。
+Build jobs neither choose the delivery directory nor publish files. The review adapter finishes building both the author and editor versions before publishing exactly those two files; it never scans or copies the whole temporary directory. Multiple outputs are rolled back when an ordinary file operation fails, but this is not an atomic cross-file transaction in case of power loss. The input parsers of the different workflows stay independent.

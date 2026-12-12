@@ -1,9 +1,11 @@
 # Journal of Chemical Information and Modeling
 
-JCIM 使用 [ACS 官方示例](https://www.overleaf.com/latex/templates/latex-template-for-american-chemical-society-acs-journal-submissions/swszwgfqsshj)支持的 `article` + `achemso` / BibTeX 组合（官方示例默认使用 `biblatex` / Biber）；只依赖已安装的 TeX Live 宏包，不复制第三方代码。请替换目录图占位，并依照 [JCIM 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jcisd8)核对投稿要求；本模板用于初稿，不自动整理最终投稿文件。
+**English** · [简体中文](jcim.zh-CN.md)
 
-正文突出数据来源与整理、表示、方法和算法、对照与验证，以及可复现性。数据及代码可获得性和限制应按实际情况填写；示例图、表和公式均为合成排版占位，不代表已完成验证。TOC 图框作为写作辅助，投稿要求请核对当前指南。
+JCIM uses the `article` plus `achemso` / BibTeX combination supported by the [official ACS example](https://www.overleaf.com/latex/templates/latex-template-for-american-chemical-society-acs-journal-submissions/swszwgfqsshj) (the official example uses `biblatex` / Biber by default). It relies only on installed TeX Live packages and copies no third-party code. Replace the TOC graphic placeholder and check the submission requirements against the [JCIM author guidelines](https://researcher-resources.acs.org/publish/author_guidelines?coden=jcisd8). This template is for drafts and does not prepare final submission files.
 
-独立示例可用 `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script` 构建。模板负责写作与编译支持；投稿前由作者核对当前期刊指南，字数、提案和投稿规则不属于自动合规检查。
+The main text emphasizes data sources and curation, representations, methods and algorithms, baselines and validation, and reproducibility. Describe data and code availability and limitations as they actually are. The sample figures, tables and equations are synthetic layout placeholders and do not represent completed validation. The TOC graphic box is a writing aid; check the current guidelines for the submission requirements.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+Build the standalone examples with `scripts/latex-paper.sh PROJECT --main examples.tex --no-build-script`. The template provides writing and build support only; authors must check the current journal guidelines before submission. Word limits, proposals and submission rules are not checked automatically.
+
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)

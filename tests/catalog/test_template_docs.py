@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -28,7 +29,9 @@ class TemplateDocumentationTests(unittest.TestCase):
         })
         blocks = {
             "README.md": ("template-count",),
+            "README.zh-CN.md": ("template-count",),
             "docs/templates.md": ("template-catalog",),
+            "docs/templates.zh-CN.md": ("template-catalog",),
         }
         for relative, names in blocks.items():
             path = self.root / relative
@@ -52,11 +55,15 @@ class TemplateDocumentationTests(unittest.TestCase):
             self.assertTrue(content.startswith(b"Manual introduction."))
             self.assertTrue(content.endswith(b"Manual submission guidance.\n"))
         self.assertEqual(docs.synchronize(self.root, catalog=self.catalog), ())
-        readme = after["README.md"].decode()
-        self.assertIn("2 套离线模板", readme)
+        self.assertIn("2 offline templates", after["README.md"].decode())
+        self.assertIn("2 套离线模板", after["README.zh-CN.md"].decode())
         overview = after["docs/templates.md"].decode()
-        self.assertIn("`research`（默认）、`review`", overview)
+        self.assertIn("`research` (default), `review`", overview)
         self.assertIn("[`sample`](templates/sample.md)", overview)
+        self.assertIn("| Generic |", overview)
+        translated = after["docs/templates.zh-CN.md"].decode()
+        self.assertIn("`research`（默认）、`review`", translated)
+        self.assertIn("[`sample`](templates/sample.zh-CN.md)", translated)
 
     def test_invalid_markers_reject_all_writes(self):
         path = self.root / "docs/templates.md"
@@ -81,7 +88,29 @@ class TemplateDocumentationTests(unittest.TestCase):
         for template in docs.CATALOG.templates.values():
             guide = ROOT / template.guide_path
             self.assertTrue(guide.is_file(), template.alias)
-            self.assertIn("[返回模板目录](../templates.md)", guide.read_text())
+            text = guide.read_text(encoding="utf-8")
+            self.assertIn("[Back to template catalog](../templates.md)", text)
+            translation = guide.with_name(guide.stem + ".zh-CN.md")
+            self.assertTrue(translation.is_file(), template.alias)
+            self.assertIn(f"[简体中文]({translation.name})", text)
+            translated = translation.read_text(encoding="utf-8")
+            self.assertIn("[返回模板目录](../templates.zh-CN.md)", translated)
+            self.assertIn(f"[English]({guide.name})", translated)
+
+    def test_bilingual_pages_link_to_each_other_and_resolve(self):
+        pages = ("README.md", "docs/install.md", "docs/guide.md", "docs/reference.md", "docs/templates.md",
+                 *(template.guide_path for template in docs.CATALOG.templates.values()))
+        for relative in pages:
+            english = ROOT / relative
+            chinese = english.with_name(english.stem + ".zh-CN.md")
+            with self.subTest(page=relative):
+                self.assertIn(f"[简体中文]({chinese.name})", english.read_text(encoding="utf-8"))
+                self.assertIn(f"[English]({english.name})", chinese.read_text(encoding="utf-8"))
+                for page in (english, chinese):
+                    for target in re.findall(r"\]\(([^\s)#]+)(?:#[^)]*)?\)", page.read_text(encoding="utf-8")):
+                        if "://" in target:
+                            continue
+                        self.assertTrue((page.parent / target).is_file(), f"{page.name}: {target}")
 
 
 if __name__ == "__main__":

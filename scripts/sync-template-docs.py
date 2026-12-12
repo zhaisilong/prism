@@ -22,27 +22,57 @@ def ordered_templates(catalog):
                                     item.venue.casefold(), item.alias))
 
 
-def article_types(item) -> str:
+LANGUAGES = {
+    "en": {
+        "suffix": "",
+        "header": "| ID | Journal / purpose | Publisher | Article types |",
+        "generic": "Generic",
+        "default": " (default)",
+        "separator": ", ",
+        "count": "- **{count} offline templates** covering chemistry, bioinformatics and multidisciplinary "
+                 "journals, grouped by publisher; available article types are listed in the catalog, and all "
+                 "template assets ship with the repository.",
+    },
+    "zh-CN": {
+        "suffix": ".zh-CN",
+        "header": "| 标识 | 期刊 / 用途 | 出版社 | 稿型 |",
+        "generic": "通用",
+        "default": "（默认）",
+        "separator": "、",
+        "count": "- **{count} 套离线模板**：覆盖化学、生物信息学与综合期刊，按出版社分组查询；可选稿型由目录统一列出，模板资源随仓库提供。",
+    },
+}
+
+
+def article_types(item, language: str = "en") -> str:
+    strings = LANGUAGES[language]
     if not item.article_types:
         return f"`{item.article_type}`"
-    return "、".join(f"`{kind}`" + ("（默认）" if kind == item.article_type else "")
-                    for kind in item.article_types)
+    return strings["separator"].join(f"`{kind}`" + (strings["default"] if kind == item.article_type else "")
+                                     for kind in item.article_types)
+
+
+def guide_link(item, suffix: str) -> str:
+    path = Path(item.guide_path).relative_to("docs")
+    return path.with_name(path.stem + suffix + path.suffix).as_posix()
 
 
 def generated_blocks(catalog):
-    """Generate declarations only; submission guidance remains hand maintained."""
+    """Generate declarations only; submission guidance remains hand maintained.
+
+    English is the primary language; each page has a Simplified Chinese sibling (``*.zh-CN.md``).
+    """
     templates = ordered_templates(catalog)
-    overview = ["| 标识 | 期刊 / 用途 | 出版社 | 稿型 |", "| --- | --- | --- | --- |"]
-    for item in templates:
-        path = Path(item.guide_path).relative_to("docs").as_posix()
-        overview.append(f"| [`{item.alias}`]({path}) | {item.venue} | "
-                        f"{item.publisher or '通用'} | {article_types(item)} |")
-    return {
-        "README.md": {
-            "template-count": f"- **{len(templates)} 套离线模板**：覆盖化学、生物信息学与综合期刊，按出版社分组查询；可选稿型由目录统一列出，模板资源随仓库提供。",
-        },
-        "docs/templates.md": {"template-catalog": "\n".join(overview)},
-    }
+    blocks = {}
+    for language, strings in LANGUAGES.items():
+        suffix = strings["suffix"]
+        overview = [strings["header"], "| --- | --- | --- | --- |"]
+        for item in templates:
+            overview.append(f"| [`{item.alias}`]({guide_link(item, suffix)}) | {item.venue} | "
+                            f"{item.publisher or strings['generic']} | {article_types(item, language)} |")
+        blocks[f"README{suffix}.md"] = {"template-count": strings["count"].format(count=len(templates))}
+        blocks[f"docs/templates{suffix}.md"] = {"template-catalog": "\n".join(overview)}
+    return blocks
 
 
 def replace_block(text: str, name: str, body: str) -> str:

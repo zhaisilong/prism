@@ -1,6 +1,8 @@
 # Nature Methods
 
-`nature-methods` / `journal/nature-methods` 是 Prism 维护的写作草稿，提供 `article`（默认）、`resource` 和 `analysis`。它使用标准 `article` 类，并非期刊官方模板，也不声称复刻最终出版版式。
+**English** · [简体中文](nature-methods.zh-CN.md)
+
+`nature-methods` / `journal/nature-methods` is a Prism-maintained writing draft with `article` (default), `resource` and `analysis` types. It uses the standard `article` class, is not an official journal template, and does not claim to reproduce the final published layout.
 
 ```bash
 scripts/latex-paper.sh --init projects/Papers/my-method --template nature-methods
@@ -8,19 +10,19 @@ scripts/latex-paper.sh --init projects/Papers/my-resource --template nature-meth
 scripts/latex-paper.sh --init projects/Papers/my-analysis --template nature-methods --article-type analysis
 ```
 
-三种稿件分别侧重方法与验证、资源内容与可获得性、已有方法的比较；示例内容和数值均为合成排版材料。离线初始化默认使用 XeLaTeX，支持中文和中英混排；`--language english` 使用 pdfLaTeX。两种模式均使用 BibTeX，不自动翻译。
+The three types focus on a method and its validation, a resource and its availability, and a comparison of existing methods, respectively. The sample content and values are synthetic layout material. Offline initialization uses XeLaTeX by default and supports Chinese and mixed Chinese–English text; `--language english` uses pdfLaTeX. Both modes use BibTeX, and nothing is translated automatically.
 
-[期刊稿型说明](https://www.nature.com/nmeth/content)为三类稿件均列出：摘要不超过 150 词且不含参考文献；通常正文 3,000 词（编辑可酌情放宽至 5,000 词），最多 6 个图表，参考文献建议约 50 条。正文按无标题引言、Results、Discussion 和 Online Methods 组织，Results 和 Methods 使用专题小标题，Discussion 不使用小标题。请核对当前指南及编辑意见；Prism 不自动检查投稿合规性。
+The [journal's content types page](https://www.nature.com/nmeth/content) lists the same limits for all three: an abstract of at most 150 words without references; typically 3,000 words of main text (the editors may allow up to 5,000); at most 6 display items; and about 50 references. The main text consists of an untitled introduction, Results, Discussion and Online Methods; Results and Methods use topical subheadings, and Discussion has none. Check the current guidelines and the editors' instructions; Prism does not check submission compliance.
 
-独立补充材料和 Extended Data 分别使用各自的编号；正文引用应与实际提交材料一致。下面的命令保留主文重建入口，`examples.tex` 可用同样方式独立编译：
+The standalone supplement and Extended Data each have their own numbering; main-text references should match the material actually submitted. The commands below keep the main rebuild script intact, and `examples.tex` builds the same way:
 
 ```bash
 scripts/latex-paper.sh projects/Papers/my-method --main supplementary.tex --no-build-script
 scripts/latex-paper.sh projects/Papers/my-method --main extended_data.tex --no-build-script
 ```
 
-[初投说明](https://www.nature.com/nmeth/submission-guidelines/initial-formatting)允许使用编译后的 PDF，初稿无需特殊排版。[原则接收后（AIP）的格式要求](https://www.nature.com/nmeth/submission-guidelines/aip-and-formatting)则要求标准文档类、单一 TeX 文本、默认 Computer Modern 字体以及嵌入正文的数字参考文献，并对 Extended Data 和补充材料作出具体规定。本草稿的 BibTeX 与中英混排设置用于写作；最终投稿文件须由作者依指南另行整理，Prism 不自动打包。
+The [initial submission guidelines](https://www.nature.com/nmeth/submission-guidelines/initial-formatting) accept a compiled PDF without special formatting. The [formatting requirements after acceptance in principle (AIP)](https://www.nature.com/nmeth/submission-guidelines/aip-and-formatting) require a standard document class, a single TeX file, the default Computer Modern font and numeric references embedded in the text, and set specific rules for Extended Data and supplementary material. This draft's BibTeX and bilingual settings are for writing; authors must prepare the final submission files separately according to the guidelines, and Prism does not package them.
 
-按稿件适用情况核对 [Nature Portfolio 的 Reporting Summary 要求](https://www.nature.com/nature/editorial-policies/reporting-standards)与期刊编辑意见；官方也提供[表单参考副本](https://www.nature.com/documents/nr-reporting-summary-flat.pdf)，请通过期刊获取适用的最新版填写文件。模板不复制或自动填写官方表单；数据和代码可用性、作者贡献、资助与利益冲突声明均须据实填写。
+Where applicable, check the [Nature Portfolio Reporting Summary requirements](https://www.nature.com/nature/editorial-policies/reporting-standards) and the editors' instructions. A [reference copy of the form](https://www.nature.com/documents/nr-reporting-summary-flat.pdf) is published, but obtain the current fillable version through the journal. The template does not copy or fill in official forms; data and code availability, author contributions, funding and competing interests statements must be completed truthfully.
 
-[返回模板目录](../templates.md) · [日常使用](../guide.zh-CN.md) · [高级用法](../reference.zh-CN.md)
+[Back to template catalog](../templates.md) · [Everyday use](../guide.md) · [Advanced usage](../reference.md)

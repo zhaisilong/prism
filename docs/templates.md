@@ -1,6 +1,8 @@
-# 论文模板选型与来源
+# Choosing a paper template
 
-按投稿目标选择模板，再阅读对应的详细说明。Prism 版本与上游版本分别记录；可初始化表示已提供写作与构建支持，投稿要求仍以期刊当前指南为准。字数、提案和提交规则由维护者核对并记录，不由严格编译自动认证。
+**English** · [简体中文](templates.zh-CN.md)
+
+Pick a template by submission target, then read its detailed guide. Prism versions and upstream versions are tracked separately. "Ready to initialize" means Prism provides writing and build support; the journal's current guidelines remain authoritative for submission. Maintainers check and record word limits, proposal rules and submission rules by hand; a strict build does not certify them.
 
 ```bash
 scripts/latex-templates.sh
@@ -8,56 +10,56 @@ scripts/latex-templates.sh --show advanced-science
 scripts/latex-templates.sh --show advanced-science --json
 ```
 
-## 可直接初始化
+## Ready to initialize
 
 <!-- prism:template-catalog:start -->
-| 标识 | 期刊 / 用途 | 出版社 | 稿型 |
+| ID | Journal / purpose | Publisher | Article types |
 | --- | --- | --- | --- |
 | [`science-advances`](templates/science-advances.md) | Science Advances | AAAS | `research` |
 | [`chemrev`](templates/chemrev.md) | Chemical Reviews | ACS | `review` |
 | [`jcim`](templates/jcim.md) | Journal of Chemical Information and Modeling | ACS | `research` |
-| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry | ACS | `research`（默认）、`perspective` |
+| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry | ACS | `research` (default), `perspective` |
 | [`jacs`](templates/jacs.md) | Journal of the American Chemical Society | ACS | `research` |
 | [`ddt`](templates/ddt.md) | Drug Discovery Today | Elsevier | `review` |
-| [`dyes`](templates/dyes.md) | Dyes and Pigments | Elsevier | `research`（默认）、`review` |
-| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry | Elsevier | `research`（默认）、`review` |
+| [`dyes`](templates/dyes.md) | Dyes and Pigments | Elsevier | `research` (default), `review` |
+| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry | Elsevier | `research` (default), `review` |
 | [`bioinformatics`](templates/bioinformatics.md) | Bioinformatics | Oxford University Press | `original` |
 | [`bib`](templates/bib.md) | Briefings in Bioinformatics | Oxford University Press | `manuscript` |
-| [`nar`](templates/nar.md) | Nucleic Acids Research | Oxford University Press | `research`（默认）、`database`、`web-server` |
-| [`rsc-advances`](templates/rsc-advances.md) | RSC Advances | Royal Society of Chemistry | `research`（默认）、`review` |
+| [`nar`](templates/nar.md) | Nucleic Acids Research | Oxford University Press | `research` (default), `database`, `web-server` |
+| [`rsc-advances`](templates/rsc-advances.md) | RSC Advances | Royal Society of Chemistry | `research` (default), `review` |
 | [`jcheminformatics`](templates/jcheminformatics.md) | Journal of Cheminformatics | Springer Nature | `research` |
 | [`nature`](templates/nature.md) | Nature | Springer Nature | `research` |
 | [`nature-communications`](templates/nature-communications.md) | Nature Communications | Springer Nature | `research` |
-| [`nmi`](templates/nmi.md) | Nature Machine Intelligence | Springer Nature | `article`（默认）、`analysis`、`review` |
-| [`nature-methods`](templates/nature-methods.md) | Nature Methods | Springer Nature | `article`（默认）、`resource`、`analysis` |
-| [`advanced-science`](templates/advanced-science.md) | Advanced Science | Wiley-VCH | `research`（默认）、`review`、`perspective` |
-| [`angew`](templates/angew.md) | Angewandte Chemie International Edition | Wiley-VCH | `research`（默认）、`communication`、`review`、`minireview` |
-| [`prism`](templates/prism.md) | Prism | 通用 | `manuscript` |
+| [`nmi`](templates/nmi.md) | Nature Machine Intelligence | Springer Nature | `article` (default), `analysis`, `review` |
+| [`nature-methods`](templates/nature-methods.md) | Nature Methods | Springer Nature | `article` (default), `resource`, `analysis` |
+| [`advanced-science`](templates/advanced-science.md) | Advanced Science | Wiley-VCH | `research` (default), `review`, `perspective` |
+| [`angew`](templates/angew.md) | Angewandte Chemie International Edition | Wiley-VCH | `research` (default), `communication`, `review`, `minireview` |
+| [`prism`](templates/prism.md) | Prism | Generic | `manuscript` |
 <!-- prism:template-catalog:end -->
 
-全部默认模板离线初始化，默认支持中文和中英混排；期刊模板使用 XeLaTeX，通用 `prism` 也支持 LuaLaTeX。创建期刊项目时可用 `--language english` 选择 pdfLaTeX；这不翻译文字，也不转换已有项目。参考文献目前使用英文条目。
+Every default template initializes offline and supports Chinese and mixed Chinese–English text by default. Journal templates use XeLaTeX, and the generic `prism` template also supports LuaLaTeX. Create a journal project with `--language english` to use pdfLaTeX instead; this does not translate any text or convert existing projects. Bibliography entries are currently English.
 
-期刊草稿以英文稿结构和版式为基础，中文支持仅补充中文字体，不叠加 Prism 通用英文与数学排版。各模板均附合成 `examples.tex`；Science Advances 在 `main.tex` 中合并补充材料，其余模板提供独立 `supplementary.tex`。独立材料和示例使用 `--no-build-script` 保留主文重建入口。
+Journal drafts are built on the English manuscript structure and layout of each journal. Chinese support only adds CJK fonts and does not apply Prism's generic English and math typesetting. Every template ships a synthetic `examples.tex`. Science Advances merges the supplementary material into `main.tex`; all other templates provide a standalone `supplementary.tex`. Build standalone material and examples with `--no-build-script` to keep the main rebuild script intact.
 
-各期刊的来源、稿型、写作范围和人工投稿提示，都在上表链接的模板说明里，这里不重复。
+Sources, article types, writing scope and manual submission notes for each journal live in the template guides linked in the table above, so they are not repeated here.
 
-## 其他高质量官方模板
+## Other high-quality official templates
 
-以下为精选参考入口，本版本没有将它们注册为可初始化选项，也没有承诺在 Prism 中完成编译验证。
+The following are curated pointers. This release does not register them as initialization options and does not promise that they have been build-tested in Prism.
 
-| 家族 | 适合场景 | 来源与注意事项 |
+| Family | Good for | Source and notes |
 | --- | --- | --- |
-| Elsevier `elsarticle` / CAS | Elsevier 期刊，含单双栏结构 | [elsarticle](https://ctan.org/pkg/elsarticle)、[CAS](https://ctan.org/pkg/els-cas-templates)；LPPL。按目标期刊选择 class，不自动替换现有稿件 |
-| IEEEtran | 工程、电子、计算机期刊与会议 | [官方 CTAN 包](https://ctan.org/pkg/ieeetran)；LPPL。采用目标 venue 指定配置，稳定版本的更新时间不代表使用价值低 |
-| ACM `acmart` | ACM 期刊与会议 | [官方 CTAN 包](https://ctan.org/pkg/acmart)；LPPL。生产稿使用正式发布版，格式参数由 venue 决定 |
-| REVTeX | APS / AIP 等物理论文 | [APS 官方入口](https://journals.aps.org/revtex)、[CTAN](https://ctan.org/pkg/revtex)；LPPL。保留 class 的引用与版式规则 |
+| Elsevier `elsarticle` / CAS | Elsevier journals, single- and double-column | [elsarticle](https://ctan.org/pkg/elsarticle), [CAS](https://ctan.org/pkg/els-cas-templates); LPPL. Choose the class for the target journal; existing manuscripts are not switched automatically |
+| IEEEtran | Engineering, electronics and computing journals and conferences | [Official CTAN package](https://ctan.org/pkg/ieeetran); LPPL. Use the configuration required by the target venue; an old release date on a stable package does not mean it is less useful |
+| ACM `acmart` | ACM journals and conferences | [Official CTAN package](https://ctan.org/pkg/acmart); LPPL. Use the official release for production; format options are set by the venue |
+| REVTeX | APS / AIP and other physics papers | [APS official page](https://journals.aps.org/revtex), [CTAN](https://ctan.org/pkg/revtex); LPPL. Keep the class's citation and layout rules |
 
-模板质量以官方来源、许可清晰、数学与图表能力和可重建性判断，不只看成刊视觉效果。接入更多模板时先在临时目录验证，再标记为支持；不从历史研究目录回收未知版本的第三方文件。
+Template quality is judged by an official source, a clear licence, math and figure capabilities and reproducible builds, not only by how close it looks to the printed journal. New templates are verified in a temporary directory before they are marked as supported, and third-party files of unknown version are never salvaged from old research directories.
 
-## 维护上游版本
+## Maintaining upstream versions
 
-原创 demo 与上游文件分开维护。`skills/paper-latex/assets/upstream/manifest.json` 记录逐文件来源、版本、大小及 SHA-256；LICENSE 和 NOTICE 随所需文件复制到新项目。上游文件不适用 Prism 的 MIT 许可。
+Original demos and upstream files are maintained separately. `skills/paper-latex/assets/upstream/manifest.json` records the source, version, size and SHA-256 of every file, and the LICENSE and NOTICE files are copied into new projects along with the files that need them. Upstream files are not covered by Prism's MIT licence.
 
-更新时由维护者从官方来源取得新版本，检查许可，保留原字节和署名，更新 manifest 及已审核版权文件的导出哈希，再运行测试、严格编译并检查页面后随 Prism 发布。用户创建或编译项目时不自动检查或下载更新。官方示例图和 PDF 不进入仓库；生成的论文也不会随模板升级被改写。
+To update, a maintainer obtains the new version from the official source, checks the licence, keeps the original bytes and attribution, updates the manifest and the exported hashes of the reviewed copyright files, then runs the tests, builds strictly and inspects the pages before releasing it with Prism. Creating or building a project never checks for or downloads updates. Official sample figures and PDFs stay out of the repository, and existing papers are never rewritten when a template is upgraded.
 
-模板字段、分层和新增模板步骤见[维护说明](template-registry.md)。
+Template fields, layering and the steps for adding a template are in the [maintenance notes](template-registry.md).

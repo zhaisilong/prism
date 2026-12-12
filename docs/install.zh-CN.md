@@ -1,5 +1,7 @@
 # 安装 LaTeX 与 Prism
 
+[English](install.md) · **简体中文**
+
 选择对应系统安装 TeX Live。完整发行版包含中英混排和常用期刊宏包，下载及安装需要数 GB 空间。Prism 还需要 Python 3.9+、Git 和 `latexmk`。
 
 ## macOS
