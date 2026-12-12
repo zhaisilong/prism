@@ -49,10 +49,14 @@ def project_version() -> str:
         version = path.read_text(encoding="utf-8").strip()
     except OSError as exc:
         raise SystemExit(f"Cannot read Prism version: {path}: {exc}") from exc
-    if not re.fullmatch(r"\d{4}\.\d{2}\.\d{2}(?:\.[1-9]\d*)?", version):
-        raise SystemExit(f"Invalid Prism version in {path}: expected YYYY.MM.DD or YYYY.MM.DD.N.")
+    number = r"(?:0|[1-9][0-9]*)"
+    tag, _, date = version.partition(" ")
+    if not re.fullmatch(rf"v{number}\.{number}\.{number}", tag) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date
+    ):
+        raise SystemExit(f"Invalid Prism version in {path}: expected vX.Y.Z YYYY-MM-DD.")
     try:
-        dt.date.fromisoformat(version[:10].replace(".", "-"))
+        dt.date.fromisoformat(date)
     except ValueError as exc:
         raise SystemExit(f"Invalid calendar date in Prism version: {version}") from exc
     return version

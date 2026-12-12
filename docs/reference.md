@@ -108,7 +108,7 @@ The same environment variables work with the note and review wrappers; there's n
 
 Example requests for Codex: "Use this repository's paper-latex to initialize a Nature template for me, then compile and check the main text and the supplement", or "Adjust this wide table following the layout guide, keeping every value and conclusion". The desktop app's built-in editor handles local multi-file projects; use the root wrappers to get the temporary builds, strict checks and rebuild scripts described here.
 
-The date-based version is in the root `VERSION` file.
+Run `scripts/latex-paper.sh --version` to see the version number and release date. All four commands read the same `vX.Y.Z YYYY-MM-DD` line from the root [VERSION](../VERSION) file.
 
 ## 6. Installing and updating paper-latex
 

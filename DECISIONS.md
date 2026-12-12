@@ -2,7 +2,7 @@
 
 ## Single repository with a local workspace
 
-The three LaTeX workflows share their build code and version and are released together. Research projects and reusable personal data live next to the repository so they can be backed up independently. GitHub tags start at v0.1.0, and the command version follows the Shanghai date (`VERSION`).
+The three LaTeX workflows share their build code and version and are released together. Research projects and reusable personal data live next to the repository so they can be backed up independently. All commands read the shared release identifier from [VERSION](VERSION).
 
 ## Language policy
 

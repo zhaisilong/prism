@@ -35,7 +35,7 @@ Prism is a single-repository local LaTeX workflow for notes, peer reviews and pa
 ## Change process
 
 - Every substantive workflow, directory policy or build change updates `CHANGELOG.md`: in-progress work goes under `Unreleased`, and finished work goes into a dated entry.
-- The version lives in the root `VERSION` file (`YYYY.MM.DD`, with `.1`, `.2` for further releases on the same day, in the `Asia/Shanghai` time zone). The latest CHANGELOG entry must contain the current VERSION; a test enforces this.
+- Use `vX.Y.Z YYYY-MM-DD` in the root `VERSION` file. Use the release date in `Asia/Shanghai` and increment the version number for each release, even on the same day. The latest release heading in `CHANGELOG.md` must match `VERSION`.
 - New workflows go in `skills/<name>/` with a concise `SKILL.md` and reusable resources, plus a stable root entry point in `scripts/`.
 
 ## Verification

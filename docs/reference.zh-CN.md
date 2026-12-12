@@ -106,7 +106,7 @@ TEXMFCACHE="$PRISM_TEX_CACHE" TEXMFVAR="$PRISM_TEX_CACHE" XDG_CACHE_HOME="$PRISM
 
 可向 Codex 提出：“使用本仓库的 paper-latex，为我初始化 Nature 模板，并编译检查主文和补充材料”；或“按版式指引调整这张宽表，保持全部数值与结论”。桌面原生编辑器支持本地多文件项目；使用根 wrapper 获得这里约定的临时构建、严格检查和重建脚本。
 
-日期版本见根目录 `VERSION`。
+运行 `scripts/latex-paper.sh --version` 可查看版本号和发布日期。四个命令都从根目录的 [VERSION](../VERSION) 文件读取同一行 `vX.Y.Z YYYY-MM-DD`。
 
 ## 6. 安装与更新 paper-latex
 

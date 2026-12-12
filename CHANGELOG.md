@@ -1,14 +1,20 @@
 # Changelog
 
-Version numbers come from the root `VERSION` file (date-based), and GitHub tags match them. Earlier per-version notes have been folded into the documentation; current behavior is described by [ARCHITECTURE](ARCHITECTURE.md), [DECISIONS](DECISIONS.md) and `docs/`.
+Each release heading matches the root [VERSION](VERSION) file. Dates use the `Asia/Shanghai` time zone.
+
+Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decision record](DECISIONS.md) and the [user guide](docs/guide.md).
 
 ## Unreleased
 
-- English is now the primary documentation language, with Simplified Chinese as a supporting language. `README.md` and the user guides (`docs/install.md`, `docs/guide.md`, `docs/reference.md`, `docs/templates.md`, `docs/templates/*.md`) are English, and each keeps a `.zh-CN.md` translation with a language switcher. AGENTS, ARCHITECTURE, DECISIONS, the CHANGELOG, the development guide, the template registry notes and the `skills/` instructions are English only; `docs/development.zh-CN.md` became `docs/development.md`.
-- `scripts/latex-templates.sh` group labels are now English (`Prism / Generic`, `Unspecified publisher`, `Purpose:`), in line with the English-only CLI rule.
-- `scripts/sync-template-docs.py` generates the template table and count blocks for both the English and Chinese pages.
+## v0.3.0 2026-12-12
 
-## v0.2.0 — 2026.12.10.1
+- All four commands report `vX.Y.Z YYYY-MM-DD` with `--version`. New projects and build records use the same format for `prism_version`. Existing projects with date-only versions remain readable without migration.
+- English is the primary documentation language. The README, user guides, template catalog and journal guides link to Simplified Chinese translations. Maintainer and agent documentation is in English, including the renamed [development guide](docs/development.md).
+- `scripts/latex-templates.sh` now prints group labels in English. `scripts/sync-template-docs.py` updates template counts and tables in both languages.
+
+## v0.2.0 2026-12-10
+
+This release used `2026.12.10.1` in command output and build records.
 
 - Single repository with Chinese-first documentation; code and CLI stay English; builds are English-first with Chinese layered on top.
 - Every build writes `*.build-info.json` next to the PDF; `latexmk` disables shell escape by default; failure logs are saved to `~/.cache/prism/failures/`.
