@@ -77,7 +77,9 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-Without `--as`, a Markdown or text file counts as a review only when its name follows `journal-title-rN`, its leading metadata includes a review round, journal short name or review ID, or its headings include a major or minor section plus another review section. Everything else builds as a note, so pass `--as review` when in doubt. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
+For Markdown and text files, `prism build` and `prism doctor` recognize reviews by a `journal-title-rN` filename, leading review metadata (round, journal abbreviation or review ID), or a major or minor heading plus another review heading. A decision, recommendation or editor-only label anywhere in the draft also selects the review workflow. A plain `Note:` or `Notes` heading alone leaves the file in note mode.
+
+Use `--as review` when in doubt. Missing review details stop the build before compilation. Use `--as note` only when the entire file can appear in a single PDF. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
 
 ```text
 Journal Short: JCIM
@@ -95,7 +97,7 @@ Please check the accompanying disclosure.
 
 `--journal-short`, `--short-title` and `--round` take precedence over metadata, followed by the structured filename. The author report `jcim-binding_model-r1-author.pdf` shows the round. Decisions and private comments appear only in `-editor.pdf`. A title inside private notes cannot change public metadata. Only an explicit `Comments to Authors` heading or its Chinese counterpart resumes public comments. Ambiguous private labels stop export. `--decision` suppresses rebuild script generation.
 
-Use `--outdir` for a directory, `--out` for an explicit author path or `--no-compile` for TeX. Keep `.prism/` locally. Unknown, edited or conflicting outputs block replacement. When private material is removed, a successful rebuild of the same format retires its verified editor copy to the repository's `trash/`. Inspect each audience's file separately. See the [review template notes](../skills/reviewer-latex/references/template-notes.md).
+Use `--outdir` for a directory, `--out` for an explicit author path or `--no-compile` for TeX. Keep `.prism/` locally. Unknown, edited or conflicting outputs block replacement. To recover, keep the original files and their `.prism/` records together. Omit `--out` and rebuild with `--outdir` pointing to a new, empty directory. When private material is removed, a successful rebuild of the same format retires its verified editor copy to the repository's `trash/`. Inspect each audience's file separately. See the [review template notes](../skills/reviewer-latex/references/template-notes.md).
 
 ## 5. Rebuilding, troubleshooting and using Prism from Codex
 

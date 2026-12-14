@@ -107,6 +107,66 @@ class PrismTests(unittest.TestCase):
                 note.write_text(text)
                 self.assertEqual(cli.workflow(note), "review")
 
+    def test_private_labels_route_unstructured_drafts_to_review(self):
+        samples = (
+            "Decision: Reject", "**Recommendation:** Decline", "# Decision\nDecline",
+            "## Comments to Authors\nPublic\n## Confidential Comments to Editor\nPrivate",
+            "Public paragraph.\nComments to Editor: Private", "## Editor Notes\nPrivate",
+            "## 给编辑的保密意见\nPrivate", "審稿決定：Private", "审稿建议：Private",
+            "## Overall / Confidential Comments to Editor\nPrivate",
+            "## Private guidance for the editor\nPrivate", "Title / Decision: Private",
+        )
+        for suffix in (".md", ".txt"):
+            source = self.root / ("draft" + suffix)
+            for sample in samples:
+                with self.subTest(sample=sample, suffix=suffix):
+                    source.write_text(sample)
+                    self.assertEqual(cli.workflow(source), "review")
+                    self.assertEqual(cli.workflow(source, "note"), "note")
+        for line in ("## Notes", "Note: Check the figures", "The editor discussed confidentiality.",
+                     "Our decision is based on the results.", "## Decision trees"):
+            self.assertFalse(cli.looks_like_review(line))
+
+    def test_sensitive_draft_without_identity_stops_before_rendering(self):
+        source = self.root / "draft.md"
+        source.write_text("Decision: Decline\n## Comments to Authors\nPublic\n"
+                          "## Confidential Comments to Editor\nEditorOnly")
+        previous = source.with_suffix(".pdf")
+        previous.write_bytes(b"previous output")
+        with patch.object(cli.notes, "main", side_effect=AssertionError("note workflow")), \
+                patch.object(reviewer, "choose_engine", side_effect=AssertionError("TeX lookup")):
+            with self.assertRaisesRegex(SystemExit, "--journal-short"):
+                cli.main(["build", str(source)])
+            self.assertEqual(cli.main(["doctor", str(source)]), 1)
+        self.assertEqual(previous.read_bytes(), b"previous output")
+        self.assertEqual(set(self.root.iterdir()), {source, previous})
+
+    def test_conflict_recovery_keeps_outputs_and_record_together(self):
+        self.source.write_text("## Overall\nPublic\n## Comments to Editor\nPrivate")
+        self.export()
+        manifest = self.root / ".prism" / (self.author.name + ".json")
+        original = {p: p.read_bytes() for p in (self.author, self.editor, manifest)}
+        other = self.root / "draft.md"
+        other.write_text("Journal Short: JCIM\nShort Title: binding_model\nReview Round: 1\n"
+                         "## Overall\nDifferent")
+        args = ["build", str(other), "--no-compile"]
+        with self.assertRaisesRegex(SystemExit, "--outdir") as error:
+            cli.main(args)
+        self.assertNotIn("delete", str(error.exception).lower())
+        self.assertIn(str(manifest), str(error.exception))
+        fresh = self.root / "fresh"
+        self.assertEqual(cli.main([*args, "--outdir", str(fresh)]), 0)
+        self.assertIn("Different", (fresh / self.author.name).read_text())
+        self.assertEqual({p: p.read_bytes() for p in original}, original)
+        manifest.write_text("invalid")
+        with self.assertRaisesRegex(SystemExit, "--outdir"):
+            self.export()
+        manifest.unlink()
+        with self.assertRaisesRegex(SystemExit, "--outdir"):
+            self.export()
+        self.assertEqual(self.author.read_bytes(), original[self.author])
+        self.assertEqual(self.editor.read_bytes(), original[self.editor])
+
     def test_moved_review_keeps_ownership(self):
         folder = self.root / "round_one"
         folder.mkdir()

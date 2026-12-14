@@ -369,9 +369,6 @@ def main(argv: list[str] | None = None) -> int:
     if not input_path.is_file():
         raise SystemExit(f"Input is not a file: {input_path}")
 
-    engine = (
-        "xelatex" if args.engine == "auto" else args.engine
-    ) if args.no_compile else choose_engine(args.engine)
     report = parse_report(read_text(input_path))
     apply_overrides(report, args)
     identity = review_name(input_path, report)
@@ -380,6 +377,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Use lowercase English fields for --basename.")
     destination, editor_destination = destinations(input_path, basename, args)
 
+    engine = (
+        "xelatex" if args.engine == "auto" else args.engine
+    ) if args.no_compile else choose_engine(args.engine)
     workspace = Workspace("prism-review-latex.", keep=args.keep_work)
     outdir = workspace.path
     try:

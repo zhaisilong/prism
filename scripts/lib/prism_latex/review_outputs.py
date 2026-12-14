@@ -50,11 +50,17 @@ def review_owner(source, directory):
     return hashlib.sha256(os.fsencode(Path(relative).as_posix())).hexdigest()
 
 
+CONFLICT_HELP = (
+    "Keep the existing files and .prism records together. "
+    "Rebuild with --outdir pointing to an empty directory and omit --out."
+)
+
+
 def check_outputs(source, identity, author, editor):
     directory = author.parent / ".prism"
     manifest = directory / (author.name + ".json")
     if directory.is_symlink() or manifest.is_symlink():
-        raise SystemExit("Refusing linked review metadata.")
+        raise SystemExit(f"Refusing linked review metadata. {CONFLICT_HELP}")
     owner = review_owner(source, author.parent)
     # Records written before v0.5.1 hashed the absolute source path.
     accepted = {owner, hashlib.sha256(os.fsencode(source)).hexdigest()}
@@ -68,7 +74,7 @@ def check_outputs(source, identity, author, editor):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise SystemExit(
                 "Review destination belongs to another source or round, or its record is invalid. "
-                f"If these outputs are yours, delete {manifest} and rebuild."
+                f"Record: {manifest}. {CONFLICT_HELP}"
             ) from exc
     paths = [author, editor]
     if author.suffix == ".pdf":
@@ -76,7 +82,7 @@ def check_outputs(source, identity, author, editor):
     for path in paths:
         if path.is_symlink() or (path.exists() and (
                 not path.is_file() or state["outputs"].get(path.name) != sha256_file(path))):
-            raise SystemExit(f"Refusing to replace an unmanaged or modified review output: {path}")
+            raise SystemExit(f"Refusing to replace an unmanaged or modified review output: {path}. {CONFLICT_HELP}")
     return manifest, state
 
 

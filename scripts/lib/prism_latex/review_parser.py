@@ -348,6 +348,31 @@ def unrecognized_confidential_label(line: str, label: str | None = None) -> bool
     ))
 
 
+def is_decision_label(label: str) -> bool:
+    return any(
+        LABEL_ALIASES.get(normalize_key(part)) == "decision"
+        or normalize_chinese_label(part) in CHINESE_LABEL_ALIASES["decision"]
+        for part in label_parts(label)
+    )
+
+
+def has_private_review_label(line: str) -> bool:
+    """Route explicit private labels, even ambiguous ones, through the review parser."""
+    pair = split_label_value(line)
+    label = pair[0] if pair else line
+    if unrecognized_confidential_label(line, label if pair else None) or is_decision_label(label):
+        return True
+    # Bare Note and Notes are common in ordinary notes. All other editor
+    # aliases are audience-specific, including plain text and inline labels.
+    for part in label_parts(label):
+        key = normalize_key(part)
+        if key in SECTION_ALIASES["notes"] and key not in {"note", "notes"}:
+            return True
+        if normalize_chinese_label(part) in CHINESE_SECTION_ALIASES["notes"]:
+            return True
+    return False
+
+
 def parse_metadata_line(line: str) -> tuple[str, str] | None:
     pair = split_label_value(line)
     if pair is None or not pair[1]:
@@ -398,8 +423,7 @@ def parse_report(text: str) -> Report:
             continue
 
         metadata = parse_metadata_line(stripped)
-        if not metadata and (LABEL_ALIASES.get(normalize_key(label)) == "decision"
-                             or normalize_chinese_label(label) in CHINESE_LABEL_ALIASES["decision"]):
+        if not metadata and is_decision_label(label):
             current, header = "notes", False
             continue
         if metadata:

@@ -6,6 +6,11 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.2 2026-12-14
+
+- Automatic Markdown and text routing now sends decision, recommendation and editor-only labels to the review parser even without a structured filename. Missing review details stop the build before compilation. Ordinary Note and Notes headings still work in notes.
+- Review conflicts now explain how to rebuild in a fresh output directory while preserving existing files and ownership records.
+
 ## v0.5.1 2026-12-14
 
 - Projects pinned to an older template date keep building. `prism build` and `prism doctor` warn instead of failing, and the build record adds `template_registered` next to `template`.

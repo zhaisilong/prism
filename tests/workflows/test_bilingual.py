@@ -178,6 +178,27 @@ class BilingualTests(unittest.TestCase):
         self.assertNotIn("prism-cjk.sty: MISSING", checked.stdout)
         self.assertEqual((target / templates.METADATA_NAME).read_bytes(), metadata)
 
+    def test_unstructured_review_never_publishes_combined_pdf(self):
+        self.require_real_tex()
+        source = self.root / "draft.md"
+        source.write_text("Decision: DeclineMarker\n## Comments to Authors\nPublicMarker\n"
+                          "## Confidential Comments to Editor\nEditorMarker\n")
+        command = (ROOT / "scripts/prism", "build", source, "--strict", "--no-build-script")
+        blocked = self.cli(*command)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn("--journal-short", blocked.stderr)
+        self.assertFalse(source.with_suffix(".pdf").exists())
+        result = self.cli(*command, "--journal-short", "jcim", "--short-title", "binding_model", "--round", "1")
+        self.assert_success(result)
+        author = self.text_of(self.root / "jcim-binding_model-r1-author.pdf")
+        editor = self.text_of(self.root / "jcim-binding_model-r1-editor.pdf")
+        self.assertIn("PublicMarker", author)
+        for marker in ("DeclineMarker", "EditorMarker"):
+            self.assertNotIn(marker, author)
+            self.assertIn(marker, editor)
+        self.assertFalse(source.with_suffix(".pdf").exists())
+        self.assert_clean(self.root)
+
     def test_chinese_review_separates_editor_material_and_blocks_unknown_labels(self):
         self.require_real_tex()
         source = self.root / "exj-sample_study-r1.md"

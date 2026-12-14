@@ -45,6 +45,9 @@ def looks_like_review(text):
     for line in text.splitlines():
         if not line.strip():
             continue
+        # Check the audience before skipping a title or ignoring ambiguous headings.
+        if reviewer.has_private_review_label(line):
+            return True
         if header:
             # Review metadata counts only in the leading block, after an optional title.
             if title and line.lstrip().startswith("# "):

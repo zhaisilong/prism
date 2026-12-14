@@ -77,7 +77,9 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-不加 `--as` 时，Markdown 或文本文件只有在以下情况才按审稿处理：文件名符合 `期刊-短题-rN`；开头元数据含审稿轮次、期刊简称或稿件编号；或标题中同时有主要或次要意见部分及另一个审稿部分。其余文件都按笔记构建，不确定时请加 `--as review`。在第一段正文前填写元数据。英文短题在不同轮次之间保持一致，轮次为正整数。
+对于 Markdown 和文本文件，`prism build` 与 `prism doctor` 会根据 `期刊-短题-rN` 文件名、开头的审稿元数据（轮次、期刊简称或稿件编号），或主要、次要意见标题之一与另一个审稿标题的组合识别审稿稿件。文中任意位置出现审稿决定、审稿建议或编辑专属标签，也会进入审稿流程。单独出现 `Note:` 或 `Notes` 标题仍按笔记处理。
+
+不确定时请加 `--as review`。缺少必要的审稿信息时，构建会在编译前停止。仅当全部内容都可出现在同一份 PDF 中时，才使用 `--as note`。请在第一段正文前填写元数据。不同轮次沿用同一个英文短题，轮次为正整数。
 
 ```text
 Journal Short: JCIM
@@ -95,7 +97,7 @@ Please check the accompanying disclosure.
 
 `--journal-short`、`--short-title`、`--round` 优先于元数据，其次使用规范文件名。作者版 `jcim-binding_model-r1-author.pdf` 显示轮次。审稿决定和保密意见只进入 `-editor.pdf`。私密段中的标题不会重设公开信息。只有明确的 `Comments to Authors` 或“给作者的意见”标题才恢复公开段。遇到不明确的保密标签会停止。`--decision` 不写重建脚本。
 
-`--outdir` 选择目录，`--out` 指定作者版路径，`--no-compile` 导出 TeX。保留本地 `.prism/`。未知文件、手动修改或其他稿件会阻止覆盖。同格式重建后已失效的受管编辑版会移到仓库 `trash/`。交付前分别核对两版。详见[审稿模板说明](../skills/reviewer-latex/references/template-notes.md)。
+`--outdir` 选择目录，`--out` 指定作者版路径，`--no-compile` 导出 TeX。保留本地 `.prism/`。未知文件、手动修改或其他稿件会阻止覆盖。发生冲突时，保留原文件及其 `.prism/` 记录，去掉 `--out`，用 `--outdir` 指向新建的空目录重新构建。同格式重建后已失效的受管编辑版会移到仓库 `trash/`。交付前分别核对两版。详见[审稿模板说明](../skills/reviewer-latex/references/template-notes.md)。
 
 ## 5. 重建、排错和在 Codex 中使用
 
