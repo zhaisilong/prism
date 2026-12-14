@@ -40,3 +40,31 @@ def select_template(name):
     if pinned not in TEMPLATES:
         raise ValueError(f"Unknown template or version: {name}. Run prism templates.")
     return TEMPLATES[pinned]
+
+
+def parse_pinned(name):
+    """Split a pinned name into alias, kind and version.
+
+    The version may predate the registered one. Projects keep their own copy of
+    the template files, so an older pin stays buildable after a registry update.
+    """
+    base, _, version = name.rpartition("-") if isinstance(name, str) else ("", "", "")
+    if base not in DEFAULTS or not re.fullmatch(r"v[0-9]{8}", version):
+        raise ValueError(f"Expected a registered journal-type-vYYYYMMDD template name: {name!r}")
+    try:
+        datetime.strptime(version, "v%Y%m%d")
+    except ValueError as exc:
+        raise ValueError(f"Invalid template date in {name}") from exc
+    alias, kind = TEMPLATES[DEFAULTS[base]]
+    return alias, kind, version
+
+
+def template_drift(pinned):
+    """Return a warning when a project pins a template date other than the registered one."""
+    if not pinned:
+        return None
+    alias, kind, _ = parse_pinned(pinned)
+    current = template_name(alias, kind)
+    if current == pinned:
+        return None
+    return f"Project pins template {pinned}; this checkout registers {current}. Building with the project's own template files."

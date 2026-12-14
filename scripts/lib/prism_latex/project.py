@@ -6,7 +6,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from .catalog import CATALOG, LEGACY_NATURE_ID, TemplateCatalog
-from .names import FIELD, select_template, template_name
+from .names import FIELD, parse_pinned
 from .paths import METADATA_NAME
 
 
@@ -67,8 +67,14 @@ def _metadata(project: Path, *, catalog: TemplateCatalog = CATALOG) -> ProjectCo
     except (OSError, ValueError, TypeError, KeyError) as exc:
         raise SystemExit(f"Invalid Prism template metadata: {path}: {exc}") from exc
     pinned = metadata.get("template_name")
-    if pinned is not None and pinned != template_name(template, article_type, catalog.templates[template].version):
-        raise SystemExit(f"Invalid template name in {path}")
+    if pinned is not None:
+        # Accept older dates: the project carries its own template files.
+        try:
+            same = parse_pinned(pinned)[:2] == (template, article_type)
+        except ValueError:
+            same = False
+        if not same:
+            raise SystemExit(f"Invalid template name in {path}")
     return ProjectConfig(template, variant, language, article_type, pinned=pinned)
 
 
@@ -97,9 +103,7 @@ def load_project_config(project: Path, *, catalog: TemplateCatalog = CATALOG) ->
         if not re.fullmatch(FIELD, identity["name"]):
             raise ValueError("Use lowercase English words separated by underscores for project.name")
         pinned = identity["template"]
-        alias, kind = select_template(pinned)
-        if template_name(alias, kind) != pinned:
-            raise ValueError("Pin project.template to a dated version")
+        alias, kind, _ = parse_pinned(pinned)
         language = identity.get("language", base.language or "bilingual")
         if language not in ("english", "bilingual"):
             raise ValueError("Invalid project.language")

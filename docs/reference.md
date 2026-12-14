@@ -6,7 +6,7 @@ For everyday work, the [three-step guide](guide.md) is all you need. This page c
 
 ## Configuration and checks
 
-New papers have a `prism.toml` with `name`, `template` and `language` in `[project]`, `main` and optional `supplementary` in `[documents]`, `engine` and `strict` in `[build]`, and `file` in `[bibliography]`. Paths stay inside the project. Template and language must agree with `prism-template.json`. Explicit `--engine`, `--strict`, `--no-strict` and `--main` take precedence. `--all` builds main and standalone supplementary documents and keeps the main rebuild script. The TeX source selects the databases and styles whose hashes appear in the build record.
+New papers have a `prism.toml` with `name`, `template` and `language` in `[project]`, `main` and optional `supplementary` in `[documents]`, `engine` and `strict` in `[build]`, and `file` in `[bibliography]`. Paths stay inside the project. Template and language must agree with `prism-template.json`. New projects set `strict = true`; set it to `false` for early drafts. `[bibliography] file` names the expected snapshot for `prism doctor`; the build itself uses whatever databases the TeX source selects. A pinned template date older than the registered one only prints a warning, because the project keeps its own copy of the template files, and the build record notes both names. Explicit `--engine`, `--strict`, `--no-strict` and `--main` take precedence. `--all` builds main and standalone supplementary documents and keeps the main rebuild script. The TeX source selects the databases and styles whose hashes appear in the build record.
 
 `prism doctor PATH` checks local dependencies, names, braces, environments, linked files, labels and citation keys without writing or compiling. Dynamic macros can escape static checks. Compile to verify the result. Doctor does no content review. Warnings alone return 0, failed checks return 1 and usage errors return 2. Existing scripts remain available and older projects require no TOML file.
 
@@ -77,7 +77,7 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
+Without `--as`, a Markdown or text file counts as a review only when its name follows `journal-title-rN`, its leading metadata includes a review round, journal short name or review ID, or its headings include a major or minor section plus another review section. Everything else builds as a note, so pass `--as review` when in doubt. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
 
 ```text
 Journal Short: JCIM

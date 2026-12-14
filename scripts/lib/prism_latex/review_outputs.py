@@ -44,21 +44,32 @@ def destinations(source, basename, args):
     return author, editor
 
 
+def review_owner(source, directory):
+    """Identify the source relative to the output directory so moving both keeps ownership."""
+    relative = os.path.relpath(Path(source).resolve(), Path(directory).resolve())
+    return hashlib.sha256(os.fsencode(Path(relative).as_posix())).hexdigest()
+
+
 def check_outputs(source, identity, author, editor):
     directory = author.parent / ".prism"
     manifest = directory / (author.name + ".json")
     if directory.is_symlink() or manifest.is_symlink():
         raise SystemExit("Refusing linked review metadata.")
-    owner = hashlib.sha256(os.fsencode(source)).hexdigest()
+    owner = review_owner(source, author.parent)
+    # Records written before v0.5.1 hashed the absolute source path.
+    accepted = {owner, hashlib.sha256(os.fsencode(source)).hexdigest()}
     state = {"owner": owner, "identity": identity, "outputs": {}}
     if manifest.exists():
         try:
             previous = json.loads(manifest.read_text())
-            if previous["owner"] != owner or previous["identity"] != identity or not isinstance(previous["outputs"], dict):
+            if previous["owner"] not in accepted or previous["identity"] != identity or not isinstance(previous["outputs"], dict):
                 raise ValueError
-            state = previous
+            state = {**previous, "owner": owner}
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            raise SystemExit("Review destination belongs to another source or round, or its record is invalid.") from exc
+            raise SystemExit(
+                "Review destination belongs to another source or round, or its record is invalid. "
+                f"If these outputs are yours, delete {manifest} and rebuild."
+            ) from exc
     paths = [author, editor]
     if author.suffix == ".pdf":
         paths.append(build_info_path(author))

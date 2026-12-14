@@ -19,6 +19,7 @@ from .build_support import DEFAULT_OVERFULL_LIMIT
 from .provenance import sha256_file, collect_build_info, recorded_inputs, write_build_info
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
+from .names import template_drift, template_name
 from .catalog import (
     article_type_choices,
     format_template_catalog,
@@ -113,6 +114,9 @@ def main(argv: list[str] | None = None) -> int:
         args.main = args.main or project.main
         if args.strict is None:
             args.strict = project.strict
+        drift = template_drift(project.pinned)
+        if drift and not args.check_deps:
+            print(f"Warning: {drift}", file=sys.stderr)
     template = selected_template or (project.template if project else None)
     if args.check_deps and paper_dir is None and template is None:
         template = "prism"
@@ -186,6 +190,9 @@ def main(argv: list[str] | None = None) -> int:
             info["pdf_sha256"] = sha256_file(result.pdf)
             if project.pinned:
                 info["template"] = project.pinned
+                registered = template_name(project.template, project.article_type)
+                if registered != project.pinned:
+                    info["template_registered"] = registered
             info_source = write_build_info(workdir / "build-info.json", info)
             publish_artifacts((
                 Artifact(result.pdf, destination),

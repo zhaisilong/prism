@@ -35,6 +35,42 @@ def init(argv):
     return paper.main(flags)
 
 
+REVIEW_FIELDS = {"review_round", "journal_short", "review_id"}
+HEADING = re.compile(r"^\s{0,3}(?:#{1,6}\s+\S|(?:\*\*|__)[^*_].*(?:\*\*|__)\s*$)")
+
+
+def looks_like_review(text):
+    """Detect a review only from strong signals so that ordinary notes stay notes."""
+    sections, header, title = set(), True, True
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if header:
+            # Review metadata counts only in the leading block, after an optional title.
+            if title and line.lstrip().startswith("# "):
+                title = False
+                continue
+            title = False
+            try:
+                field = reviewer.parse_metadata_line(line)
+            except SystemExit:
+                field = None
+            if field and field[0] in REVIEW_FIELDS:
+                return True
+            header = bool(field)
+        if not HEADING.match(line):
+            continue
+        try:
+            section = reviewer.classify_heading(line)
+        except SystemExit:
+            continue
+        if section:
+            sections.add(section)
+    # A single "Notes" or "Summary" heading is common in research notes. Require
+    # a major or minor section plus at least one other review section.
+    return bool(sections & {"major", "minor"}) and len(sections) >= 2
+
+
 def workflow(path, explicit=None):
     if path.is_dir():
         if explicit:
@@ -44,17 +80,8 @@ def workflow(path, explicit=None):
         return explicit
     if REVIEW.fullmatch(path.stem) or path.suffix.lower() in (".docx", ".pdf"):
         return "review"
-    if path.suffix.lower() in (".md", ".txt"):
-        for line in reviewer.read_text(path).splitlines():
-            pair = reviewer.split_label_value(line)
-            label = pair[0] if pair else line
-            if reviewer.unrecognized_confidential_label(line, label if pair else None):
-                return "review"
-            if reviewer.classify_heading(label) in {"major", "minor", "notes"}:
-                return "review"
-            field = reviewer.parse_metadata_line(line)
-            if field and field[0] in {"review_round", "journal_short", "decision", "review_id"}:
-                return "review"
+    if path.suffix.lower() in (".md", ".txt") and looks_like_review(reviewer.read_text(path)):
+        return "review"
     return "note"
 
 

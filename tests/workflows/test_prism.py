@@ -13,7 +13,7 @@ from support.prism_test_support import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts/lib"))
 from prism_latex import cli, doctor, paths, reviewer
-from prism_latex.names import TEMPLATES, valid_note
+from prism_latex.names import TEMPLATES, template_drift, valid_note
 from prism_latex.project import load_project_config
 from prism_latex.provenance import recorded_inputs, collect_build_info
 
@@ -74,6 +74,55 @@ class PrismTests(unittest.TestCase):
             self.assertEqual(run.call_count, 2)
             self.assertIn("--no-build-script", run.call_args.args[0])
             self.assertIn("supplementary.tex", run.call_args.args[0])
+
+    def test_older_template_pin_warns_and_still_loads(self):
+        cli.main(["init", str(self.paper), "--template", "nature_methods-resource"])
+        for name in ("prism.toml", "prism-template.json"):
+            path = self.paper / name
+            path.write_text(path.read_text().replace("-v20261214", "-v20250101"))
+        config = load_project_config(self.paper)
+        self.assertEqual(config.pinned, "nature_methods-resource-v20250101")
+        self.assertIn("nature_methods-resource-v20261214", template_drift(config.pinned))
+        errors, warnings = [], []
+        doctor.check(self.paper, "paper", errors, warnings)
+        self.assertEqual(errors, [])
+        self.assertTrue(any("v20250101" in item for item in warnings))
+        for invalid in ("nature_methods-resource-v20250230", "nature_methods-analysis-v20250101"):
+            (self.paper / "prism.toml").write_text((self.paper / "prism.toml").read_text().replace(config.pinned, invalid))
+            with self.assertRaises(SystemExit):
+                load_project_config(self.paper)
+            (self.paper / "prism.toml").write_text((self.paper / "prism.toml").read_text().replace(invalid, config.pinned))
+
+    def test_notes_are_not_detected_as_reviews(self):
+        note = self.root / "binding_analysis.md"
+        for text in ("Note: check the docking pose\nBody", "# Reading\n## Notes\nBody", "## Summary\n## Notes\nBody",
+                     "Intro\nRound: 2 of screening", "Major: a sentence that is not a heading",
+                     "## Overall / Major\nAmbiguous heading"):
+            with self.subTest(text=text):
+                note.write_text(text)
+                self.assertEqual(cli.workflow(note), "note")
+        for text in ("## Major comments\nA\n## Minor comments\nB", "# Report\nReview Round: 1\n## Overall\nText",
+                     "**Overall**\nA\n**Major concerns**\nB"):
+            with self.subTest(text=text):
+                note.write_text(text)
+                self.assertEqual(cli.workflow(note), "review")
+
+    def test_moved_review_keeps_ownership(self):
+        folder = self.root / "round_one"
+        folder.mkdir()
+        source = folder / self.source.name
+        source.write_text("## Overall\nPublic")
+        self.assertEqual(cli.main(["build", str(source), "--no-compile"]), 0)
+        moved = self.root / "moved"
+        folder.rename(moved)
+        source = moved / self.source.name
+        self.assertEqual(cli.main(["build", str(source), "--no-compile"]), 0)
+        manifest = moved / ".prism" / (self.author.name + ".json")
+        state = json.loads(manifest.read_text())
+        state["owner"] = hashlib.sha256(str(source).encode()).hexdigest()
+        manifest.write_text(json.dumps(state))
+        self.assertEqual(cli.main(["build", str(source), "--no-compile"]), 0)
+        self.assertNotEqual(json.loads(manifest.read_text())["owner"], state["owner"])
 
     def test_doctor_references_paths_and_syntax_are_read_only(self):
         main = self.root / "main.tex"

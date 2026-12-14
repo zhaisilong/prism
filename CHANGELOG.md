@@ -6,6 +6,14 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.1 2026-12-14
+
+- Projects pinned to an older template date keep building. `prism build` and `prism doctor` warn instead of failing, and the build record adds `template_registered` next to `template`.
+- Automatic routing in `prism build` and `prism doctor` treats a Markdown or text file as a review only from its file name, leading review metadata, or a major or minor heading plus another review section. Notes with lines such as `Note:` or a `Notes` heading stay notes.
+- Review ownership records identify the source relative to the output directory, so moving a review folder no longer blocks rebuilding. Existing records are accepted and updated. The refusal message names the record to delete.
+- Documented that new projects default to `strict = true` (since v0.5.0) and that `[bibliography] file` is checked by `prism doctor` only.
+- Moved the reference management plan from `doc/plans.md` to `docs/plans.md`.
+
 ## v0.5.0 2026-12-14
 
 - Added prism init, build, templates and doctor with pinned template names, project TOML settings and local file, syntax and citation checks.

@@ -6,7 +6,7 @@
 
 ## 项目配置与检查
 
-新项目的 `prism.toml` 记录 `[project]` 下的 `name`、`template`、`language`，`[documents]` 下的 `main` 和可选 `supplementary`，`[build]` 下的 `engine`、`strict`，以及 `[bibliography]` 下的 `file`。路径必须在项目内部。模板和语言须与 `prism-template.json` 一致。`--engine`、`--strict`、`--no-strict` 和 `--main` 优先。`--all` 构建正文和独立补充材料，保留正文重建入口。构建按 TeX 源码实际引用的文献库和样式生成哈希。
+新项目的 `prism.toml` 记录 `[project]` 下的 `name`、`template`、`language`，`[documents]` 下的 `main` 和可选 `supplementary`，`[build]` 下的 `engine`、`strict`，以及 `[bibliography]` 下的 `file`。路径必须在项目内部。模板和语言须与 `prism-template.json` 一致。新项目默认 `strict = true`，早期草稿可改为 `false`。`[bibliography]` 的 `file` 是 `prism doctor` 检查用的预期文献快照，实际构建仍使用 TeX 源码选择的文献库。若固定的模板日期早于当前登记版本，只会给出警告，因为项目自带一份模板文件，构建记录会同时写下两个名称。`--engine`、`--strict`、`--no-strict` 和 `--main` 优先。`--all` 构建正文和独立补充材料，保留正文重建入口。构建按 TeX 源码实际引用的文献库和样式生成哈希。
 
 `prism doctor PATH` 仅读取文件，检查依赖、命名、括号与环境、文件引用、标签和本地文献键。动态宏可能跳过，仍须编译核实。它不审查内容。仅警告返回 0，检查失败返回 1，命令用法错误返回 2。旧脚本保留兼容性，现有项目无须新增配置。
 
@@ -77,7 +77,7 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-在第一段正文前填写元数据。英文短题在不同轮次之间保持一致，轮次为正整数。
+不加 `--as` 时，Markdown 或文本文件只有在以下情况才按审稿处理：文件名符合 `期刊-短题-rN`；开头元数据含审稿轮次、期刊简称或稿件编号；或标题中同时有主要或次要意见部分及另一个审稿部分。其余文件都按笔记构建，不确定时请加 `--as review`。在第一段正文前填写元数据。英文短题在不同轮次之间保持一致，轮次为正整数。
 
 ```text
 Journal Short: JCIM

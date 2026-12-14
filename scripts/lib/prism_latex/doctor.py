@@ -7,7 +7,7 @@ import sys
 
 from . import notes, paper, reviewer
 from .cli import workflow
-from .names import ASSET, FIELD, valid_note
+from .names import ASSET, FIELD, template_drift, valid_note
 from .project import load_project_config, local_path
 from .review_outputs import check_outputs, destinations, review_name
 
@@ -168,6 +168,9 @@ def check(path, kind, errors, warnings):
         check_markdown(path, errors)
     if kind == "paper":
         config = load_project_config(path)
+        drift = template_drift(config.pinned)
+        if drift:
+            warnings.append(drift)
         if not re.fullmatch(FIELD, path.name):
             warnings.append("Use lowercase English project names with underscores for new projects.")
         for document in (config.main, config.supplementary):
