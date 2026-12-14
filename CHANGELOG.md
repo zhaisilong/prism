@@ -6,6 +6,13 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.4.0 2026-12-14
+
+- Removed the GitHub Actions workflow for pull requests and pushes to `main`. Both test suites remain available locally through `scripts/test.sh`.
+- Restricted the runtime to Python 3.13.x and locked the local dependencies.
+- Separated private recommendations from author reports, replaced manuscript IDs with rounds and guarded review publication against collisions and stale editor copies.
+- Localized wrapped note dates and recorded PDF, bibliography and style hashes.
+
 ## v0.3.0 2026-12-12
 
 - All four commands report `vX.Y.Z YYYY-MM-DD` with `--version`. New projects and build records use the same format for `prism_version`. Existing projects with date-only versions remain readable without migration.

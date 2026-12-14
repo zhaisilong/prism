@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Render and compile a single note with the bundled Prism template (English base, Chinese layered on)."""
 
 from __future__ import annotations
@@ -7,8 +7,6 @@ import argparse
 import datetime as dt
 import os
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -19,7 +17,7 @@ from .build_support import (
     font_setup as portable_font_setup,
     project_version,
 )
-from .provenance import collect_build_info, write_build_info
+from .provenance import sha256_file, recorded_inputs, collect_build_info, write_build_info
 from .build_script import write_build_script
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 
@@ -45,13 +43,12 @@ def render_wrapped_document(
     title, skip_first_h1 = infer_title(source, content_text, title_override)
     body = render_note_blocks(content_text, skip_first_h1=skip_first_h1)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    chinese = bool(re.search(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]", title + content_text))
     replacements = {
-        # The generated date labels are Chinese even when the source, title,
-        # and filename are English. Always prepare CJK for wrapped notes.
-        "<<FONT_SETUP>>": portable_font_setup(engine, True),
+        "<<FONT_SETUP>>": portable_font_setup(engine, chinese),
         "<<PDF_TITLE>>": escape_text_segment(title),
         "<<TITLE>>": render_inline(title),
-        "<<META>>": render_inline(f"创建日期：{created}；更新日期：{updated}"),
+        "<<META>>": render_inline(f"创建日期：{created}；更新日期：{updated}" if chinese else f"Created: {created} | Updated: {updated}"),
         "<<BODY>>": body or r"\textit{No content.}",
     }
     for token, value in replacements.items():
@@ -139,9 +136,10 @@ def main(argv: list[str] | None = None) -> int:
             print("LaTeX warnings:", file=sys.stderr)
             print("\n".join(warnings[:20]), file=sys.stderr)
         info = collect_build_info(
-            workflow="notes-latex", engine=engine, inputs=(source,),
+            workflow="notes-latex", engine=engine, inputs=(source, *recorded_inputs(output.with_suffix(".fls"), source.parent)),
             root=source.parent, strict=args.strict, warnings=warnings,
         )
+        info["pdf_sha256"] = sha256_file(pdf)
         info_source = write_build_info(workdir / "build-info.json", info)
         publish_artifacts((
             Artifact(pdf, destination),

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Shared dependency, font, and build helpers for Prism workflows.
 
 Compilation is English-based (TeX Gyre fonts, English templates); Chinese is
@@ -12,6 +12,7 @@ import datetime as dt
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -88,9 +89,9 @@ def dependency_report(
     )
     rows = [f"engine: {selected or 'MISSING (xelatex or lualatex)'}"]
     ok = bool(selected and available_engines[selected])
-    commands = ("python3", "latexmk", selected) if selected else ("python3", "latexmk", *ENGINES)
+    commands = ("python3.13", "latexmk", selected) if selected else ("python3.13", "latexmk", *ENGINES)
     for command in commands:
-        path = shutil.which(command)
+        path = sys.executable if command == "python3.13" else shutil.which(command)
         rows.append(f"{command}: {path or 'MISSING'}")
         ok = ok and bool(path)
     kpsewhich = shutil.which("kpsewhich")

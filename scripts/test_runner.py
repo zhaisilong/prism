@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Run the full regression suite or a compiler-independent maintenance subset."""
 from __future__ import annotations
 

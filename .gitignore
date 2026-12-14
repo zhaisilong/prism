@@ -38,3 +38,6 @@ __pycache__/
 
 # Local author information.
 /authors.csv
+
+/.venv/
+/trash/

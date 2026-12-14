@@ -41,8 +41,8 @@ Prism is a single-repository local LaTeX workflow for notes, peer reviews and pa
 ## Verification
 
 ```bash
-scripts/test.sh --quick   # No TeX needed; CI covers Python 3.9–3.13
-scripts/test.sh --full    # Full toolchain; needs TeX Live
+scripts/test.sh --quick   # Run local checks without TeX
+scripts/test.sh --full    # Run the full suite with TeX Live and PDF tools
 ```
 
 For changes that affect PDFs, build synthetic fixtures in a temporary directory and visually inspect the first page and representative page breaks; cover confidentiality, bibliography resolution, keeping the old output on failure, and a clean source directory.

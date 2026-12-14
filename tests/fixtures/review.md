@@ -1,5 +1,7 @@
 Journal: Example Journal
-Review ID: MS-2026-001
+Journal Short: EXJ
+Short Title: sample_study
+Review Round: 1
 Paper Title: A deliberately long manuscript title for portable layout validation across engines
 Decision: Major Revision
 

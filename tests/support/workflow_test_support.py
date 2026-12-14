@@ -67,7 +67,7 @@ class WorkflowSupport:
         source = project / f"draft{suffix}"
         fixture = ROOT / "tests/fixtures" / ("review.md" if workflow == "reviewer-latex" else "note.md")
         shutil.copy2(fixture, source)
-        return source, source, project / "draft.pdf"
+        return source, source, project / ("exj-sample_study-r1-author.pdf" if workflow == "reviewer-latex" else "draft.pdf")
 
     def assert_no_intermediates(self, directory: Path):
         self.assertEqual(intermediates(directory), [])

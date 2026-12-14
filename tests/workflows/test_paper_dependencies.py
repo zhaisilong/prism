@@ -158,7 +158,7 @@ class PaperDependencyTests(WorkflowSupport, unittest.TestCase):
 
     def test_paper_dependencies_require_bibtex_even_when_other_tools_are_available(self):
         self.install_compiler()
-        (self.bin / "python3").symlink_to(sys.executable)
+        (self.bin / "python3.13").symlink_to(sys.executable)
         for command in ("pdflatex", "kpsewhich"):
             executable = self.bin / command
             executable.write_text(f"#!{sys.executable}\nprint('/tex/resource')\n")

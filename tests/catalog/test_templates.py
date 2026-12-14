@@ -42,7 +42,7 @@ class VersionTests(unittest.TestCase):
             env = os.environ.copy()
             env.update(PATH=temporary, PYTHONDONTWRITEBYTECODE="1")
             env.pop("PRISM_PROJECT_DIR", None)
-            Path(temporary, "python3").symlink_to(sys.executable)
+            Path(temporary, "python3.13").symlink_to(sys.executable)
             Path(temporary, "dirname").symlink_to(shutil.which("dirname"))
             expected = f"Prism {ROOT.joinpath('VERSION').read_text().strip()}\n"
             for wrapper in ("latex-note.sh", "latex-review.sh", "latex-paper.sh", "latex-templates.sh"):

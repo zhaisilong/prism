@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Write a reproducible build script that uses the local Prism project."""
 
 from __future__ import annotations

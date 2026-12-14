@@ -50,6 +50,10 @@ SECTION_ALIASES = {
         "confidential comment",
         "confidential comments",
         "confidential comments to editor",
+        "confidential notes to editor",
+        "confidential notes to the editor",
+        "confidential comments to the editor",
+        "confidential notes",
         "confidential comment to editor",
         "confidential",
         "private",
@@ -102,6 +106,9 @@ LABEL_ALIASES = {
     "journal abbreviation": "journal_short",
     "journal short": "journal_short",
     "journal short name": "journal_short",
+    "review round": "review_round",
+    "round": "review_round",
+    "short title": "short_title",
     "review id": "review_id",
     "reviewer id": "review_id",
     "review number": "review_id",
@@ -119,6 +126,8 @@ LABEL_ALIASES = {
 CHINESE_LABEL_ALIASES = {
     "journal": {"期刊", "期刊名称", "期刊名稱", "期刊名"},
     "journal_short": {"期刊简称", "期刊簡稱", "期刊缩写", "期刊縮寫", "期刊简写", "期刊簡寫"},
+    "review_round": {"审稿轮次", "審稿輪次", "轮次", "輪次"},
+    "short_title": {"英文短题", "英文短題", "短标题", "短標題"},
     "review_id": {"稿件编号", "稿件編號", "稿件号码", "稿件號碼", "稿件id", "论文编号", "論文編號", "稿号", "稿號", "审稿编号", "審稿編號"},
     "title": {"论文题目", "論文題目", "论文标题", "論文標題", "稿件标题", "稿件標題", "题目", "題目", "标题", "標題"},
     "decision": {"审稿建议", "審稿建議", "审稿决定", "審稿決定", "处理建议", "處理建議", "处理意见", "處理意見", "建议", "建議"},
@@ -161,7 +170,8 @@ class ReviewPoint:
 class Report:
     journal: str = "Journal not specified"
     journal_short: str = ""
-    review_id: str = "Not specified"
+    short_title: str = ""
+    review_round: str = ""
     title: str = "Untitled manuscript"
     decision: str = "Not specified"
     sections: dict[str, list[str]] = field(
@@ -181,7 +191,7 @@ def read_text(path: Path) -> str:
 
 
 def read_plain_text(path: Path) -> str:
-    for encoding in ("utf-8", "utf-8-sig", "latin-1"):
+    for encoding in ("utf-8-sig", "latin-1"):
         try:
             return path.read_text(encoding=encoding)
         except UnicodeDecodeError:
@@ -193,20 +203,29 @@ def read_docx(path: Path) -> str:
     try:
         from docx import Document
     except ImportError as exc:
-        raise SystemExit("DOCX input requires python-docx. Run with the Codex bundled Python runtime.") from exc
+        raise SystemExit("DOCX input requires python-docx. Run uv sync with Python 3.13.") from exc
 
     doc = Document(path)
     parts: list[str] = []
-    for paragraph in doc.paragraphs:
-        text = normalize_space(paragraph.text)
-        if text:
-            parts.append(text)
-    for table in doc.tables:
-        for row in table.rows:
-            cells = [normalize_space(cell.text) for cell in row.cells]
-            row_text = " | ".join(cell for cell in cells if cell)
-            if row_text:
-                parts.append(row_text)
+    from docx.table import Table
+
+    def extract(container):
+        for block in container.iter_inner_content():
+            if isinstance(block, Table):
+                for row in block.rows:
+                    cells = row.cells
+                    if len(cells) == 2 and not split_label_value(cells[0].text):
+                        label = cells[0].text.strip().rstrip(":：")
+                        pair = f"{label}: {cells[1].text.strip()}"
+                        if parse_metadata_line(pair) and "\n" not in pair:
+                            parts.append(pair)
+                            continue
+                    for cell in cells:
+                        extract(cell)
+            else:
+                parts.extend(line.strip() for line in block.text.splitlines() if line.strip())
+
+    extract(doc)
     return "\n\n".join(parts)
 
 
@@ -341,7 +360,9 @@ def parse_metadata_line(line: str) -> tuple[str, str] | None:
             fields.add(field)
         chinese_key = normalize_chinese_label(part)
         fields.update(name for name, aliases in CHINESE_LABEL_ALIASES.items() if chinese_key in aliases)
-    if len(fields) != 1:
+    if len(fields) > 1:
+        raise SystemExit("Ambiguous metadata label. Put each field on its own line.")
+    if not fields:
         return None
     value = normalize_space(raw_value.strip(" *"))
     return next(iter(fields)), value
@@ -350,6 +371,7 @@ def parse_metadata_line(line: str) -> tuple[str, str] | None:
 def parse_report(text: str) -> Report:
     report = Report()
     current = "overall"
+    header = True
 
     for raw_line in text.splitlines():
         stripped = raw_line.strip()
@@ -366,11 +388,32 @@ def parse_report(text: str) -> Report:
         if section != "notes" and unrecognized_confidential_label(stripped, label if pair else None):
             raise SystemExit("Unrecognized confidential or editor-only heading or label; use a recognized editor-only section before publishing.")
 
+        if current == "notes" and not (
+            section == "overall" and not pair and (
+                normalize_key(label) in ("comments to author", "comments to authors")
+                or normalize_chinese_label(label) in ("给作者的意见", "給作者的意見")
+            )
+        ):
+            report.sections["notes"].append(clean_content_line(raw_line))
+            continue
+
         metadata = parse_metadata_line(stripped)
+        if not metadata and (LABEL_ALIASES.get(normalize_key(label)) == "decision"
+                             or normalize_chinese_label(label) in CHINESE_LABEL_ALIASES["decision"]):
+            current, header = "notes", False
+            continue
         if metadata:
             if section == "notes":
                 raise SystemExit("Ambiguous confidential metadata label; separate editor-only comments from public manuscript metadata before publishing.")
             field_name, value = metadata
+            if header and field_name == "review_id":
+                continue
+            if not header or (field_name == "decision" and report.decision != "Not specified"):
+                if field_name == "decision":
+                    report.sections["notes"].append(clean_content_line(raw_line))
+                else:
+                    report.sections[current].append(clean_content_line(raw_line))
+                continue
             if value and getattr(report, field_name) in {
                 "",
                 "Journal not specified",
@@ -380,6 +423,7 @@ def parse_report(text: str) -> Report:
                 setattr(report, field_name, value)
             continue
 
+        header = False
         if section:
             current = section
             if pair and pair[1]:
@@ -404,9 +448,10 @@ def apply_overrides(report: Report, args: argparse.Namespace) -> None:
     for attr, value in {
         "journal": args.journal,
         "journal_short": args.journal_short,
-        "review_id": args.review_id,
+        "review_round": args.review_round,
+        "short_title": args.short_title,
         "title": args.title,
         "decision": args.decision,
     }.items():
-        if value:
+        if value is not None:
             setattr(report, attr, value)

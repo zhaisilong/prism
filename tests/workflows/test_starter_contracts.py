@@ -2,7 +2,7 @@
 
 The fixture records file names and key metadata, not whole-file hashes, so editing
 template prose does not require regenerating it. Regenerate after an intentional
-change with: python3 -B tests/workflows/test_starter_contracts.py --write
+change with: python3.13 -B tests/workflows/test_starter_contracts.py --write
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Shared launcher for the root wrappers: prism_run.py {note|review|paper} [ARGS...]."""
 from __future__ import annotations
 

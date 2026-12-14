@@ -1,16 +1,17 @@
 # Development and verification
 
 ```bash
+uv sync --locked --python 3.13 --extra pdf
 scripts/test.sh --quick   # No TeX needed: catalog, initialization, rendering, privacy, failure protection
 scripts/test.sh --full    # Full suite; needs LaTeX and PDF tools. Run before committing
 ```
 
-CI (`.github/workflows/test.yml`) runs the quick suite on Python 3.9 through 3.13 and the full suite in a pinned TeX Live container.
+Run these commands locally from the repository root. Before running the full suite, check the TeX installation with `scripts/latex-paper.sh --check-deps` and confirm that `pdftotext` is on your `PATH`. Tests that need it are skipped when it is missing.
 
 - **Test groups:** `catalog` (template catalog), `journals` (journal templates), `workflows` (build workflows), `security` (skill installation) and `core` (test runner). Shared helpers live in `tests/support/` and synthetic material in `tests/fixtures/`.
 - **Registering a new test module:** add it to `tests/support/quick_suite.py` as either quick or full-only. Tests that run real builds belong in the full suite.
-- **Adding a template:** follow the maintenance steps in [template registry and compatibility](template-registry.md), then run `scripts/latex-templates.sh --validate` and `python3 -B scripts/sync-template-docs.py --write`.
-- **Starter contracts:** `tests/fixtures/starter-contracts.json` records the file names and key metadata generated for each template, article type and language. After an intentional change, regenerate it with `python3 -B tests/workflows/test_starter_contracts.py --write`.
+- **Adding a template:** follow the maintenance steps in [template registry and compatibility](template-registry.md), then run `scripts/latex-templates.sh --validate` and `python3.13 -B scripts/sync-template-docs.py --write`.
+- **Starter contracts:** `tests/fixtures/starter-contracts.json` records the file names and key metadata generated for each template, article type and language. After an intentional change, regenerate it with `python3.13 -B tests/workflows/test_starter_contracts.py --write`.
 - **Conventions:** see [Language policy](../DECISIONS.md#language-policy). Every substantive change updates `CHANGELOG.md` and, on release, `VERSION`; a test keeps the two consistent.
 
 ## Documentation languages

@@ -178,7 +178,7 @@ class BilingualTests(unittest.TestCase):
 
     def test_chinese_review_separates_editor_material_and_blocks_unknown_labels(self):
         self.require_real_tex()
-        source = self.root / "review.md"
+        source = self.root / "exj-sample_study-r1.md"
         source.write_text("期刊：Example Journal\n稿件标题：中文与 English 标题\n## 总体意见\n作者可以看到 AuthorVisible。\n## 主要问题\n请补充细节。\n## 给编辑的保密意见\nEditorOnlySentinel 保密文字。\n", encoding="utf-8")
         for no_compile in (True, False):
             with self.subTest(no_compile=no_compile):
@@ -192,8 +192,8 @@ class BilingualTests(unittest.TestCase):
                 result = self.cli(REVIEW, *args)
                 self.assert_success(result)
                 suffix = ".tex" if no_compile else ".pdf"
-                author = output / f"review{suffix}"
-                editor = output / f"review_editor_notes{suffix}"
+                author = output / f"exj-sample_study-r1-author{suffix}"
+                editor = output / f"exj-sample_study-r1-editor{suffix}"
                 author_text = author.read_text() if no_compile else self.text_of(author)
                 editor_text = editor.read_text() if no_compile else self.text_of(editor)
                 self.assertIn("AuthorVisible", author_text)
@@ -204,7 +204,7 @@ class BilingualTests(unittest.TestCase):
             suffix = ".tex" if no_compile else ".pdf"
             output = self.root / ("blocked-tex" if no_compile else "blocked-pdf")
             output.mkdir()
-            existing = output / f"review{suffix}"
+            existing = output / f"exj-sample_study-r1-author{suffix}"
             existing.write_bytes(b"original output")
             args = [source, "--outdir", output, "--no-build-script"]
             if no_compile:
@@ -212,9 +212,9 @@ class BilingualTests(unittest.TestCase):
             result = self.cli(REVIEW, *args)
             self.assertNotEqual(result.returncode, 0, result.stdout)
             self.assertEqual(existing.read_bytes(), b"original output")
-            self.assertFalse((output / f"review_editor_notes{suffix}").exists())
+            self.assertFalse((output / f"exj-sample_study-r1-editor{suffix}").exists())
 
-    def test_note_english_body_with_generated_chinese_date_and_title(self):
+    def test_note_dates_follow_body_and_title(self):
         self.require_real_tex()
         source = self.root / "english-note.md"
         source.write_text("Plain English body and an equation $x=1$.\n", encoding="utf-8")
@@ -223,8 +223,8 @@ class BilingualTests(unittest.TestCase):
             result = self.cli(NOTE, source, "--out", output, "--strict", "--no-build-script", *options)
             self.assert_success(result)
             text = self.text_of(output)
-            self.assertIn("创建日期", text)
-            self.assertIn("更新日期", text)
+            self.assertIn("创建日期" if options else "Created", text)
+            self.assertIn("更新日期" if options else "Updated", text)
             if options:
                 self.assertIn("中文标题", text)
             self.assert_clean(source.parent)
@@ -291,12 +291,12 @@ class BilingualTests(unittest.TestCase):
     def test_editor_heading_aliases_keep_private_material_separate(self):
         for index, heading in enumerate(("给编者的意见", "致编者的保密意见", "给主编的意见", "給主編的保密意見")):
             with self.subTest(heading=heading):
-                source = self.root / f"alias-{index}.md"
+                source = self.root / f"exj-sample_{index}-r1.md"
                 source.write_text(f"## 总体意见\nAuthorVisible\n## {heading}\nEditorOnlySentinel\n", encoding="utf-8")
                 result = self.cli(REVIEW, source, "--no-compile", "--no-build-script")
                 self.assert_success(result)
-                author = source.with_suffix(".tex").read_text()
-                editor = source.with_name(source.stem + "_editor_notes.tex").read_text()
+                author = source.with_name(source.stem + "-author.tex").read_text()
+                editor = source.with_name(source.stem + "-editor.tex").read_text()
                 self.assertIn("AuthorVisible", author)
                 self.assertNotIn("EditorOnlySentinel", author)
                 self.assertIn("EditorOnlySentinel", editor)

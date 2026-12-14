@@ -49,12 +49,11 @@ class RendererTests(unittest.TestCase):
             enforce_strict("Overfull \\hbox (5.0pt too wide)")
         enforce_strict("Overfull \\hbox (5.0pt too wide)", overfull_limit=6.0)
 
-    def test_reviewer_default_basename_is_portable(self):
-        self.assertEqual(
-            self.reviewer.default_basename(Path("review draft 中文.md")),
-            "review-draft",
-        )
-        self.assertEqual(self.reviewer.default_basename(Path("中文.md")), "review")
+    def test_reviewer_name_requires_an_explicit_identity(self):
+        report = self.reviewer.parse_report("")
+        with self.assertRaises(SystemExit):
+            self.reviewer.review_name(Path("中文.md"), report)
+        self.assertEqual(self.reviewer.review_name(Path("jcim-binding_model-r1.md"), report), "jcim-binding_model-r1")
 
     def test_workflows_share_build_and_font_helpers(self):
         paper = load_module("paper")

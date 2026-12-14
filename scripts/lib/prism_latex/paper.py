@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Initialize or compile a portable academic LaTeX manuscript (English base, Chinese layered on)."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from .build_support import (
 )
 from .build_script import write_build_script
 from .build_support import DEFAULT_OVERFULL_LIMIT
-from .provenance import collect_build_info, recorded_inputs, write_build_info
+from .provenance import sha256_file, collect_build_info, recorded_inputs, write_build_info
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
 from .catalog import (
@@ -176,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
                 workflow="paper-latex", engine=engine, inputs=[main_path, *recorded_inputs(workdir / f"{main_path.stem}.fls", paper_dir)],
                 root=paper_dir, strict=args.strict, warnings=result.warnings,
             )
+            info["pdf_sha256"] = sha256_file(result.pdf)
             info_source = write_build_info(workdir / "build-info.json", info)
             publish_artifacts((
                 Artifact(result.pdf, destination),

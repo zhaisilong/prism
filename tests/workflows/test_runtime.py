@@ -143,27 +143,26 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(artifacts[0].destination.read_bytes(), b"old author")
 
     def test_reviewer_dual_tex_publication_rolls_back_without_tex_lookup(self):
-        draft = self.root / "draft.md"
+        draft = self.root / "jcim-binding_model-r1.md"
         draft.write_text("# Synthetic review\n\n## Overall\nPublic assessment.\n\n## 给编辑的保密意见\nSynthetic private marker.\n")
         author = self.root / "author.tex"
-        editor = self.root / "author_editor_notes.tex"
-        author.write_text("old author")
-        editor.write_text("old editor")
+        editor = self.root / "author-editor.tex"
+        reviewer.main([str(draft), "--no-compile", "--out", str(author)])
+        old_author, old_editor = author.read_bytes(), editor.read_bytes()
+        draft.write_text(draft.read_text().replace("Public assessment.", "New public text."))
         artifacts = [Artifact(draft, author), Artifact(draft, editor)]
         with self.fail_second_replace(artifacts):
             with mock.patch.object(reviewer, "choose_engine", side_effect=AssertionError("TeX lookup")):
                 with self.assertRaises(OSError):
                     reviewer.main([str(draft), "--no-compile", "--out", str(author)])
-        self.assertEqual(author.read_text(), "old author")
-        self.assertEqual(editor.read_text(), "old editor")
+        self.assertEqual(author.read_bytes(), old_author)
+        self.assertEqual(editor.read_bytes(), old_editor)
 
     def test_reviewer_dual_pdf_publication_rolls_back_after_both_compile(self):
-        draft = self.root / "draft.md"
+        draft = self.root / "jcim-binding_model-r1.md"
         draft.write_text("## Overall\nPublic assessment.\n\n## Confidential comments to editor\nSynthetic private marker.\n")
         author = self.root / "author.pdf"
-        editor = self.root / "author_editor_notes.pdf"
-        author.write_bytes(b"old author")
-        editor.write_bytes(b"old editor")
+        editor = self.root / "author-editor.pdf"
         artifacts = [Artifact(draft, author), Artifact(draft, editor)]
         compiled = []
 
@@ -173,14 +172,19 @@ class RuntimeTests(unittest.TestCase):
             output.write_bytes(path.read_bytes())
             return output, ""
 
+        with mock.patch.object(reviewer, "choose_engine", return_value="xelatex"), mock.patch.object(reviewer, "compile_tex", side_effect=compile_tex):
+            reviewer.main([str(draft), "--out", str(author), "--no-build-script"])
+        old_author, old_editor = author.read_bytes(), editor.read_bytes()
+        draft.write_text(draft.read_text().replace("Public assessment.", "New public text."))
+        compiled.clear()
         with self.fail_second_replace(artifacts):
             with mock.patch.object(reviewer, "choose_engine", return_value="xelatex"):
                 with mock.patch.object(reviewer, "compile_tex", side_effect=compile_tex):
                     with self.assertRaises(OSError):
                         reviewer.main([str(draft), "--out", str(author)])
         self.assertEqual(len(compiled), 2)
-        self.assertEqual(author.read_bytes(), b"old author")
-        self.assertEqual(editor.read_bytes(), b"old editor")
+        self.assertEqual(author.read_bytes(), old_author)
+        self.assertEqual(editor.read_bytes(), old_editor)
 
 
 if __name__ == "__main__":

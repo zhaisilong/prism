@@ -75,12 +75,15 @@ def _tool_line(value: str | None) -> str | None:
 
 
 def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
-    """Return project files that the compiler actually read, from a ``-recorder`` ``.fls`` file."""
-    if not fls_path.is_file():
-        return []
+    """Read TeX recorder inputs and the separate BibTeX dependency records."""
+
     root = root.resolve()
     found: list[Path] = []
-    for line in fls_path.read_text(encoding="utf-8", errors="replace").splitlines():
+    def lines(suffix):
+        path = fls_path.with_suffix(suffix)
+        return path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else ()
+
+    for line in lines(".fls"):
         if not line.startswith("INPUT "):
             continue
         candidate = Path(line[6:].strip())
@@ -92,7 +95,21 @@ def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
             continue
         if root in candidate.parents and candidate.is_file():
             found.append(candidate)
-    return found
+    # BibTeX runs separately from TeX and its inputs rarely appear in .fls.
+    dependencies = []
+    for line in lines(".fdb_latexmk"):
+        match = re.match(r'^\s+"([^"]+\.(?:bib|bst))"\s', line, re.I)
+        if match:
+            dependencies.append(match[1])
+    for line in lines(".blg"):
+        match = re.match(r"^(?:Database file #\d+|The style file): (.+\.(?:bib|bst))$", line)
+        if match and not any(Path(dep).name == Path(match[1]).name for dep in dependencies):
+            dependencies.append(match[1])
+    for item in dependencies:
+        candidate = (root / item).resolve()
+        if candidate.is_file() and (candidate.is_relative_to(root) or not candidate.is_relative_to(fls_path.parent.resolve())):
+            found.append(candidate)
+    return list(dict.fromkeys(found))
 
 
 def _font_records(engine: str) -> dict[str, dict[str, str]]:

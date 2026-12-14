@@ -108,7 +108,7 @@ class CatalogTests(unittest.TestCase):
     def test_query_is_offline_and_needs_neither_tex_nor_project_metadata(self):
         tools = self.root / "only Python and shell utilities"
         tools.mkdir()
-        for name, path in (("python3", sys.executable), ("dirname", shutil.which("dirname")),
+        for name, path in (("python3.13", sys.executable), ("dirname", shutil.which("dirname")),
                            ("bash", "/bin/bash")):
             self.assertIsNotNone(path)
             (tools / name).symlink_to(path)

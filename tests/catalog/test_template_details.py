@@ -90,7 +90,8 @@ class TemplateDetailsTests(TemplateSupport, unittest.TestCase):
         self.assertIs(paper.execute_build, notes.execute_build)
         self.assertIs(paper.execute_build, reviewer.execute_build)
         self.assertIs(paper.publish_artifacts, notes.publish_artifacts)
-        self.assertIs(paper.publish_artifacts, reviewer.publish_artifacts)
+        from prism_latex import review_outputs
+        self.assertIs(paper.publish_artifacts, review_outputs.publish_artifacts)
 
 
 if __name__ == "__main__":

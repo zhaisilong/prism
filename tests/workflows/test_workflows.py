@@ -33,18 +33,18 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
                 shutil.copy2(ROOT / "tests/fixtures/review.md", source)
                 options = [str(source), "--no-compile", "--no-build-script"]
                 if layout == "default":
-                    author = source_dir / "review-draft.tex"
+                    author = source_dir / "exj-sample_study-r1-author.tex"
                 elif layout == "outdir":
                     final_dir = self.root / "exported tex"
-                    author = final_dir / "review-draft.tex"
+                    author = final_dir / "exj-sample_study-r1-author.tex"
                     options.extend(["--outdir", str(final_dir)])
                 else:
-                    requested = self.root / "explicit outputs" / ("author.tex" if layout == "out-tex" else "author.pdf")
+                    requested = self.root / "explicit outputs" / layout / ("author.tex" if layout == "out-tex" else "author.pdf")
                     author = requested.with_suffix(".tex")
                     options.extend(["--out", str(requested), "--outdir", str(self.root / "unused outdir")])
                 result = self.run_cli("reviewer-latex", options)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                editor = author.with_name(f"{author.stem}_editor_notes.tex")
+                editor = author.with_name(f"{author.stem.removesuffix('-author')}-editor.tex")
                 self.assertTrue(author.is_file(), result.stdout)
                 self.assertTrue(editor.is_file(), result.stdout)
                 self.assertNotIn("This sentence is confidential", author.read_text(encoding="utf-8"))
@@ -95,7 +95,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
     def test_editor_compilation_failure_preserves_both_published_pdfs(self):
         self.install_compiler()
         cli_input, source, destination = self.make_source("reviewer-latex")
-        editor = destination.with_name("draft_editor_notes.pdf")
+        editor = destination.with_name("exj-sample_study-r1-editor.pdf")
         destination.write_bytes(b"previous author PDF")
         editor.write_bytes(b"previous confidential PDF")
         result = self.run_cli("reviewer-latex", [str(cli_input), "--no-build-script"], mode="editor-failure")
@@ -112,13 +112,13 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
         final_dir = self.root / "published output"
         result = self.run_cli("reviewer-latex", [str(cli_input), "--outdir", str(final_dir), "--no-build-script"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual({path.name for path in final_dir.iterdir()}, {"draft.pdf", "draft_editor_notes.pdf", "draft.build-info.json"})
+        self.assertEqual({path.name for path in final_dir.iterdir()}, {".prism", "exj-sample_study-r1-author.pdf", "exj-sample_study-r1-editor.pdf", "exj-sample_study-r1-author.build-info.json"})
         explicit = self.root / "custom" / "report.pdf"
         unused = self.root / "unused final dir"
         result = self.run_cli("reviewer-latex", [str(cli_input), "--outdir", str(unused), "--out", str(explicit), "--no-build-script"])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(explicit.read_bytes(), b"new PDF from stub")
-        self.assertEqual(explicit.with_name("report_editor_notes.pdf").read_bytes(), b"new PDF from stub")
+        self.assertEqual(explicit.with_name("report-editor.pdf").read_bytes(), b"new PDF from stub")
         self.assertFalse((unused / "draft.pdf").exists())
         for call in self.compiler_calls():
             self.assertTrue(Path(call["outdir"]).is_relative_to(self.work))
@@ -186,7 +186,7 @@ class WorkflowTests(WorkflowSupport, unittest.TestCase):
         self.install_compiler()
         (self.bin / "pdflatex").write_text(f"#!{sys.executable}\n")
         (self.bin / "pdflatex").chmod(0o755)
-        for name, executable in (("python3", sys.executable), ("bash", "/bin/bash"), ("dirname", shutil.which("dirname"))):
+        for name, executable in (("python3.13", sys.executable), ("bash", "/bin/bash"), ("dirname", shutil.which("dirname"))):
             (self.bin / name).symlink_to(executable)
         project, _, destination = self.make_source("paper-latex")
         metadata = project / "prism-template.json"

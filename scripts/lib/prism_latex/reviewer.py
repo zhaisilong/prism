@@ -1,17 +1,14 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Convert reviewer-report drafts to a compact LaTeX report and optional PDF."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
-import os
 import re
 import shutil
-import subprocess
 import sys
-import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from .build_support import (
@@ -22,9 +19,10 @@ from .build_support import (
     project_version,
     warning_summary,
 )
-from .provenance import collect_build_info, write_build_info
+from .review_outputs import destinations, publish_review, review_name
+from .provenance import sha256_file, collect_build_info, write_build_info
 from .build_script import write_build_script
-from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
+from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "reviewer-latex"
@@ -258,10 +256,10 @@ def journal_short_name(journal: str) -> str:
     return JOURNAL_SHORT_NAMES.get(normalized, journal)
 
 
-def render_font_setup(report: Report, engine: str) -> str:
+def render_font_setup(report: Report, engine: str, editor: bool) -> str:
     all_text = "\n".join(
-        [report.journal, report.journal_short, report.review_id, report.title, report.decision]
-        + [line for lines in report.sections.values() for line in lines]
+        [report.journal, report.journal_short, report.review_round, report.title, report.decision if editor else ""]
+        + [line for key, lines in report.sections.items() if editor or key != "notes" for line in lines]
     )
     return font_setup(engine, has_cjk(all_text))
 
@@ -270,17 +268,21 @@ def render_template(
     report: Report, date: str, report_title: str, body_sections: str, engine: str
 ) -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    editor = report_title.startswith("Confidential")
+    decision_row = ""
+    if editor and report.decision != "Not specified":
+        decision_row = '\\metalabel{Decision} & \\textbf{\\color{accent}<<DECISION>>} \\\\'.replace("<<DECISION>>", inline_latex(report.decision))
     journal_short = report.journal_short or journal_short_name(report.journal)
 
     replacements = {
-        "<<FONT_SETUP>>": render_font_setup(report, engine),
+        "<<FONT_SETUP>>": render_font_setup(report, engine, editor),
         "<<REPORT_TITLE>>": inline_latex(report_title),
         "<<DOCUMENT_MARK>>": "Confidential" if report_title.startswith("Confidential") else "",
         "<<JOURNAL>>": inline_latex(report.journal),
         "<<JOURNAL_SHORT>>": inline_latex(journal_short),
-        "<<REVIEW_ID>>": inline_latex(report.review_id),
+        "<<ROUND>>": inline_latex(report.review_round),
         "<<TITLE>>": inline_latex(report.title),
-        "<<DECISION>>": inline_latex(report.decision),
+        "<<DECISION_ROW>>": decision_row,
         "<<DATE>>": inline_latex(date),
         "<<BODY_SECTIONS>>": body_sections,
     }
@@ -304,9 +306,9 @@ def render_report(report: Report, date: str, engine: str = "xelatex") -> str:
 
 def render_editor_notes(report: Report, date: str, engine: str = "xelatex") -> str | None:
     notes = render_lines(report.sections["notes"], "")
-    if not notes:
+    if not notes and report.decision == "Not specified":
         return None
-    body_sections = "\\reportsection{Confidential Notes to Editor}\n" + notes
+    body_sections = "\\reportsection{Comments}\n" + notes if notes else ""
     return render_template(report, date, "Confidential Notes to Editor", body_sections, engine)
 
 
@@ -332,7 +334,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--basename", help="Output base name without extension.")
     parser.add_argument("--journal", help="Journal name override.")
     parser.add_argument("--journal-short", help="Short journal name for the page header.")
-    parser.add_argument("--review-id", help="Review or manuscript ID override.")
+    parser.add_argument("--round", dest="review_round", help="Positive review round.")
+    parser.add_argument("--short-title", help="Stable English short title for filenames.")
     parser.add_argument("--title", help="Paper title override.")
     parser.add_argument("--decision", help="Decision/recommendation override.")
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Printed date, default: today.")
@@ -347,18 +350,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def default_basename(input_path: Path) -> str:
-    normalized = re.sub(r"[^A-Za-z0-9._-]+", "-", input_path.stem).strip("._-")
-    return normalized or "review"
-
-
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     if args.check_deps:
         ok, rows = dependency_report(
             args.engine, ("fancyhdr.sty", "tabularx.sty")
         )
-        rows.append(f"DOCX input: {'python-docx available' if shutil.which('python3') and _module_available('docx') else 'optional python-docx missing'}")
+        rows.append(f"DOCX input: {'python-docx available' if _module_available('docx') else 'python-docx missing'}")
         rows.append(f"PDF input: {'available' if _module_available('pypdf') or shutil.which('pdftotext') else 'optional pypdf/pdftotext missing'}")
         print("\n".join(rows))
         return 0 if ok else 1
@@ -374,29 +372,17 @@ def main(argv: list[str] | None = None) -> int:
     engine = (
         "xelatex" if args.engine == "auto" else args.engine
     ) if args.no_compile else choose_engine(args.engine)
-    basename = args.basename or default_basename(input_path)
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", basename):
-        raise SystemExit("--basename must contain only letters, digits, dot, underscore, and hyphen.")
-    if args.out:
-        destination = args.out.expanduser().resolve()
-    else:
-        output_dir = args.outdir.expanduser().resolve() if args.outdir else input_path.parent
-        output_stem = f"{basename}_review" if input_path.suffix.lower() == ".pdf" else basename
-        destination = output_dir / f"{output_stem}.pdf"
-    if args.no_compile:
-        destination = destination.with_suffix(".tex")
-    editor_destination = destination.with_name(
-        f"{destination.stem}_editor_notes{destination.suffix}"
-    )
-    if input_path in (destination, editor_destination):
-        raise SystemExit("The output paths must not replace the input file.")
+    report = parse_report(read_text(input_path))
+    apply_overrides(report, args)
+    identity = review_name(input_path, report)
+    basename = args.basename or identity
+    if not re.fullmatch(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", basename):
+        raise SystemExit("Use lowercase English fields for --basename.")
+    destination, editor_destination = destinations(input_path, basename, args)
 
     workspace = Workspace("prism-review-latex.", keep=args.keep_work)
     outdir = workspace.path
     try:
-        text = read_text(input_path)
-        report = parse_report(text)
-        apply_overrides(report, args)
         tex_path = outdir / f"{basename}.tex"
         tex_path.write_text(render_report(report, args.date, engine), encoding="utf-8")
         editor_notes_tex = render_editor_notes(report, args.date, engine)
@@ -408,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
             artifacts = [Artifact(tex_path, destination)]
             if editor_notes_path:
                 artifacts.append(Artifact(editor_notes_path, editor_destination))
-            publish_artifacts(artifacts)
+            publish_review(input_path, identity, artifacts, editor_destination)
             for artifact in artifacts:
                 print(f"Wrote TeX: {artifact.destination}")
             return 0
@@ -435,21 +421,20 @@ def main(argv: list[str] | None = None) -> int:
             workflow="reviewer-latex", engine=engine, inputs=(input_path,),
             root=input_path.parent, strict=args.strict, warnings=warnings,
         )
+        info["pdf_sha256"] = sha256_file(pdf_path)
         artifacts.append(Artifact(write_build_info(outdir / "build-info.json", info), build_info_path(destination)))
-        publish_artifacts(artifacts)
+        publish_review(input_path, identity, artifacts, editor_destination)
         for artifact in artifacts:
             if artifact.destination.suffix == ".pdf":
                 print(f"Wrote PDF: {artifact.destination}")
-        if not editor_notes_pdf and editor_destination.exists():
-            print("Warning: an older editor-notes PDF exists beside the output; it was not removed.", file=sys.stderr)
-        if not args.no_build_script:
+        if not args.no_build_script and args.decision is None:
             script_options = ["--engine", args.engine, "--date", args.date, "--basename", basename]
             for option, value in (
                 ("--journal", args.journal),
                 ("--journal-short", args.journal_short),
-                ("--review-id", args.review_id),
+                ("--short-title", args.short_title),
+                ("--round", args.review_round),
                 ("--title", args.title),
-                ("--decision", args.decision),
             ):
                 if value is not None:
                     script_options.extend([option, value])

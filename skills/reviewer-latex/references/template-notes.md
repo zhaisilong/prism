@@ -10,11 +10,12 @@ A metadata line consists of a recognized English or Chinese label, `:` or `：`,
 | --- | --- |
 | Journal | `Journal`, `期刊`, `期刊名称` |
 | Running-head abbreviation | `Journal abbreviation`, `Journal short`, `Journal short name`, `期刊简称`, `期刊缩写` |
-| Manuscript or review ID | `Review ID`, `Reviewer ID`, `Review number`, `Manuscript number`, `Manuscript ID`, `MS number`, `稿件编号`, `审稿编号` |
+| Review round | `Review Round`, `Round`, `审稿轮次`, `轮次` |
+| English short title | `Short Title`, `英文短题`, `短标题` |
 | Title | `Paper title`, `Manuscript title`, `Manuscript`, `Title`, `论文标题`, `稿件标题`, `标题` |
 | Recommendation | `Decision`, `Recommendation`, `建议`, `处理建议`, `审稿建议` |
 
-The first non-empty recognized value is used, and metadata options given explicitly on the command line take precedence over parsed values. Missing fields keep an obvious "not specified" placeholder; never invent a journal, title, ID or recommendation. `--date` sets the printed date independently of the source metadata.
+Put metadata before sections and body text. Command options override header metadata, followed by fields from a structured filename. Supply a journal abbreviation, English short title and positive integer round. Legacy manuscript ID labels are ignored in the header. Keep identifiers in the text only when the reviewer supplied them for that audience. `--date` sets the printed date.
 
 ## Heading aliases
 
@@ -25,13 +26,13 @@ The first non-empty recognized value is used, and metadata options given explici
 
 Matching ignores common heading markers and punctuation, and also accepts singular forms of comment, concern and issue, as well as mixed Chinese–English headings. An unrecognized ordinary heading stays in the current section, so check its placement before delivery. An unrecognized confidential or editor-only label, or ambiguous confidential metadata, aborts the export; confirm the audience with the user before changing such a label. Note in particular that a section titled `Notes` is confidential editor material.
 
-Major and Minor items are numbered continuously. Editor-only comments never enter the author-facing report; they are written to a separate `_editor_notes` file.
+Major and Minor items are numbered continuously. Decisions and recommendations are confidential even without a separate notes section. In a private section, metadata-like lines and general headings stay private. Only an explicit `Comments to Authors` or `给作者的意见` heading resumes the author report.
 
 ## Output
 
-The default output directory is the input file's directory. `--outdir` selects another final output directory, and `--out` overrides the author version's output path; the companion editor notes use that output's file name plus `_editor_notes`.
+For `jcim-binding_model-r1.md` the default outputs are `jcim-binding_model-r1-author.pdf` and, when needed, `jcim-binding_model-r1-editor.pdf`. `--outdir` selects a directory. `--basename` changes the shared prefix. `--out` specifies the author file and takes precedence. `--no-compile` exports TeX with the same audience suffixes. `--decision` suppresses rebuild script generation to keep the recommendation private.
 
-For PDF input, the author version's default file name gets a `_review` suffix to protect the source PDF. `--no-compile` writes archival TeX instead of a PDF and needs no compiler; in this mode the suffix of an explicit `--out` path is changed to `.tex`. Use `--basename` for a portable output name; it accepts only letters, digits, dots, underscores and hyphens, and must start with a letter or digit. Every successful build also writes `<name>.build-info.json` next to the PDF to record the build environment.
+Keep `.prism/` with the local project. It records ownership and output hashes. An unknown, edited or conflicting output stops publication. When private material disappears, the next successful export of that format moves its verified editor copy to the repository's ignored `trash/`. Share only the verified audience-specific PDF.
 
 ## Style
 

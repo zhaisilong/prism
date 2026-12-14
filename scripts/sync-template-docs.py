@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Check or explicitly regenerate the template table and count blocks from the catalog."""
 
 from __future__ import annotations

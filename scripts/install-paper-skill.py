@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python3.13
 """Install a small Codex paper-latex entry pointing to this Prism checkout."""
 
 from __future__ import annotations
