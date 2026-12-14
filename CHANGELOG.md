@@ -6,6 +6,11 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.0 2026-12-14
+
+- Added prism init, build, templates and doctor with pinned template names, project TOML settings and local file, syntax and citation checks.
+- Unified English naming guidance and repository-backed shortcuts for notes, reviews and manuscripts. Backups and retired files go to the ignored trash directory.
+
 ## v0.4.0 2026-12-14
 
 - Removed the GitHub Actions workflow for pull requests and pushes to `main`. Both test suites remain available locally through `scripts/test.sh`.

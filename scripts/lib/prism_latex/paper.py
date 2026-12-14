@@ -45,10 +45,10 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--article-type", choices=article_type_choices(), help="Content profile for multi-type templates, with --init or --check-deps; defaults are shown in the catalog")
     result.add_argument("--template-source", metavar="PATH", type=Path, help="Explicit local official package/folder override; default initialization is offline")
     result.add_argument("--language", choices=("bilingual", "english"), help="Language profile for initialization or dependency preview (default for new projects: bilingual)")
-    result.add_argument("--main", default="main.tex", help="Main TeX path relative to PAPER_DIR")
+    result.add_argument("--main", help="Main TeX path relative to PAPER_DIR")
     result.add_argument("--out", type=Path, help="Output PDF path")
-    result.add_argument("--engine", choices=("auto", "xelatex", "lualatex", "pdflatex"), default="auto")
-    result.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
+    result.add_argument("--engine", choices=("auto", "xelatex", "lualatex", "pdflatex"), help="TeX engine override")
+    result.add_argument("--strict", action=argparse.BooleanOptionalAction, help="Fail on missing glyphs, unresolved references, or overfull boxes")
     result.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
     result.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     result.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages")
@@ -73,6 +73,8 @@ def resolve_main(paper_dir: Path, relative: str) -> Path:
 def main(argv: list[str] | None = None) -> int:
     argument_parser = parser()
     args = argument_parser.parse_args(argv)
+    if not args.paper_dir:
+        args.engine = args.engine or "auto"
     if args.group_by is not None and not args.list_templates:
         argument_parser.error("--group-by requires --list-templates.")
     if args.list_templates:
@@ -106,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     if paper_dir is not None and not paper_dir.is_dir():
         raise SystemExit(f"Paper directory not found: {paper_dir}")
     project = load_project_config(paper_dir) if paper_dir and not selected_template else None
+    args.engine = args.engine or (project.engine if project else "auto")
+    if project:
+        args.main = args.main or project.main
+        if args.strict is None:
+            args.strict = project.strict
     template = selected_template or (project.template if project else None)
     if args.check_deps and paper_dir is None and template is None:
         template = "prism"
@@ -177,6 +184,8 @@ def main(argv: list[str] | None = None) -> int:
                 root=paper_dir, strict=args.strict, warnings=result.warnings,
             )
             info["pdf_sha256"] = sha256_file(result.pdf)
+            if project.pinned:
+                info["template"] = project.pinned
             info_source = write_build_info(workdir / "build-info.json", info)
             publish_artifacts((
                 Artifact(result.pdf, destination),
@@ -187,6 +196,8 @@ def main(argv: list[str] | None = None) -> int:
                 script_options = ["--main", args.main, "--engine", args.engine]
                 if args.strict:
                     script_options.append("--strict")
+                elif project.strict:
+                    script_options.append("--no-strict")
                 if args.overfull_limit != DEFAULT_OVERFULL_LIMIT:
                     script_options.extend(["--overfull-limit", str(args.overfull_limit)])
                 legacy_xe_override = (

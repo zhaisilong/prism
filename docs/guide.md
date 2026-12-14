@@ -7,8 +7,8 @@ If you use a Prism workspace, first link your research directories as described 
 ## Notes and reviews
 
 ```bash
-scripts/latex-note.sh projects/Notes/note.md --strict
-scripts/latex-review.sh projects/Reviews/Others/draft.md --strict
+prism build projects/Notes/binding_analysis-20261214.md --as note --strict
+prism build projects/Reviews/jcim-binding_model/jcim-binding_model-r1.md --as review --strict
 ```
 
 A review draft may contain comments meant only for the editor. Before sending the author version, confirm that confidential sections appear only in the separate editor file. Use `--no-compile` to export TeX without building a PDF.
@@ -27,37 +27,23 @@ Prism starts from each target journal's English manuscript structure and layout,
 
 You can also simply ask Codex (or another coding agent with the skill installed):
 
-> Use $paper-latex to create a paper from the Nature template in `projects/Papers/my-paper` and compile it.
+> Use $paper-latex to create a paper from the Nature template in `projects/Papers/peptide_affinity` and compile it.
 
-Before the first use, run `python3 scripts/install-paper-skill.py` from a full clone of the repository to install the skill entry (see the [installation guide](install.md)).
+Before the first use, run `.venv/bin/python scripts/install-paper-skill.py` from a full clone of the repository to install the skill entry (see the [installation guide](install.md)).
 
 To do it yourself, follow the three steps below from the Prism root directory.
 
 ## 1. Choose a template and create the project
 
-List the templates grouped by publisher, along with the article types each journal supports:
+Use lowercase English words joined by underscores within a field. Hyphens separate fields. The format is `journal-type-vYYYYMMDD`. Omit the date to select the current default. Initialization pins the resolved name in `prism.toml`.
 
 ```bash
-scripts/latex-templates.sh
+prism templates --group-by publisher
+prism templates --show nature_methods-resource
+prism init projects/Papers/peptide_affinity --template jacs-research
 ```
 
-To see a template's engine, article types and files, run `scripts/latex-templates.sh --show advanced-science`, replacing the name with the template you chose.
-
-All templates, publishers and article types are listed in the [template catalog](templates.md).
-
-```bash
-scripts/latex-paper.sh --init projects/Papers/my-paper --template nature
-```
-
-To use a different template, replace `nature` with its ID from the catalog. Every template can be created offline. Nature defaults to a standard `article` draft maintained by Prism; for the official layout, see [Advanced usage](reference.md).
-
-For templates with several article types, add `--article-type`, for example:
-
-```bash
-scripts/latex-paper.sh --init projects/Papers/my-review --template advanced-science --article-type review
-```
-
-The query command lists the valid values and defaults. Each template guide linked from the catalog covers its article types, word limits, proposal rules and submission notes, for example `--template jmc --article-type perspective` or `--template nature-methods --article-type resource`. Use `--template nature` for Nature itself and `--template nmi` for Nature Machine Intelligence.
+See the [catalog](templates.md) for all article types. Use `nature-research` for Nature and `nmi-article` for Nature Machine Intelligence. Separate content from layout in new papers. Keep existing projects intact.
 
 ## 2. Write the content
 
@@ -71,10 +57,13 @@ See `examples.tex` for figure, table and equation patterns. Replace all sample t
 
 For an existing manuscript, you can say: "Use $paper-latex to reformat this paper for the JACS template, fix the inherited figure and table formatting, keep the content and data, and show me a preview on a copy first." The agent adjusts each element to the target template. Fonts inside images can only be changed reliably if you have the editable source figures.
 
+Name new figures and tables `fig-01-model_overview.pdf`, `fig-s01-binding_distribution.pdf` and `tab-01-performance.tex`. Use the local `references.bib` for both main and supplementary documents. Preserve cited keys.
+
 ## 3. Build the PDF
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper
+prism doctor projects/Papers/peptide_affinity
+prism build projects/Papers/peptide_affinity --all
 ```
 
 Open `main.pdf` in the project folder; `main.build-info.json` next to it records the engine, fonts and source file hashes of the build. Repeat this step after each change.
@@ -82,7 +71,7 @@ Open `main.pdf` in the project folder; `main.build-info.json` next to it records
 For a standalone supplement:
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper --main supplementary.tex --no-build-script
+prism build projects/Papers/peptide_affinity --main supplementary.tex --no-build-script
 ```
 
 This writes `supplementary.pdf` to the same directory and keeps the main rebuild script. Build a standalone graphical abstract or the examples the same way, giving the actual file name.

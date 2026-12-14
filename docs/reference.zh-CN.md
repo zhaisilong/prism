@@ -4,14 +4,20 @@
 
 日常使用只需[三步指南](guide.zh-CN.md)。下面是离线导入、补充材料、排错与维护细节，按需查阅；各期刊的细节见[模板说明](templates.zh-CN.md)。
 
+## 项目配置与检查
+
+新项目的 `prism.toml` 记录 `[project]` 下的 `name`、`template`、`language`，`[documents]` 下的 `main` 和可选 `supplementary`，`[build]` 下的 `engine`、`strict`，以及 `[bibliography]` 下的 `file`。路径必须在项目内部。模板和语言须与 `prism-template.json` 一致。`--engine`、`--strict`、`--no-strict` 和 `--main` 优先。`--all` 构建正文和独立补充材料，保留正文重建入口。构建按 TeX 源码实际引用的文献库和样式生成哈希。
+
+`prism doctor PATH` 仅读取文件，检查依赖、命名、括号与环境、文件引用、标签和本地文献键。动态宏可能跳过，仍须编译核实。它不审查内容。仅警告返回 0，检查失败返回 1，命令用法错误返回 2。旧脚本保留兼容性，现有项目无须新增配置。
+
 ## 1. 从一篇论文开始
 
 ```bash
-scripts/latex-paper.sh --version
-scripts/latex-paper.sh --list-templates
+prism --version
+prism templates
 scripts/latex-paper.sh --check-deps
-scripts/latex-paper.sh --init projects/Papers/my-paper --template prism
-scripts/latex-paper.sh projects/Papers/my-paper --strict
+prism init projects/Papers/peptide_affinity --template prism-manuscript
+prism build projects/Papers/peptide_affinity --strict
 ```
 
 默认 `prism` 模板使用 `article`，适合英文或中英混排草稿。修改 `main.tex` 的作者信息、`sections/` 的正文和 `references.bib` 的文献。初始化目录非空时会停止；只有明确使用 `--force` 才会把原目录整体备份后替换。
@@ -19,9 +25,9 @@ scripts/latex-paper.sh projects/Papers/my-paper --strict
 图表公式示例集中在 `examples.tex`，便于复制所需片段，不必让正式正文承载全部演示：
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper \
+prism build projects/Papers/peptide_affinity \
   --main examples.tex --strict --no-build-script
-scripts/latex-paper.sh projects/Papers/my-paper \
+prism build projects/Papers/peptide_affinity \
   --main supplementary.tex --strict --no-build-script
 ```
 
@@ -41,9 +47,9 @@ scripts/latex-paper.sh PAPER_DIR --engine xelatex
 ## 2. 使用 Nature / NMI 模板
 
 ```bash
-scripts/latex-paper.sh --init projects/Papers/nmi-paper --template nmi
-scripts/latex-paper.sh projects/Papers/nmi-paper --check-deps
-scripts/latex-paper.sh projects/Papers/nmi-paper --strict
+prism init projects/Papers/nmi_paper --template nmi-article
+prism build projects/Papers/nmi_paper --check-deps
+prism build projects/Papers/nmi_paper --strict
 ```
 
 Nature 本刊使用 `--template nature`，Nature Machine Intelligence 使用 `--template nmi`；两者默认离线创建 Prism 维护的标准 `article` 初稿。主文、参考文献和独立补充材料分别在 `main.tex`、`references.bib`、`supplementary.tex`；默认使用 XeLaTeX 与 BibTeX 支持中英混排。需要英文编译模式时，初始化加 `--language english`。旧 `family/nature-nmi` 标识及已有 `sn-jnl` 项目继续受支持，不会自动转换。
@@ -51,7 +57,7 @@ Nature 本刊使用 `--template nature`，Nature Machine Intelligence 使用 `--
 需要官方 `sn-jnl` / `sn-nature` 版式时，从[官方作者支持页](https://www.springernature.com/gp/authors/campaigns/latex-author-support)取得[固定版本原始 ZIP](https://cms-resources.apps.public.k8s.springernature.io/springer-cms/rest/v1/content/18782940/data/v12)，显式导入到新目录：
 
 ```bash
-scripts/latex-paper.sh --init projects/Papers/nature-official --template nature \
+prism init projects/Papers/nature_official --template nature-research \
   --template-source path/to/official-template.zip
 ```
 
@@ -66,24 +72,41 @@ scripts/latex-paper.sh --init projects/Papers/nature-official --template nature 
 ## 4. 笔记和已有 review
 
 ```bash
-scripts/latex-note.sh projects/Notes/note.md --strict
-scripts/latex-review.sh projects/Reviews/Others/draft.md \
-  --journal "Example Journal" --review-id "DEMO-001" \
-  --title "Example manuscript" --decision "Major Revision" --strict
+prism build binding_analysis.md --as note --strict
+prism doctor jcim-binding_model-r1.md --as review
+prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-review 支持中英文“总体意见”“主要问题”“次要问题”和“给编辑的保密意见”等标题；编辑备注只出现在独立的 `_editor_notes.pdf` 中。遇到不明确的保密标题会停止并提示先明确读者。交付前分别核对作者版和编辑版。`--outdir` 选择输出目录，`--out` 优先指定作者版路径。仅导出 TeX 可使用 `--no-compile`，无需 LaTeX 编译器；DOCX 输入可选依赖 `python-docx`，文本型 PDF 可用 `pypdf` 或 `pdftotext`。
+在第一段正文前填写元数据。英文短题在不同轮次之间保持一致，轮次为正整数。
+
+```text
+Journal Short: JCIM
+Short Title: binding_model
+Review Round: 1
+Paper Title: Example manuscript
+Decision: Major Revision
+
+## Comments to Authors
+Please clarify the validation protocol.
+
+## Confidential Comments to Editor
+Please check the accompanying disclosure.
+```
+
+`--journal-short`、`--short-title`、`--round` 优先于元数据，其次使用规范文件名。作者版 `jcim-binding_model-r1-author.pdf` 显示轮次。审稿决定和保密意见只进入 `-editor.pdf`。私密段中的标题不会重设公开信息。只有明确的 `Comments to Authors` 或“给作者的意见”标题才恢复公开段。遇到不明确的保密标签会停止。`--decision` 不写重建脚本。
+
+`--outdir` 选择目录，`--out` 指定作者版路径，`--no-compile` 导出 TeX。保留本地 `.prism/`。未知文件、手动修改或其他稿件会阻止覆盖。同格式重建后已失效的受管编辑版会移到仓库 `trash/`。交付前分别核对两版。详见[审稿模板说明](../skills/reviewer-latex/references/template-notes.md)。
 
 ## 5. 重建、排错和在 Codex 中使用
 
 主文成功构建并生成了对应的 `prism-build.sh` 后，可以运行：
 
 ```bash
-cd projects/Papers/my-paper
+cd projects/Papers/peptide_affinity
 ./prism-build.sh
 ```
 
-脚本记录输入、输出和有效参数，不记录本机绝对路径，并按 `PRISM_PROJECT_DIR`、逐级向上查找（每一级先检查自身，再检查其下的 `prism/`）的顺序定位 Prism，因此 `projects/…` 下的项目和与 `prism/` 同级的独立项目（如 `../first-paper`）都能自动找到；放在其他位置时设置 `PRISM_PROJECT_DIR`，找不到时脚本会给出明确提示。升级前生成的旧 `prism-build.sh` 依赖已删除的 `skills/*/scripts/`，会误判仓库无效：用新版 wrapper 重新构建一次（`scripts/latex-paper.sh <项目目录>`）即可就地刷新，无需 `--force-build-script`。若使用了 `--no-build-script`，或同名的其他脚本被保留，直接重用实际 wrapper 命令，例如 `scripts/latex-paper.sh projects/Papers/my-paper --strict`；不要把保留的无关脚本当作当前输出的入口。仓库移动后可用 `PRISM_PROJECT_DIR` 指向新位置，或重新运行安装器；不要从全局 skill 寻找本项目的实现。
+脚本记录输入、输出和有效参数，不记录本机绝对路径，并按 `PRISM_PROJECT_DIR`、逐级向上查找（每一级先检查自身，再检查其下的 `prism/`）的顺序定位 Prism，因此 `projects/…` 下的项目和与 `prism/` 同级的独立项目（如 `../first_paper`）都能自动找到；放在其他位置时设置 `PRISM_PROJECT_DIR`，找不到时脚本会给出明确提示。升级前生成的旧 `prism-build.sh` 依赖已删除的 `skills/*/scripts/`，会误判仓库无效：用新版 wrapper 重新构建一次（`scripts/latex-paper.sh <项目目录>`）即可就地刷新，无需 `--force-build-script`。若使用了 `--no-build-script`，或同名的其他脚本被保留，直接重用实际 wrapper 命令，例如 `prism build projects/Papers/peptide_affinity --strict`；不要把保留的无关脚本当作当前输出的入口。仓库移动后可用 `PRISM_PROJECT_DIR` 指向新位置，或重新运行安装器；不要从全局 skill 寻找本项目的实现。
 
 | 遇到的问题 | 处理方式 |
 | --- | --- |
@@ -106,12 +129,8 @@ TEXMFCACHE="$PRISM_TEX_CACHE" TEXMFVAR="$PRISM_TEX_CACHE" XDG_CACHE_HOME="$PRISM
 
 可向 Codex 提出：“使用本仓库的 paper-latex，为我初始化 Nature 模板，并编译检查主文和补充材料”；或“按版式指引调整这张宽表，保持全部数值与结论”。桌面原生编辑器支持本地多文件项目；使用根 wrapper 获得这里约定的临时构建、严格检查和重建脚本。
 
-运行 `scripts/latex-paper.sh --version` 可查看版本号和发布日期。四个命令都从根目录的 [VERSION](../VERSION) 文件读取同一行 `vX.Y.Z YYYY-MM-DD`。
+运行 `prism --version` 可查看版本号和发布日期。四个命令都从根目录的 [VERSION](../VERSION) 文件读取同一行 `vX.Y.Z YYYY-MM-DD`。
 
-## 6. 安装与更新 paper-latex
+## 6. 安装与更新 Skill
 
-从完整仓库运行 `python3 scripts/install-paper-skill.py`。不要只下载 `skills/paper-latex/`，它需要仓库共享实现。安装器优先更新已有 Prism 入口；新装默认使用 `~/.agents/skills/paper-latex`，也可用 `--skills-dir PATH` 指定其他 skills 目录。新入口保持自动调用；未显示时重启 Codex。目录发现行为参见 [OpenAI Docs](https://learn.chatgpt.com/docs/build-skills)。
-
-安装器只修改 paper-latex，先把旧目录备份到 skills 目录外的 `prism-skill-backups`；重复安装同一入口不重复备份。非 Prism 同名 skill 或改过的入口需显式 `--force` 才会备份替换；符号链接、重叠路径和并发变化会停止。安装器输出的本机路径和备份留在本地。
-
-从 GitHub 克隆的代码副本可运行 `git pull --ff-only` 更新模板；安装后的入口始终指向当前仓库，不另存模板副本。迁移仓库后重新运行安装器即可更新路径。
+见[安装指南](install.zh-CN.md)。安装器一次更新一个入口，`--skill` 可选 `notes-latex`、`reviewer-latex` 或默认的 `paper-latex`。`--skills-dir` 指定安装位置。替换其他来源或手动修改的入口需要 `--force`。项目、重建脚本、旧编辑版和 Skill 的备份都保存在仓库忽略的 `trash/`。仓库移动后重新安装入口。

@@ -62,7 +62,8 @@ class RscAdvancesTests(TemplateSupport, unittest.TestCase):
             self.assertFalse(project.with_name(project.name + '.backup').exists())
         self.assertNotEqual(self.cli('--init', project, '--template', self.default_template).returncode, 0)
         self.initialize(project, article_type='review', force=True)
-        self.assertEqual(self.inventory(project.with_name(project.name + '.backup')), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(project)), before)
         self.assertEqual(templates.template_article_type_for_project(project), 'review')
 
     def test_missing_assets_leave_existing_target_unchanged(self):

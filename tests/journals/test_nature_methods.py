@@ -92,7 +92,8 @@ class NatureMethodsTests(TemplateSupport, unittest.TestCase):
                 self.assertEqual(self.inventory(target), before)
                 self.assertFalse(target.with_name(target.name + ".backup").exists())
         self.initialize(target, article_type="analysis", force=True)
-        self.assertEqual(self.inventory(target.with_name(target.name + ".backup")), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(target)), before)
         self.assertEqual(templates.template_article_type_for_project(target), "analysis")
 
     def test_missing_resources_preserve_destination(self):

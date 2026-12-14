@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Callable, Mapping
 from .build_support import project_version
 from .catalog import CATALOG, BuildProfile, TemplateCatalog, relative_path, template_engine, template_profile
-from .paths import METADATA_NAME
+from .paths import METADATA_NAME, backup_path
+from .project import project_toml
+from .names import template_name
 from . import template_assets as sources
 from .template_assets import AssetContext
 
@@ -233,6 +235,10 @@ def plan_initialization(
             metadata["upstream"] = bundled_upstream
         elif upstream_type == "science":
             metadata["upstream"] = {"template": "Science-family v1.0 (July 2024)", "files_sha256": dict(context.science_sha256)}
+        pinned = template_name(template, selected_article, record.version)
+        metadata["template_name"] = pinned
+        config = project_toml(destination.name, pinned, language, "supplementary.tex" in files)
+        files["prism.toml"] = GeneratedFile("prism.toml", config.encode())
         files[METADATA_NAME] = GeneratedFile(METADATA_NAME, (json.dumps(metadata, indent=2) + "\n").encode("utf-8"))
     except (OSError, ValueError) as exc:
         raise SystemExit(f"Could not initialize manuscript: {exc}") from exc
@@ -267,11 +273,7 @@ def apply_initialization(plan: InitializationPlan) -> int:
             target.chmod(file.mode)
         _verify_plan(plan)
         if plan.before is not None and plan.before[2]:
-            backup = destination.with_name(f"{destination.name}.backup")
-            counter = 1
-            while os.path.lexists(backup):
-                backup = destination.with_name(f"{destination.name}.backup-{counter}")
-                counter += 1
+            backup = backup_path(destination)
             destination.rename(backup)
         try:
             os.replace(stage, destination)

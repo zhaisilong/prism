@@ -94,6 +94,7 @@ class BilingualTests(unittest.TestCase):
                 legacy.pop("language")
                 original = (json.dumps(legacy, ensure_ascii=False) + "\n").encode()
                 metadata_path.write_bytes(original)
+                (target / "prism.toml").unlink()
                 self.assertIsNone(templates.template_language_for_project(target))
                 self.assertEqual(templates.template_engine(alias, "auto", None), "pdflatex")
                 self.assertEqual(templates.template_engine(alias, "xelatex", None), "xelatex")
@@ -150,7 +151,8 @@ class BilingualTests(unittest.TestCase):
         self.assertEqual(original.read_text(), "keep existing source")
         self.assertFalse(target.with_name(target.name + ".backup").exists())
         self.assert_success(self.cli(PAPER, "--init", target, "--template", "nature", "--force"))
-        self.assertEqual((target.with_name(target.name + ".backup") / "manuscript.tex").read_text(),
+        from support.prism_test_support import saved_backup
+        self.assertEqual((saved_backup(target) / "manuscript.tex").read_text(),
                          "keep existing source")
         metadata = (target / templates.METADATA_NAME).read_bytes()
         source = (target / "main.tex").read_bytes()

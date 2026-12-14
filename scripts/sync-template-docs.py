@@ -11,6 +11,7 @@ import sys
 sys.dont_write_bytecode = True  # --check must not create repository caches.
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from prism_latex.catalog import CATALOG
+from prism_latex.names import template_name
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,9 +26,8 @@ def ordered_templates(catalog):
 LANGUAGES = {
     "en": {
         "suffix": "",
-        "header": "| ID | Journal / purpose | Publisher | Article types |",
+        "header": "| Guide | Journal / purpose | Publisher | Template names |",
         "generic": "Generic",
-        "default": " (default)",
         "separator": ", ",
         "count": "- **{count} offline templates** covering chemistry, bioinformatics and multidisciplinary "
                  "journals, grouped by publisher; available article types are listed in the catalog, and all "
@@ -35,21 +35,18 @@ LANGUAGES = {
     },
     "zh-CN": {
         "suffix": ".zh-CN",
-        "header": "| 标识 | 期刊 / 用途 | 出版社 | 稿型 |",
+        "header": "| 指南 | 期刊 / 用途 | 出版社 | 模板名称 |",
         "generic": "通用",
-        "default": "（默认）",
         "separator": "、",
         "count": "- **{count} 套离线模板**：覆盖化学、生物信息学与综合期刊，按出版社分组查询；可选稿型由目录统一列出，模板资源随仓库提供。",
     },
 }
 
 
-def article_types(item, language: str = "en") -> str:
+def public_names(item, language: str = "en") -> str:
     strings = LANGUAGES[language]
-    if not item.article_types:
-        return f"`{item.article_type}`"
-    return strings["separator"].join(f"`{kind}`" + (strings["default"] if kind == item.article_type else "")
-                                     for kind in item.article_types)
+    names = [template_name(item.alias, kind, item.version) for kind in item.article_types or (item.article_type,)]
+    return strings["separator"].join(f"`{name}`" for name in names)
 
 
 def guide_link(item, suffix: str) -> str:
@@ -68,8 +65,8 @@ def generated_blocks(catalog):
         suffix = strings["suffix"]
         overview = [strings["header"], "| --- | --- | --- | --- |"]
         for item in templates:
-            overview.append(f"| [`{item.alias}`]({guide_link(item, suffix)}) | {item.venue} | "
-                            f"{item.publisher or strings['generic']} | {article_types(item, language)} |")
+            overview.append(f"| [`{item.alias.replace('-', '_')}`]({guide_link(item, suffix)}) | {item.venue} | "
+                            f"{item.publisher or strings['generic']} | {public_names(item, language)} |")
         blocks[f"README{suffix}.md"] = {"template-count": strings["count"].format(count=len(templates))}
         blocks[f"docs/templates{suffix}.md"] = {"template-catalog": "\n".join(overview)}
     return blocks

@@ -86,7 +86,8 @@ class NatureNmiSplitTests(TemplateSupport, unittest.TestCase):
             self.assertEqual(self.inventory(project), before)
             self.assertFalse(project.with_name(project.name+'.backup').exists())
         self.initialize(project, template='nmi', article_type='review', force=True)
-        self.assertEqual(self.inventory(project.with_name(project.name+'.backup')), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(project)), before)
 
     def test_acs_starters_distinguish_chemistry_and_informatics(self):
         for language in ('english', 'bilingual'):

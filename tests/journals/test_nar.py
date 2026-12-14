@@ -147,7 +147,8 @@ class NARTests(NARTestSupport, unittest.TestCase):
             self.initialize(project, article_type="database")
         self.assertEqual(self.inventory(project), before)
         self.initialize(project, article_type="database", force=True)
-        backup = project.with_name(project.name + ".backup")
+        from support.prism_test_support import saved_backup
+        backup = saved_backup(project)
         self.assertEqual(self.inventory(backup), before)
         self.assertEqual(templates.template_article_type_for_project(project), "database")
         self.assertFalse((project / "local.txt").exists())

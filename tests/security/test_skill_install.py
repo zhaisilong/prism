@@ -45,7 +45,7 @@ class PaperSkillInstallTests(unittest.TestCase):
         interface.parent.mkdir(parents=True, exist_ok=True)
         interface.write_text('interface:\n  display_name: "Synthetic Paper"\n'
                              'policy:\n  allow_implicit_invocation: true\n')
-        wrapper = root / "scripts/latex-paper.sh"
+        wrapper = root / "scripts/prism"
         wrapper.write_text("#!/bin/sh\nprintf '%s\\n' '" + message + "'\n")
         wrapper.chmod(0o755)
 
@@ -227,7 +227,7 @@ class PaperSkillInstallTests(unittest.TestCase):
             with self.assertRaisesRegex(installer.InstallError, "changed during preparation"):
                 installer.install(moved, self.skills)
         self.assertTrue((target / "SKILL.md").read_text().endswith("concurrent fixture edit\n"))
-        self.assertFalse((self.skills.parent / "prism-skill-backups").exists())
+        self.assertFalse((moved / "trash/skills").exists())
 
     def test_post_publication_verification_failure_restores_old_and_retains_failed_files(self):
         target, _ = installer.install(self.repo, self.skills)
@@ -244,7 +244,7 @@ class PaperSkillInstallTests(unittest.TestCase):
             with self.assertRaisesRegex(installer.InstallError, "previous state was restored"):
                 installer.install(moved, self.skills)
         self.assertEqual(installer.inventory(target), before)
-        retained = list((self.skills.parent / "prism-skill-backups").glob("*/failed-installation/SKILL.md"))
+        retained = list((moved / "trash/skills").glob("*/failed-installation/SKILL.md"))
         self.assertEqual(len(retained), 1)
         self.assertEqual(retained[0].read_text(), "synthetic corrupted publication\n")
 

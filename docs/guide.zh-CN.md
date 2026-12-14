@@ -7,8 +7,8 @@
 ## 笔记与审稿
 
 ```bash
-scripts/latex-note.sh projects/Notes/note.md --strict
-scripts/latex-review.sh projects/Reviews/Others/draft.md --strict
+prism build projects/Notes/binding_analysis-20261214.md --as note --strict
+prism build projects/Reviews/jcim-binding_model/jcim-binding_model-r1.md --as review --strict
 ```
 
 审稿输入可包含仅供编辑阅读的意见。交付作者版前，核对保密段落只出现在单独的编辑文件中。只导出 TeX 时使用 `--no-compile`。
@@ -27,39 +27,23 @@ Prism 以目标期刊的英文稿结构和版式为基础，默认支持中文�
 
 也可以直接告诉 Codex：
 
-> 用 $paper-latex 的 Nature 模板创建论文，放在 `projects/Papers/my-paper`，并编译。
+> 用 $paper-latex 的 Nature 模板创建论文，放在 `projects/Papers/peptide_affinity`，并编译。
 
-第一次使用先在完整仓库中运行 `python3 scripts/install-paper-skill.py` 安装入口（见[安装指南](install.zh-CN.md)）。
+第一次使用先在完整仓库中运行 `.venv/bin/python scripts/install-paper-skill.py` 安装入口（见[安装指南](install.zh-CN.md)）。
 
 自己操作时，在 Prism 根目录完成下面三步。
 
 ## 1. 选模板并创建
 
-先查看按出版社分组的模板，以及各期刊支持的稿型：
+字段内用下划线连接英文单词，字段之间用连字符。期刊模板用 `期刊简称-稿型-vYYYYMMDD`，省略日期时选择当前默认版。每次初始化都会将实际版本写入 `prism.toml`。
 
 ```bash
-scripts/latex-templates.sh
+prism templates --group-by publisher
+prism templates --show nature_methods-resource
+prism init projects/Papers/peptide_affinity --template jacs-research
 ```
 
-需要某个模板的引擎、稿型和文件说明时，用 `scripts/latex-templates.sh --show advanced-science`，将名称换成你选的模板即可。
-
-全部模板、出版社和稿型见[模板目录](templates.zh-CN.md)。
-
-```bash
-scripts/latex-paper.sh --init projects/Papers/my-paper --template nature
-```
-
-更换模板时，把 `nature` 换成表格中的标识。全部模板均可离线创建。Nature 默认是我们维护的标准 `article` 初稿；官方版式见[高级用法](reference.zh-CN.md)。
-
-多稿型模板加上 `--article-type`，例如：
-
-```bash
-scripts/latex-paper.sh --init projects/Papers/my-review --template advanced-science --article-type review
-```
-
-可选值和默认值由查询命令列出；字数、提案及投稿要求集中在表格链接的模板说明中。
-
-各期刊的稿型、默认值和投稿提示见表中链接的模板说明；例如 `--template jmc --article-type perspective`、`--template nature-methods --article-type resource`。Nature 本刊用 `--template nature`，Nature Machine Intelligence 用 `--template nmi`。
+[模板目录](templates.zh-CN.md)列出所有稿型。Nature 使用 `nature-research`，Nature Machine Intelligence 使用 `nmi-article`。新论文将内容与版式分开，历史项目保持现状。
 
 ## 2. 写内容
 
@@ -73,10 +57,13 @@ scripts/latex-paper.sh --init projects/Papers/my-review --template advanced-scie
 
 已有稿件可以直接说：“用 $paper-latex 按 JACS 模板整理这份论文，纠正遗留图表格式，保留内容和数据，先给我副本预览。”系统会以目标模板为准逐项调整；图片内部的字体需要可编辑源图才能可靠修改。
 
+新图表可用 `fig-01-model_overview.pdf`、`fig-s01-binding_distribution.pdf` 和 `tab-01-performance.tex`。正文和补充材料共用本地 `references.bib`，保留已引用的键。
+
 ## 3. 生成 PDF
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper
+prism doctor projects/Papers/peptide_affinity
+prism build projects/Papers/peptide_affinity --all
 ```
 
 打开项目文件夹里的 `main.pdf`；旁边的 `main.build-info.json` 记录了本次构建的引擎、字体和源文件哈希。修改后重复这一步即可。
@@ -84,7 +71,7 @@ scripts/latex-paper.sh projects/Papers/my-paper
 独立补充材料使用：
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper --main supplementary.tex --no-build-script
+prism build projects/Papers/peptide_affinity --main supplementary.tex --no-build-script
 ```
 
 输出为同目录下的 `supplementary.pdf`，并保留主文重建入口。独立图文摘要或示例同样指定实际文件名。

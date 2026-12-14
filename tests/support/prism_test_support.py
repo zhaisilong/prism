@@ -118,3 +118,13 @@ def install_fake_compiler(bin_dir):
         encoding="utf-8",
     )
     compiler.chmod(0o755)
+
+
+def saved_backup(path):
+    """Find the backup for this test's unique temporary source."""
+    import hashlib
+    import os
+
+    identity = hashlib.sha256(os.fsencode(path.resolve())).hexdigest()[:16]
+    candidates = [folder / path.name for folder in (ROOT / "trash").glob(f"*-{identity}-*")]
+    return max((item for item in candidates if item.exists()), key=lambda item: item.parent.stat().st_mtime_ns)

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+launcher="$0"
+while [[ -L "$launcher" ]]; do
+  link="$(readlink "$launcher")"
+  if [[ "$link" = /* ]]; then
+    launcher="$link"
+  else
+    launcher="$(dirname "$launcher")/$link"
+  fi
+done
+scripts="$(CDPATH= cd -- "$(dirname "$launcher")" && pwd -P)"
+python="$scripts/../.venv/bin/python3.13"
+[[ -x "$python" ]] || python=python3.13
+exec "$python" -B "$scripts/lib/prism_run.py" prism "$@"

@@ -8,8 +8,11 @@ description: Compile one research note (Markdown, TXT or TeX) into a clean PDF w
 Use the Prism checkout to compile a single Markdown, text or TeX note. Preserve the research conclusions and citations. The note template supports mixed Chinese–English text, equations, lists, code and simple tables; a complete TeX document keeps its own preamble and dates.
 
 ```bash
-scripts/latex-note.sh SOURCE --strict
+scripts/prism doctor binding_analysis-20261214.md --as note
+scripts/prism build binding_analysis-20261214.md --as note --strict
 ```
+
+For a new note, use a concise lowercase English topic with underscores between words. An optional date is a separate field, as in `binding_analysis-20261214.md`. Keep existing filenames. Wrapped notes use English dates unless the title or body contains Chinese.
 
 Outside the checkout, call the entry script by its absolute path. The PDF is written next to the source by default; use `--out` for another location. When the user supplies metadata, pass `--title`, `--created-date` or `--updated-date`. When editing TeX in the Codex desktop app, prefer the host's built-in editor and compiler.
 

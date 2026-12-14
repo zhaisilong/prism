@@ -10,6 +10,10 @@ MODULES = {"note": "notes", "review": "reviewer", "paper": "paper"}
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["prism"]:
+        from prism_latex.cli import main as prism
+        sys.argv[0] = "prism"
+        return prism(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in MODULES:
         raise SystemExit("usage: prism_run.py {note|review|paper} [ARGS...]")
     sys.path.insert(0, str(Path(__file__).resolve().parent))

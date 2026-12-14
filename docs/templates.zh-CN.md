@@ -4,37 +4,39 @@
 
 按投稿目标选择模板，再阅读对应的详细说明。Prism 版本与上游版本分别记录；可初始化表示已提供写作与构建支持，投稿要求仍以期刊当前指南为准。字数、提案和提交规则由维护者核对并记录，不由严格编译自动认证。
 
+模板名使用 `期刊简称-稿型-vYYYYMMDD`。字段内部用下划线，例如 `nature_methods-resource-v20261214`。省略日期时使用默认版本。旧脚本和各期刊指南中的历史别名仍可通过原脚本使用。
+
 ```bash
-scripts/latex-templates.sh
-scripts/latex-templates.sh --show advanced-science
-scripts/latex-templates.sh --show advanced-science --json
+prism templates
+prism templates --show advanced_science-review
+prism templates --show advanced_science-review --json
 ```
 
 ## 可直接初始化
 
 <!-- prism:template-catalog:start -->
-| 标识 | 期刊 / 用途 | 出版社 | 稿型 |
+| 指南 | 期刊 / 用途 | 出版社 | 模板名称 |
 | --- | --- | --- | --- |
-| [`science-advances`](templates/science-advances.zh-CN.md) | Science Advances | AAAS | `research` |
-| [`chemrev`](templates/chemrev.zh-CN.md) | Chemical Reviews | ACS | `review` |
-| [`jcim`](templates/jcim.zh-CN.md) | Journal of Chemical Information and Modeling | ACS | `research` |
-| [`jmc`](templates/jmc.zh-CN.md) | Journal of Medicinal Chemistry | ACS | `research`（默认）、`perspective` |
-| [`jacs`](templates/jacs.zh-CN.md) | Journal of the American Chemical Society | ACS | `research` |
-| [`ddt`](templates/ddt.zh-CN.md) | Drug Discovery Today | Elsevier | `review` |
-| [`dyes`](templates/dyes.zh-CN.md) | Dyes and Pigments | Elsevier | `research`（默认）、`review` |
-| [`ejmc`](templates/ejmc.zh-CN.md) | European Journal of Medicinal Chemistry | Elsevier | `research`（默认）、`review` |
-| [`bioinformatics`](templates/bioinformatics.zh-CN.md) | Bioinformatics | Oxford University Press | `original` |
-| [`bib`](templates/bib.zh-CN.md) | Briefings in Bioinformatics | Oxford University Press | `manuscript` |
-| [`nar`](templates/nar.zh-CN.md) | Nucleic Acids Research | Oxford University Press | `research`（默认）、`database`、`web-server` |
-| [`rsc-advances`](templates/rsc-advances.zh-CN.md) | RSC Advances | Royal Society of Chemistry | `research`（默认）、`review` |
-| [`jcheminformatics`](templates/jcheminformatics.zh-CN.md) | Journal of Cheminformatics | Springer Nature | `research` |
-| [`nature`](templates/nature.zh-CN.md) | Nature | Springer Nature | `research` |
-| [`nature-communications`](templates/nature-communications.zh-CN.md) | Nature Communications | Springer Nature | `research` |
-| [`nmi`](templates/nmi.zh-CN.md) | Nature Machine Intelligence | Springer Nature | `article`（默认）、`analysis`、`review` |
-| [`nature-methods`](templates/nature-methods.zh-CN.md) | Nature Methods | Springer Nature | `article`（默认）、`resource`、`analysis` |
-| [`advanced-science`](templates/advanced-science.zh-CN.md) | Advanced Science | Wiley-VCH | `research`（默认）、`review`、`perspective` |
-| [`angew`](templates/angew.zh-CN.md) | Angewandte Chemie International Edition | Wiley-VCH | `research`（默认）、`communication`、`review`、`minireview` |
-| [`prism`](templates/prism.zh-CN.md) | Prism | 通用 | `manuscript` |
+| [`science_advances`](templates/science-advances.zh-CN.md) | Science Advances | AAAS | `science_advances-research-v20261214` |
+| [`chemrev`](templates/chemrev.zh-CN.md) | Chemical Reviews | ACS | `chemrev-review-v20261214` |
+| [`jcim`](templates/jcim.zh-CN.md) | Journal of Chemical Information and Modeling | ACS | `jcim-research-v20261214` |
+| [`jmc`](templates/jmc.zh-CN.md) | Journal of Medicinal Chemistry | ACS | `jmc-research-v20261214`、`jmc-perspective-v20261214` |
+| [`jacs`](templates/jacs.zh-CN.md) | Journal of the American Chemical Society | ACS | `jacs-research-v20261214` |
+| [`ddt`](templates/ddt.zh-CN.md) | Drug Discovery Today | Elsevier | `ddt-review-v20261214` |
+| [`dyes`](templates/dyes.zh-CN.md) | Dyes and Pigments | Elsevier | `dyes-research-v20261214`、`dyes-review-v20261214` |
+| [`ejmc`](templates/ejmc.zh-CN.md) | European Journal of Medicinal Chemistry | Elsevier | `ejmc-research-v20261214`、`ejmc-review-v20261214` |
+| [`bioinformatics`](templates/bioinformatics.zh-CN.md) | Bioinformatics | Oxford University Press | `bioinformatics-original-v20261214` |
+| [`bib`](templates/bib.zh-CN.md) | Briefings in Bioinformatics | Oxford University Press | `bib-manuscript-v20261214` |
+| [`nar`](templates/nar.zh-CN.md) | Nucleic Acids Research | Oxford University Press | `nar-research-v20261214`、`nar-database-v20261214`、`nar-web_server-v20261214` |
+| [`rsc_advances`](templates/rsc-advances.zh-CN.md) | RSC Advances | Royal Society of Chemistry | `rsc_advances-research-v20261214`、`rsc_advances-review-v20261214` |
+| [`jcheminformatics`](templates/jcheminformatics.zh-CN.md) | Journal of Cheminformatics | Springer Nature | `jcheminformatics-research-v20261214` |
+| [`nature`](templates/nature.zh-CN.md) | Nature | Springer Nature | `nature-research-v20261214` |
+| [`nature_communications`](templates/nature-communications.zh-CN.md) | Nature Communications | Springer Nature | `nature_communications-research-v20261214` |
+| [`nmi`](templates/nmi.zh-CN.md) | Nature Machine Intelligence | Springer Nature | `nmi-article-v20261214`、`nmi-analysis-v20261214`、`nmi-review-v20261214` |
+| [`nature_methods`](templates/nature-methods.zh-CN.md) | Nature Methods | Springer Nature | `nature_methods-article-v20261214`、`nature_methods-resource-v20261214`、`nature_methods-analysis-v20261214` |
+| [`advanced_science`](templates/advanced-science.zh-CN.md) | Advanced Science | Wiley-VCH | `advanced_science-research-v20261214`、`advanced_science-review-v20261214`、`advanced_science-perspective-v20261214` |
+| [`angew`](templates/angew.zh-CN.md) | Angewandte Chemie International Edition | Wiley-VCH | `angew-research-v20261214`、`angew-communication-v20261214`、`angew-review-v20261214`、`angew-minireview-v20261214` |
+| [`prism`](templates/prism.zh-CN.md) | Prism | 通用 | `prism-manuscript-v20261214` |
 <!-- prism:template-catalog:end -->
 
 全部默认模板离线初始化，默认支持中文和中英混排；期刊模板使用 XeLaTeX，通用 `prism` 也支持 LuaLaTeX。创建期刊项目时可用 `--language english` 选择 pdfLaTeX；这不翻译文字，也不转换已有项目。参考文献目前使用英文条目。

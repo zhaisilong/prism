@@ -144,7 +144,8 @@ class AngewTests(AngewSupport, unittest.TestCase):
             self.initialize(target, article_type="review")
         self.assertEqual(self.inventory(target), before)
         self.initialize(target, article_type="review", force=True)
-        self.assertEqual(self.inventory(target.with_name(target.name + ".backup")), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(target)), before)
         self.assertEqual(templates.template_article_type_for_project(target), "review")
 
     def test_corrupt_or_missing_resources_do_not_move_targets(self):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3.13
-"""Install a small Codex paper-latex entry pointing to this Prism checkout."""
+"""Install a small Codex skill entry pointing to this Prism checkout."""
 
 from __future__ import annotations
 
@@ -46,10 +46,10 @@ def choose_skills_dir(explicit: Path | None) -> Path:
     if explicit is not None:
         selected = absolute(explicit)
         if not os.path.lexists(selected / SKILL) and existing:
-            raise InstallError("A paper-latex entry already exists in a known skills directory; select that existing location with --skills-dir instead of creating a duplicate. No entries were changed.")
+            raise InstallError(f"A {SKILL} entry already exists in a known skills directory; select that existing location with --skills-dir instead of creating a duplicate. No entries were changed.")
         return selected
     if len(existing) > 1:
-        raise InstallError("Multiple paper-latex entries exist; select the intended location with --skills-dir. No entries were changed.")
+        raise InstallError(f"Multiple {SKILL} entries exist; select the intended location with --skills-dir. No entries were changed.")
     return existing[0] if existing else candidates[0]
 
 
@@ -89,23 +89,24 @@ def generated_files(repository: Path) -> dict[str, bytes]:
     source = repository / "skills" / SKILL
     source_skill = (source / "SKILL.md").read_text(encoding="utf-8")
     frontmatter = re.match(r"\A---\r?\n.*?\r?\n---(?:\r?\n|$)", source_skill, re.S)
-    if frontmatter is None or not re.search(r"^name:\s*paper-latex\s*$", frontmatter[0], re.M):
-        raise InstallError("The repository paper-latex entry is missing its valid frontmatter.")
+    if frontmatter is None or not re.search(rf"^name:\s*{re.escape(SKILL)}\s*$", frontmatter[0], re.M):
+        raise InstallError(f"The repository {SKILL} entry is missing its valid frontmatter.")
     if not re.search(r"^description:\s*\S", frontmatter[0], re.M):
-        raise InstallError("The repository paper-latex entry is missing its description.")
+        raise InstallError(f"The repository {SKILL} entry is missing its description.")
     # Reuse the maintained entrypoint's discovery and UI metadata verbatim.
     # Keep the router body small, without copying the implementation or assets.
     interface = (source / "agents" / "openai.yaml").read_bytes()
+    action = "templates" if SKILL == "paper-latex" else "build --help"
     command = (
         f"PRISM_REPO={shlex.quote(str(repository))}\n"
         'PRISM_REPO="${PRISM_PROJECT_DIR:-$PRISM_REPO}"\n'
-        '"$PRISM_REPO/scripts/latex-paper.sh" --list-templates'
+        f'"$PRISM_REPO/scripts/prism" {action}'
     )
     longest = max((len(run) for run in re.findall(r"`+", command)), default=0)
     fence = "`" * max(3, longest + 1)
     skill = frontmatter[0].rstrip() + f"""
 
-# Paper LaTeX
+# {SKILL.split("-")[0].title()} LaTeX
 
 Use the current Prism repository as the source of truth. The command below selects the installed checkout; `PRISM_PROJECT_DIR` can override it when the repository moves.
 
@@ -113,7 +114,7 @@ Use the current Prism repository as the source of truth. The command below selec
 {command}
 {fence}
 
-Read `skills/paper-latex/SKILL.md` in that repository before working and load its references only as needed. Run the repository's root wrappers by absolute path outside the checkout.
+Read `skills/{SKILL}/SKILL.md` in that repository before working and load its references only as needed. Run the repository's scripts/prism launcher by absolute path outside the checkout.
 
 If the repository or wrapper is unavailable, report the missing location and ask for the current repository path. Do not fall back to old scripts or assets in this installed skill directory. Keep research files local and follow the repository's privacy and build rules.
 """
@@ -150,19 +151,20 @@ def is_managed(target: Path, repository: Path) -> bool:
         return False
 
 
-def backup_group(skills_dir: Path) -> Path:
-    root = skills_dir.parent / "prism-skill-backups"
+def backup_group(repository: Path) -> Path:
+    root = repository / "trash" / "skills"
     reject_links(root)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     group = root / stamp
-    group.mkdir(parents=True, exist_ok=False)
+    group.mkdir(mode=0o700, parents=True, exist_ok=False)
     return group
 
 
 def install(repository: Path, skills_dir: Path | None = None, force: bool = False) -> tuple[Path, Path | None]:
     repository = repository.expanduser().resolve()
-    required = ("skills/paper-latex/SKILL.md", "skills/paper-latex/agents/openai.yaml",
-                "scripts/latex-paper.sh", "scripts/lib/prism_latex/paper.py")
+    module = SKILL.removesuffix("-latex")
+    required = (f"skills/{SKILL}/SKILL.md", f"skills/{SKILL}/agents/openai.yaml",
+                "scripts/prism", f"scripts/lib/prism_latex/{module}.py")
     if any(not (repository / name).is_file() for name in required):
         raise InstallError("Install from a complete Prism checkout containing its skills and shared scripts.")
     skills_dir = choose_skills_dir(skills_dir)
@@ -172,7 +174,7 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
     reject_links(skills_dir)
     before = inventory(target)
     if before is not None and not force and not is_managed(target, repository):
-        raise InstallError("An unrelated or edited paper-latex skill already exists. Use --force to back it up and replace it.")
+        raise InstallError(f"An unrelated or edited {SKILL} skill already exists. Use --force to back it up and replace it.")
     files = generated_files(repository)
     if before is not None and all((target / name).is_file() and (target / name).read_bytes() == content
                                   for name, content in files.items()) and len(before[3]) == 4:
@@ -189,7 +191,7 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
         if inventory(target) != before:
             raise InstallError("The existing skill changed during preparation; no files were replaced.")
         if before is not None:
-            backup = backup_group(skills_dir) / SKILL
+            backup = backup_group(repository) / SKILL
             target.rename(backup)
             if inventory(backup) != before:
                 backup.rename(target)
@@ -204,7 +206,7 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
         except (OSError, InstallError) as exc:
             failed = None
             if published and os.path.lexists(target):
-                group = backup.parent if backup is not None else backup_group(skills_dir)
+                group = backup.parent if backup is not None else backup_group(repository)
                 failed = group / "failed-installation"
                 target.rename(failed)
             if backup is not None and not os.path.lexists(target):
@@ -219,18 +221,25 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
 
 
 def main(argv: list[str] | None = None) -> int:
+    global SKILL, MARKER, MANAGED_BY
+    if sys.version_info[:2] != (3, 13):
+        raise SystemExit("Prism requires Python 3.13.x.")
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skill", choices=("paper-latex", "notes-latex", "reviewer-latex"), default="paper-latex")
     parser.add_argument("--skills-dir", type=Path, help="Codex skills directory (default: update an existing Prism entry, otherwise use the user .agents/skills directory)")
-    parser.add_argument("--force", action="store_true", help="Back up and replace an unrelated or edited paper-latex entry")
+    parser.add_argument("--force", action="store_true", help="Back up and replace an unrelated or edited skill entry")
     args = parser.parse_args(argv)
+    SKILL = args.skill
+    MANAGED_BY = f"prism-{SKILL.removesuffix('-latex')}-skill"
+    MARKER = f".{MANAGED_BY}.json"
     try:
         target, backup = install(Path(__file__).resolve().parents[1], args.skills_dir, args.force)
     except (InstallError, OSError) as exc:
-        print(f"Could not install paper-latex: {exc}", file=sys.stderr)
+        print(f"Could not install {SKILL}: {exc}", file=sys.stderr)
         return 1
     if backup is not None:
         print(f"Backed up previous skill: {backup}")
-    print(f"Installed paper-latex: {target}")
+    print(f"Installed {SKILL}: {target}")
     print("Codex detects skill changes automatically. Restart Codex if the updated entry does not appear.")
     return 0
 

@@ -2,7 +2,7 @@
 
 [English](install.md) · **简体中文**
 
-选择对应系统安装 TeX Live。完整发行版包含中英混排和常用期刊宏包，下载及安装需要数 GB 空间。Prism 还需要 Python 3.9+、Git 和 `latexmk`。
+选择对应系统安装 TeX Live。完整发行版包含中英混排和常用期刊宏包，下载及安装需要数 GB 空间。Prism 还需要 Python 3.13.x、Git 和 `latexmk`。
 
 ## macOS
 
@@ -10,7 +10,7 @@
 2. 安装后重新打开终端，检查：
 
    ```bash
-   python3 --version
+   python3.13 --version
    xelatex --version
    latexmk --version
    ```
@@ -25,19 +25,19 @@ MacTeX 会配置 `/Library/TeX/texbin`。如果终端找不到命令，先重新
 
 ```bash
 sudo apt update
-sudo apt install python3 git texlive-full latexmk
+sudo apt install git texlive-full latexmk
 ```
 
 **Fedora：**
 
 ```bash
-sudo dnf install python3 git texlive-scheme-full latexmk
+sudo dnf install git texlive-scheme-full latexmk
 ```
 
 **Arch Linux：**
 
 ```bash
-sudo pacman -S python git texlive-meta texlive-langchinese
+sudo pacman -S git texlive-meta texlive-langchinese
 ```
 
 Arch 的 `texlive-meta` 包含 `latexmk`，中文支持需要另外安装 `texlive-langchinese`。其他 Linux 可参照 [TeX Live 官方安装说明](https://tug.org/texlive/)安装完整发行版，并把安装程序提示的 `bin` 目录加入 `PATH`。发行版的软件源可能提供较旧的 TeX Live；若依赖检查仍缺少宏包或编译器功能，请使用较新的发行版或官方 TeX Live。
@@ -47,12 +47,20 @@ Arch 的 `texlive-meta` 包含 `latexmk`，中文支持需要另外安装 `texli
 ```bash
 git clone https://github.com/zhaisilong/prism.git
 cd prism
-python3 scripts/install-paper-skill.py
-scripts/latex-paper.sh --check-deps --template nature
+uv sync --locked --python 3.13 --extra pdf
+export PATH="$PWD/scripts:$PATH"
+prism --version
+prism templates --validate
 ```
 
-最后一条命令显示缺失项。新论文默认用 XeLaTeX 支持中英混排，模板本身无需联网下载。完整 TeX 安装不包含官方 Nature `sn-jnl` 模板包；只有选择其官方变体时才需按[高级用法](reference.zh-CN.md)提供本地 ZIP。
+仅支持 Python 3.13.x。先安装 `uv`。如需解读 DOCX，锁定环境包含 `python-docx`。`--extra pdf` 安装 `pypdf`，也可以改用 `pdftotext`。要持久使用命令，可将仓库的 `scripts/prism` 链接到 `PATH` 中的个人目录。
 
-准备好后，按[三步指南](guide.zh-CN.md)创建并编译论文。缺少编译器、中文字体或期刊宏包时，使用 `--check-deps` 查看具体名称，并通过当前 TeX 发行版的包管理方式补齐；不要混用系统包管理器和另一套 TeX Live 的 `tlmgr`。若编译失败，保留日志交给 Codex 检查即可。
+可按需安装三个 Skill。它们读取仓库里的指令和代码，原目录保存在仓库的 `trash/skills/`。
 
-安装命令和软件包名称参考 [Debian](https://packages.debian.org/stable/texlive-full)、[Fedora](https://packages.fedoraproject.org/pkgs/texlive/texlive-scheme-full/) 和 [Arch Linux](https://archlinux.org/packages/extra/any/texlive-meta/) 官方包信息。
+```bash
+for skill in notes-latex reviewer-latex paper-latex; do
+  .venv/bin/python scripts/install-paper-skill.py --skill "$skill"
+done
+```
+
+按照[使用指南](guide.zh-CN.md)创建论文。运行 `prism doctor 项目目录` 检查本机依赖。期刊模板默认使用 XeLaTeX。Nature 官方版的本地 ZIP 导入见[高级用法](reference.zh-CN.md)。

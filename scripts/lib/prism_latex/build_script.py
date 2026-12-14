@@ -3,13 +3,15 @@
 
 from __future__ import annotations
 
-import datetime as dt
+import shutil
 import os
 import shlex
 import sys
 import tempfile
 from pathlib import Path
 from typing import Sequence
+
+from .paths import backup_path
 
 
 SCRIPT_NAME = "prism-build.sh"
@@ -114,16 +116,6 @@ def _matches(text: str, workflow: str, identity: str) -> bool:
     )
 
 
-def _backup_path(path: Path) -> Path:
-    timestamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
-    candidate = path.with_name(f"{path.name}.backup-{timestamp}")
-    counter = 1
-    while candidate.exists():
-        candidate = path.with_name(f"{path.name}.backup-{timestamp}-{counter}")
-        counter += 1
-    return candidate
-
-
 def write_build_script(
     *,
     workflow: str,
@@ -149,8 +141,8 @@ def write_build_script(
                     file=sys.stderr,
                 )
                 return None
-            backup = _backup_path(destination)
-            destination.replace(backup)
+            backup = backup_path(destination)
+            shutil.copy2(destination, backup, follow_symlinks=False)
             print(f"Backed up build script: {backup}")
 
     content = _render_script(workflow, input_path, output_path, project_dir, options)

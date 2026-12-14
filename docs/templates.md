@@ -4,37 +4,39 @@
 
 Pick a template by submission target, then read its detailed guide. Prism versions and upstream versions are tracked separately. "Ready to initialize" means Prism provides writing and build support; the journal's current guidelines remain authoritative for submission. Maintainers check and record word limits, proposal rules and submission rules by hand; a strict build does not certify them.
 
+Use `journal-type-vYYYYMMDD` with underscores within fields, for example `nature_methods-resource-v20261214`. Omit the date to select the default version. Legacy aliases in individual journal guides continue to work with the original wrappers.
+
 ```bash
-scripts/latex-templates.sh
-scripts/latex-templates.sh --show advanced-science
-scripts/latex-templates.sh --show advanced-science --json
+prism templates
+prism templates --show advanced_science-review
+prism templates --show advanced_science-review --json
 ```
 
 ## Ready to initialize
 
 <!-- prism:template-catalog:start -->
-| ID | Journal / purpose | Publisher | Article types |
+| Guide | Journal / purpose | Publisher | Template names |
 | --- | --- | --- | --- |
-| [`science-advances`](templates/science-advances.md) | Science Advances | AAAS | `research` |
-| [`chemrev`](templates/chemrev.md) | Chemical Reviews | ACS | `review` |
-| [`jcim`](templates/jcim.md) | Journal of Chemical Information and Modeling | ACS | `research` |
-| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry | ACS | `research` (default), `perspective` |
-| [`jacs`](templates/jacs.md) | Journal of the American Chemical Society | ACS | `research` |
-| [`ddt`](templates/ddt.md) | Drug Discovery Today | Elsevier | `review` |
-| [`dyes`](templates/dyes.md) | Dyes and Pigments | Elsevier | `research` (default), `review` |
-| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry | Elsevier | `research` (default), `review` |
-| [`bioinformatics`](templates/bioinformatics.md) | Bioinformatics | Oxford University Press | `original` |
-| [`bib`](templates/bib.md) | Briefings in Bioinformatics | Oxford University Press | `manuscript` |
-| [`nar`](templates/nar.md) | Nucleic Acids Research | Oxford University Press | `research` (default), `database`, `web-server` |
-| [`rsc-advances`](templates/rsc-advances.md) | RSC Advances | Royal Society of Chemistry | `research` (default), `review` |
-| [`jcheminformatics`](templates/jcheminformatics.md) | Journal of Cheminformatics | Springer Nature | `research` |
-| [`nature`](templates/nature.md) | Nature | Springer Nature | `research` |
-| [`nature-communications`](templates/nature-communications.md) | Nature Communications | Springer Nature | `research` |
-| [`nmi`](templates/nmi.md) | Nature Machine Intelligence | Springer Nature | `article` (default), `analysis`, `review` |
-| [`nature-methods`](templates/nature-methods.md) | Nature Methods | Springer Nature | `article` (default), `resource`, `analysis` |
-| [`advanced-science`](templates/advanced-science.md) | Advanced Science | Wiley-VCH | `research` (default), `review`, `perspective` |
-| [`angew`](templates/angew.md) | Angewandte Chemie International Edition | Wiley-VCH | `research` (default), `communication`, `review`, `minireview` |
-| [`prism`](templates/prism.md) | Prism | Generic | `manuscript` |
+| [`science_advances`](templates/science-advances.md) | Science Advances | AAAS | `science_advances-research-v20261214` |
+| [`chemrev`](templates/chemrev.md) | Chemical Reviews | ACS | `chemrev-review-v20261214` |
+| [`jcim`](templates/jcim.md) | Journal of Chemical Information and Modeling | ACS | `jcim-research-v20261214` |
+| [`jmc`](templates/jmc.md) | Journal of Medicinal Chemistry | ACS | `jmc-research-v20261214`, `jmc-perspective-v20261214` |
+| [`jacs`](templates/jacs.md) | Journal of the American Chemical Society | ACS | `jacs-research-v20261214` |
+| [`ddt`](templates/ddt.md) | Drug Discovery Today | Elsevier | `ddt-review-v20261214` |
+| [`dyes`](templates/dyes.md) | Dyes and Pigments | Elsevier | `dyes-research-v20261214`, `dyes-review-v20261214` |
+| [`ejmc`](templates/ejmc.md) | European Journal of Medicinal Chemistry | Elsevier | `ejmc-research-v20261214`, `ejmc-review-v20261214` |
+| [`bioinformatics`](templates/bioinformatics.md) | Bioinformatics | Oxford University Press | `bioinformatics-original-v20261214` |
+| [`bib`](templates/bib.md) | Briefings in Bioinformatics | Oxford University Press | `bib-manuscript-v20261214` |
+| [`nar`](templates/nar.md) | Nucleic Acids Research | Oxford University Press | `nar-research-v20261214`, `nar-database-v20261214`, `nar-web_server-v20261214` |
+| [`rsc_advances`](templates/rsc-advances.md) | RSC Advances | Royal Society of Chemistry | `rsc_advances-research-v20261214`, `rsc_advances-review-v20261214` |
+| [`jcheminformatics`](templates/jcheminformatics.md) | Journal of Cheminformatics | Springer Nature | `jcheminformatics-research-v20261214` |
+| [`nature`](templates/nature.md) | Nature | Springer Nature | `nature-research-v20261214` |
+| [`nature_communications`](templates/nature-communications.md) | Nature Communications | Springer Nature | `nature_communications-research-v20261214` |
+| [`nmi`](templates/nmi.md) | Nature Machine Intelligence | Springer Nature | `nmi-article-v20261214`, `nmi-analysis-v20261214`, `nmi-review-v20261214` |
+| [`nature_methods`](templates/nature-methods.md) | Nature Methods | Springer Nature | `nature_methods-article-v20261214`, `nature_methods-resource-v20261214`, `nature_methods-analysis-v20261214` |
+| [`advanced_science`](templates/advanced-science.md) | Advanced Science | Wiley-VCH | `advanced_science-research-v20261214`, `advanced_science-review-v20261214`, `advanced_science-perspective-v20261214` |
+| [`angew`](templates/angew.md) | Angewandte Chemie International Edition | Wiley-VCH | `angew-research-v20261214`, `angew-communication-v20261214`, `angew-review-v20261214`, `angew-minireview-v20261214` |
+| [`prism`](templates/prism.md) | Prism | Generic | `prism-manuscript-v20261214` |
 <!-- prism:template-catalog:end -->
 
 Every default template initializes offline and supports Chinese and mixed Chinese–English text by default. Journal templates use XeLaTeX, and the generic `prism` template also supports LuaLaTeX. Create a journal project with `--language english` to use pdfLaTeX instead; this does not translate any text or convert existing projects. Bibliography entries are currently English.

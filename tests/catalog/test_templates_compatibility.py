@@ -147,7 +147,8 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         (destination / "attachment").symlink_to("original")
         destination.with_name("existing.backup").write_text("older backup")
         templates.initialize(destination, True, language="english")
-        backup = destination.with_name("existing.backup-1")
+        from support.prism_test_support import saved_backup
+        backup = saved_backup(destination)
         self.assertEqual((backup / "original").read_bytes(), b"research")
         self.assertEqual(os.readlink(backup / "attachment"), "original")
         self.assertEqual(destination.with_name("existing.backup").read_text(), "older backup")

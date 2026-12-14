@@ -4,14 +4,20 @@
 
 For everyday work, the [three-step guide](guide.md) is all you need. This page covers offline imports, supplementary material, troubleshooting and maintenance details; per-journal details are in the [template guides](templates.md).
 
+## Configuration and checks
+
+New papers have a `prism.toml` with `name`, `template` and `language` in `[project]`, `main` and optional `supplementary` in `[documents]`, `engine` and `strict` in `[build]`, and `file` in `[bibliography]`. Paths stay inside the project. Template and language must agree with `prism-template.json`. Explicit `--engine`, `--strict`, `--no-strict` and `--main` take precedence. `--all` builds main and standalone supplementary documents and keeps the main rebuild script. The TeX source selects the databases and styles whose hashes appear in the build record.
+
+`prism doctor PATH` checks local dependencies, names, braces, environments, linked files, labels and citation keys without writing or compiling. Dynamic macros can escape static checks. Compile to verify the result. Doctor does no content review. Warnings alone return 0, failed checks return 1 and usage errors return 2. Existing scripts remain available and older projects require no TOML file.
+
 ## 1. Starting from a paper
 
 ```bash
-scripts/latex-paper.sh --version
-scripts/latex-paper.sh --list-templates
+prism --version
+prism templates
 scripts/latex-paper.sh --check-deps
-scripts/latex-paper.sh --init projects/Papers/my-paper --template prism
-scripts/latex-paper.sh projects/Papers/my-paper --strict
+prism init projects/Papers/peptide_affinity --template prism-manuscript
+prism build projects/Papers/peptide_affinity --strict
 ```
 
 The default `prism` template uses `article` and suits English or mixed Chinese–English drafts. Edit the author information in `main.tex`, the body in `sections/` and the references in `references.bib`. Initialization stops if the target directory is not empty; only an explicit `--force` backs up the whole directory and replaces it.
@@ -19,9 +25,9 @@ The default `prism` template uses `article` and suits English or mixed Chinese�
 Figure, table and equation examples are collected in `examples.tex`, so you can copy the snippets you need without carrying every demo in the real manuscript:
 
 ```bash
-scripts/latex-paper.sh projects/Papers/my-paper \
+prism build projects/Papers/peptide_affinity \
   --main examples.tex --strict --no-build-script
-scripts/latex-paper.sh projects/Papers/my-paper \
+prism build projects/Papers/peptide_affinity \
   --main supplementary.tex --strict --no-build-script
 ```
 
@@ -41,9 +47,9 @@ If the old manuscript already configures Chinese packages or fonts, check them f
 ## 2. Using the Nature / NMI templates
 
 ```bash
-scripts/latex-paper.sh --init projects/Papers/nmi-paper --template nmi
-scripts/latex-paper.sh projects/Papers/nmi-paper --check-deps
-scripts/latex-paper.sh projects/Papers/nmi-paper --strict
+prism init projects/Papers/nmi_paper --template nmi-article
+prism build projects/Papers/nmi_paper --check-deps
+prism build projects/Papers/nmi_paper --strict
 ```
 
 Use `--template nature` for Nature itself and `--template nmi` for Nature Machine Intelligence. Both create a Prism-maintained standard `article` draft offline by default. The main text, bibliography and standalone supplement are `main.tex`, `references.bib` and `supplementary.tex`; XeLaTeX and BibTeX are used by default for mixed Chinese–English text. For the English build mode, add `--language english` at initialization. The legacy `family/nature-nmi` identifier and existing `sn-jnl` projects remain supported and are not converted.
@@ -51,7 +57,7 @@ Use `--template nature` for Nature itself and `--template nmi` for Nature Machin
 If you need the official `sn-jnl` / `sn-nature` layout, get the [pinned original ZIP](https://cms-resources.apps.public.k8s.springernature.io/springer-cms/rest/v1/content/18782940/data/v12) from the [official author support page](https://www.springernature.com/gp/authors/campaigns/latex-author-support) and import it explicitly into a new directory:
 
 ```bash
-scripts/latex-paper.sh --init projects/Papers/nature-official --template nature \
+prism init projects/Papers/nature_official --template nature-research \
   --template-source path/to/official-template.zip
 ```
 
@@ -66,26 +72,43 @@ Layout rules for figures, tables and equations are collected in the [layout guid
 ## 4. Notes and existing reviews
 
 ```bash
-scripts/latex-note.sh projects/Notes/note.md --strict
-scripts/latex-review.sh projects/Reviews/Others/draft.md \
-  --journal "Example Journal" --review-id "DEMO-001" \
-  --title "Example manuscript" --decision "Major Revision" --strict
+prism build binding_analysis.md --as note --strict
+prism doctor jcim-binding_model-r1.md --as review
+prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-Reviews recognize headings such as "Overall Comments", "Major Concerns", "Minor Concerns" and "Confidential Comments to Editor", in English or Chinese (the full alias list is in the [reviewer template notes](../skills/reviewer-latex/references/template-notes.md)). Editor-only notes appear only in a separate `_editor_notes.pdf`. An ambiguous confidential heading stops the export and asks you to clarify the audience first. Check the author and editor versions separately before sending them. `--outdir` chooses the output directory, and `--out` sets the author version's path and takes precedence. `--no-compile` exports TeX only and needs no LaTeX compiler. DOCX input optionally requires `python-docx`, and text-based PDFs can be read with `pypdf` or `pdftotext`.
+Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
+
+```text
+Journal Short: JCIM
+Short Title: binding_model
+Review Round: 1
+Paper Title: Example manuscript
+Decision: Major Revision
+
+## Comments to Authors
+Please clarify the validation protocol.
+
+## Confidential Comments to Editor
+Please check the accompanying disclosure.
+```
+
+`--journal-short`, `--short-title` and `--round` take precedence over metadata, followed by the structured filename. The author report `jcim-binding_model-r1-author.pdf` shows the round. Decisions and private comments appear only in `-editor.pdf`. A title inside private notes cannot change public metadata. Only an explicit `Comments to Authors` heading or its Chinese counterpart resumes public comments. Ambiguous private labels stop export. `--decision` suppresses rebuild script generation.
+
+Use `--outdir` for a directory, `--out` for an explicit author path or `--no-compile` for TeX. Keep `.prism/` locally. Unknown, edited or conflicting outputs block replacement. When private material is removed, a successful rebuild of the same format retires its verified editor copy to the repository's `trash/`. Inspect each audience's file separately. See the [review template notes](../skills/reviewer-latex/references/template-notes.md).
 
 ## 5. Rebuilding, troubleshooting and using Prism from Codex
 
 Once the main text has built successfully and produced its `prism-build.sh`, you can run:
 
 ```bash
-cd projects/Papers/my-paper
+cd projects/Papers/peptide_affinity
 ./prism-build.sh
 ```
 
-The script records the inputs, outputs and effective options, but no absolute local paths. It locates Prism through `PRISM_PROJECT_DIR` first, then by walking up the directory tree (checking each directory itself, then its `prism/` subdirectory). Projects under `projects/…` and standalone projects next to `prism/` (such as `../first-paper`) are therefore found automatically; elsewhere, set `PRISM_PROJECT_DIR`. If the repository cannot be found, the script says so clearly.
+The script records the inputs, outputs and effective options, but no absolute local paths. It locates Prism through `PRISM_PROJECT_DIR` first, then by walking up the directory tree (checking each directory itself, then its `prism/` subdirectory). Projects under `projects/…` and standalone projects next to `prism/` (such as `../first_paper`) are therefore found automatically; elsewhere, set `PRISM_PROJECT_DIR`. If the repository cannot be found, the script says so clearly.
 
-An old `prism-build.sh` generated before the upgrade depends on the removed `skills/*/scripts/` and will wrongly report the repository as invalid. Rebuild once with the new wrapper (`scripts/latex-paper.sh <project-dir>`) to refresh it in place; `--force-build-script` is not needed. If you used `--no-build-script`, or an unrelated script with the same name was kept, run the actual wrapper command directly, for example `scripts/latex-paper.sh projects/Papers/my-paper --strict`, and don't treat a kept unrelated script as the entry point for the current output. After moving the repository, point `PRISM_PROJECT_DIR` at the new location or rerun the installer; don't look for this project's implementation in a global skill.
+An old `prism-build.sh` generated before the upgrade depends on the removed `skills/*/scripts/` and will wrongly report the repository as invalid. Rebuild once with the new wrapper (`scripts/latex-paper.sh <project-dir>`) to refresh it in place; `--force-build-script` is not needed. If you used `--no-build-script`, or an unrelated script with the same name was kept, run the actual wrapper command directly, for example `prism build projects/Papers/peptide_affinity --strict`, and don't treat a kept unrelated script as the entry point for the current output. After moving the repository, point `PRISM_PROJECT_DIR` at the new location or rerun the installer; don't look for this project's implementation in a global skill.
 
 | Problem | What to do |
 | --- | --- |
@@ -108,12 +131,8 @@ The same environment variables work with the note and review wrappers; there's n
 
 Example requests for Codex: "Use this repository's paper-latex to initialize a Nature template for me, then compile and check the main text and the supplement", or "Adjust this wide table following the layout guide, keeping every value and conclusion". The desktop app's built-in editor handles local multi-file projects; use the root wrappers to get the temporary builds, strict checks and rebuild scripts described here.
 
-Run `scripts/latex-paper.sh --version` to see the version number and release date. All four commands read the same `vX.Y.Z YYYY-MM-DD` line from the root [VERSION](../VERSION) file.
+Run `prism --version` to see the version number and release date. All four commands read the same `vX.Y.Z YYYY-MM-DD` line from the root [VERSION](../VERSION) file.
 
-## 6. Installing and updating paper-latex
+## 6. Installing and updating skills
 
-Run `python3 scripts/install-paper-skill.py` from a full clone. Don't download `skills/paper-latex/` on its own, because it needs the repository's shared implementation. The installer updates an existing Prism entry first; a new install goes to `~/.agents/skills/paper-latex` by default, and `--skills-dir PATH` selects another skills directory. The new entry stays automatically invocable; if it doesn't show up, restart Codex. For how skill directories are discovered, see the [OpenAI docs](https://learn.chatgpt.com/docs/build-skills).
-
-The installer only changes paper-latex. It first backs up the old directory to `prism-skill-backups`, outside the skills directory, and reinstalling the same entry does not create duplicate backups. A non-Prism skill with the same name, or a modified entry, is only backed up and replaced with an explicit `--force`; symbolic links, overlapping paths and concurrent changes stop the installer. Local paths and backups printed by the installer stay on your machine.
-
-In a clone from GitHub, run `git pull --ff-only` to update the templates. The installed entry always points at the current repository and keeps no copy of the templates. After moving the repository, rerun the installer to update the path.
+See the [installation guide](install.md). Each invocation updates one entry. Select `notes-latex`, `reviewer-latex` or the default `paper-latex` with `--skill`. Choose a location with `--skills-dir`. Modified or unrelated skills require `--force`. Project, rebuild script, retired editor copy and skill backups stay in the checkout's ignored `trash/`. Repeat installation after moving the checkout.

@@ -1,9 +1,12 @@
-"""Read schema-1 project metadata once and preserve legacy defaults."""
+"""Resolve local TOML settings and preserve schema-1 project metadata."""
 from __future__ import annotations
 import json
+import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from .catalog import CATALOG, LEGACY_NATURE_ID, TemplateCatalog
+from .names import FIELD, select_template, template_name
 from .paths import METADATA_NAME
 
 
@@ -13,9 +16,26 @@ class ProjectConfig:
     variant: str | None = None
     language: str | None = None
     article_type: str | None = None
+    main: str = "main.tex"
+    supplementary: str | None = None
+    engine: str = "auto"
+    strict: bool = False
+    bibliography: str | None = None
+    pinned: str | None = None
 
 
-def load_project_config(project: Path, *, catalog: TemplateCatalog = CATALOG) -> ProjectConfig:
+def project_toml(name, template, language, supplementary):
+    name = re.sub("[^a-z0-9]+", "_", name.lower()).strip("_") or "paper"
+    lines = ["[project]", f'name = "{name}"', f'template = "{template}"', f'language = "{language}"',
+             "", "[documents]", 'main = "main.tex"']
+    if supplementary:
+        lines.append('supplementary = "supplementary.tex"')
+    lines.extend(["", "[build]", 'engine = "auto"', "strict = true",
+                  "", "[bibliography]", 'file = "references.bib"', ""])
+    return "\n".join(lines)
+
+
+def _metadata(project: Path, *, catalog: TemplateCatalog = CATALOG) -> ProjectConfig:
     path = project / METADATA_NAME
     if not path.exists():
         return ProjectConfig()
@@ -46,4 +66,58 @@ def load_project_config(project: Path, *, catalog: TemplateCatalog = CATALOG) ->
         article_type = catalog.article_type(template, metadata.get("article_type"))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         raise SystemExit(f"Invalid Prism template metadata: {path}: {exc}") from exc
-    return ProjectConfig(template, variant, language, article_type)
+    pinned = metadata.get("template_name")
+    if pinned is not None and pinned != template_name(template, article_type, catalog.templates[template].version):
+        raise SystemExit(f"Invalid template name in {path}")
+    return ProjectConfig(template, variant, language, article_type, pinned=pinned)
+
+
+def local_path(root, value):
+    if not isinstance(value, str) or not value or Path(value).is_absolute() or ".." in Path(value).parts:
+        raise ValueError(f"Expected a relative project path: {value!r}")
+    path = (root / value).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"Path escapes the project: {value}")
+    return path
+
+
+def load_project_config(project: Path, *, catalog: TemplateCatalog = CATALOG) -> ProjectConfig:
+    base = _metadata(project, catalog=catalog)
+    path = project / "prism.toml"
+    if not path.exists():
+        return base
+    try:
+        data = tomllib.loads(local_path(project, path.name).read_text(encoding="utf-8"))
+        schema = {"project": {"name", "template", "language"}, "documents": {"main", "supplementary"},
+                  "build": {"strict", "engine"}, "bibliography": {"file"}}
+        for key, section in data.items():
+            if key not in schema or not isinstance(section, dict) or section.keys() - schema[key]:
+                raise ValueError(f"Unknown section or option in [{key}]")
+        identity = data["project"]
+        if not re.fullmatch(FIELD, identity["name"]):
+            raise ValueError("Use lowercase English words separated by underscores for project.name")
+        pinned = identity["template"]
+        alias, kind = select_template(pinned)
+        if template_name(alias, kind) != pinned:
+            raise ValueError("Pin project.template to a dated version")
+        language = identity.get("language", base.language or "bilingual")
+        if language not in ("english", "bilingual"):
+            raise ValueError("Invalid project.language")
+        if base.template and ((base.template, base.article_type) != (alias, kind)
+                              or base.language and base.language != language or base.pinned and base.pinned != pinned):
+            raise ValueError("Project settings disagree with prism-template.json")
+        build = data.get("build", {})
+        engine, strict = build.get("engine", "auto"), build.get("strict", True)
+        if engine not in ("auto", "xelatex", "lualatex", "pdflatex") or type(strict) is not bool:
+            raise ValueError("Invalid build.engine or build.strict")
+        docs = data.get("documents", {})
+        main, supp = docs.get("main", "main.tex"), docs.get("supplementary")
+        bib = data.get("bibliography", {}).get("file", "references.bib")
+        for item, suffix in [(main, ".tex"), (bib, ".bib")] + ([(supp, ".tex")] if supp is not None else []):
+            if local_path(project, item).suffix != suffix:
+                raise ValueError(f"Expected a {suffix} path")
+        if supp and Path(main).stem == Path(supp).stem:
+            raise ValueError("Document outputs must have different names")
+        return ProjectConfig(alias, base.variant, language, kind, main, supp, engine, strict, bib, pinned)
+    except (KeyError, ValueError, TypeError, OSError) as exc:
+        raise SystemExit(f"Invalid {path}: {exc}") from exc

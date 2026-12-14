@@ -185,7 +185,8 @@ class BuildScriptTests(unittest.TestCase):
                 force=True,
             )
             self.assertEqual(result, script.resolve())
-            self.assertTrue(list(project.glob("prism-build.sh.backup-*")))
+            from support.prism_test_support import saved_backup
+            self.assertIn("user-owned", saved_backup(script).read_text())
             self.assertIn("# prism-workflow: notes-latex", script.read_text(encoding="utf-8"))
 
     def test_matching_managed_script_is_refreshed_without_backup(self):

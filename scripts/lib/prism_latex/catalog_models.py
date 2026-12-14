@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
+from datetime import datetime
 from pathlib import PurePosixPath
 from types import MappingProxyType
 
@@ -77,8 +78,12 @@ class TemplateDefinition(Record):
     edition: int | None = None
     track: str | None = None
     stage: str | None = None
+    version: str = "v20261214"
 
     def __post_init__(self):
+        if not isinstance(self.version, str) or not re.fullmatch(r"v[0-9]{8}", self.version):
+            raise ValueError("Expected a template version in vYYYYMMDD format")
+        datetime.strptime(self.version, "v%Y%m%d")
         if not isinstance(self.id, str) or self.kind not in ("generic", "family", "journal", "conference") or not self.id.startswith(self.kind + "/"):
             raise ValueError("Invalid Prism template ID or kind")
         if not isinstance(self.alias, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", self.alias):

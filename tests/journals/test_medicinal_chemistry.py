@@ -142,7 +142,8 @@ class MedicinalChemistryTests(TemplateSupport, unittest.TestCase):
                 self.initialize(project, template=alias, article_type=kinds[1])
             self.assertEqual(self.inventory(project), before)
             self.initialize(project, template=alias, article_type=kinds[1], force=True)
-            self.assertEqual(self.inventory(project.with_name(project.name + ".backup")), before)
+            from support.prism_test_support import saved_backup
+            self.assertEqual(self.inventory(saved_backup(project)), before)
             self.assertEqual(templates.template_article_type_for_project(project), kinds[1])
             self.assertFalse((project / "local.txt").exists())
 

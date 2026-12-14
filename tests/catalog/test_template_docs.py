@@ -20,10 +20,10 @@ class TemplateDocumentationTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
         self.catalog = SimpleNamespace(templates={
-            "sample": SimpleNamespace(alias="sample", venue="Synthetic Journal", publisher="Example Press",
+            "sample": SimpleNamespace(version="v20261214", alias="sample", venue="Synthetic Journal", publisher="Example Press",
                                       article_type="research", article_types=("research", "review"),
                                       guide_path="docs/templates/sample.md"),
-            "generic": SimpleNamespace(alias="generic", venue="Generic Draft", publisher=None,
+            "generic": SimpleNamespace(version="v20261214", alias="generic", venue="Generic Draft", publisher=None,
                                        article_type="manuscript", article_types=(),
                                        guide_path="docs/templates/generic.md"),
         })
@@ -58,11 +58,11 @@ class TemplateDocumentationTests(unittest.TestCase):
         self.assertIn("2 offline templates", after["README.md"].decode())
         self.assertIn("2 套离线模板", after["README.zh-CN.md"].decode())
         overview = after["docs/templates.md"].decode()
-        self.assertIn("`research` (default), `review`", overview)
+        self.assertIn("`sample-research-v20261214`, `sample-review-v20261214`", overview)
         self.assertIn("[`sample`](templates/sample.md)", overview)
         self.assertIn("| Generic |", overview)
         translated = after["docs/templates.zh-CN.md"].decode()
-        self.assertIn("`research`（默认）、`review`", translated)
+        self.assertIn("`sample-research-v20261214`、`sample-review-v20261214`", translated)
         self.assertIn("[`sample`](templates/sample.zh-CN.md)", translated)
 
     def test_invalid_markers_reject_all_writes(self):

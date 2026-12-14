@@ -2,7 +2,7 @@
 
 **English** · [简体中文](install.zh-CN.md)
 
-Install TeX Live for your operating system. The full distribution includes mixed Chinese–English support and the common journal packages; downloading and installing it takes several GB of disk space. Prism also needs Python 3.9+, Git and `latexmk`.
+Install TeX Live for your operating system. The full distribution includes mixed Chinese–English support and the common journal packages; downloading and installing it takes several GB of disk space. Prism also needs Python 3.13.x, Git and `latexmk`.
 
 ## macOS
 
@@ -10,7 +10,7 @@ Install TeX Live for your operating system. The full distribution includes mixed
 2. Open a new terminal and check:
 
    ```bash
-   python3 --version
+   python3.13 --version
    xelatex --version
    latexmk --version
    ```
@@ -25,19 +25,19 @@ Use the command for your distribution. Installation needs administrator rights a
 
 ```bash
 sudo apt update
-sudo apt install python3 git texlive-full latexmk
+sudo apt install git texlive-full latexmk
 ```
 
 **Fedora:**
 
 ```bash
-sudo dnf install python3 git texlive-scheme-full latexmk
+sudo dnf install git texlive-scheme-full latexmk
 ```
 
 **Arch Linux:**
 
 ```bash
-sudo pacman -S python git texlive-meta texlive-langchinese
+sudo pacman -S git texlive-meta texlive-langchinese
 ```
 
 On Arch, `texlive-meta` includes `latexmk`, and Chinese support needs the separate `texlive-langchinese` package. On other Linux distributions, follow the [official TeX Live installation instructions](https://tug.org/texlive/) to install the full distribution, and add the `bin` directory the installer reports to your `PATH`. Distribution repositories may ship an older TeX Live; if the dependency check still reports missing packages or engine features, use a newer distribution release or the official TeX Live.
@@ -47,12 +47,20 @@ On Arch, `texlive-meta` includes `latexmk`, and Chinese support needs the separa
 ```bash
 git clone https://github.com/zhaisilong/prism.git
 cd prism
-python3 scripts/install-paper-skill.py
-scripts/latex-paper.sh --check-deps --template nature
+uv sync --locked --python 3.13 --extra pdf
+export PATH="$PWD/scripts:$PATH"
+prism --version
+prism templates --validate
 ```
 
-The installer step is optional: it registers the `paper-latex` skill for coding agents such as Codex (see [Advanced usage](reference.md#6-installing-and-updating-paper-latex)). The last command lists anything that is missing. New papers use XeLaTeX by default for mixed Chinese–English text, and the templates themselves need no network access. A full TeX installation does not include the official Nature `sn-jnl` template package; you only need to supply its local ZIP if you choose the official variant, as described in [Advanced usage](reference.md).
+Install `uv` first. Prism requires Python 3.13.x. The locked environment includes `python-docx`. The PDF extra installs `pypdf`. You can omit the extra if you have `pdftotext`. To keep the command available across sessions, link `scripts/prism` into a personal directory on `PATH`.
 
-When you're ready, follow the [three-step guide](guide.md) to create and compile a paper. If a compiler, Chinese font or journal package is missing, run `--check-deps` to see the exact names and install them through your current TeX distribution's package manager. Don't mix your system package manager with `tlmgr` from a separate TeX Live installation. If a build fails, the error message points to the saved log, which you can hand to Codex or another coding agent to diagnose.
+The three optional Codex entries use the checkout directly. The installer keeps previous entries in `trash/skills/`.
 
-Installation commands and package names follow the official package information for [Debian](https://packages.debian.org/stable/texlive-full), [Fedora](https://packages.fedoraproject.org/pkgs/texlive/texlive-scheme-full/) and [Arch Linux](https://archlinux.org/packages/extra/any/texlive-meta/).
+```bash
+for skill in notes-latex reviewer-latex paper-latex; do
+  .venv/bin/python scripts/install-paper-skill.py --skill "$skill"
+done
+```
+
+Follow the [user guide](guide.md) to create a paper. Run `prism doctor PAPER_DIR` to check local dependencies. Journals default to XeLaTeX. See [Advanced usage](reference.md) to import a local official Nature ZIP.

@@ -179,7 +179,8 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
         target.mkdir()
         (target / "research.tex").write_bytes(b"private research")
         templates.initialize(target, True, "science-advances", source, language="english")
-        self.assertEqual((target.with_name(target.name + ".backup") / "research.tex").read_bytes(), b"private research")
+        from support.prism_test_support import saved_backup
+        self.assertEqual((saved_backup(target) / "research.tex").read_bytes(), b"private research")
         self.assertEqual((target / "scicite.sty").read_bytes(), files["scicite.sty"])
         for name, content in files.items():
             self.assertEqual((source / name).read_bytes(), content)

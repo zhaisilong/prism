@@ -97,7 +97,8 @@ class DyesTests(TemplateSupport, unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.inventory(project), before)
         self.initialize(project, article_type="review", force=True)
-        self.assertEqual(self.inventory(project.with_name(project.name + ".backup")), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(project)), before)
         self.assertEqual(templates.template_article_type_for_project(project), "review")
 
     def test_missing_resources_do_not_replace_target(self):

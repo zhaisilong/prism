@@ -13,8 +13,8 @@ Prism is a single-repository local LaTeX workflow for notes, peer reviews and pa
 ## Code and sources of truth
 
 - The build implementation lives only in `scripts/lib/prism_latex/`; the three root entry points `scripts/latex-*.sh` call it through `scripts/lib/prism_run.py`. `skills/` holds only SKILL.md files, templates and references, with no Python entry points or compatibility shims; don't add any.
-- Workflow instructions and templates are in `skills/`. Prefer `scripts/latex-note.sh`, `latex-review.sh` and `latex-paper.sh` over calling global tools or ad hoc build commands.
-- Don't rely on the removed global reviewer-latex skill. Use `scripts/install-paper-skill.py` to install or update the paper-latex entry only when the user asks.
+- Workflow instructions and templates are in `skills/`. Use `scripts/prism` with Python 3.13.x. The shell wrappers remain available for existing integrations.
+- Global entries route to this checkout. Use `scripts/install-paper-skill.py --skill NAME` only when requested. Store backups and retired files in ignored `trash/`.
 - The workspace layout is in `ARCHITECTURE.md`, and decisions are recorded in `DECISIONS.md`.
 
 ## Build conventions
@@ -24,7 +24,11 @@ Prism is a single-repository local LaTeX workflow for notes, peer reviews and pa
 - `latexmk` runs with `-no-shell-escape` by default. Enabling shell escape requires an explicit option and must never become the default.
 - When a build fails, the full log is saved to `$PRISM_FAILURE_LOG_DIR` (default `~/.cache/prism/failures/`, keeping the latest 20), never in the source or output directory; `--keep-work` is for debugging only.
 - `--strict` tolerates Overfull boxes of up to 2pt by default; adjust with `--overfull-limit`.
-- `prism-build.sh` records no absolute local paths. It locates the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree (each directory itself, then its `prism/` subdirectory), which covers standalone projects; rebuilding refreshes old scripts. `build-info.json` records only font file names and the project files the build actually read (`.fls`), and warnings only by category and count, never their text (full warnings are printed to the terminal). Don't add free-text fields to the shareable JSON.
+- `prism-build.sh` records no absolute local paths. It locates the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree (each directory itself, then its `prism/` subdirectory), which covers standalone projects; rebuilding refreshes old scripts. `build-info.json` records only font file names and the inputs the build read (`.fls`, `.fdb_latexmk` and `.blg`), and warnings only by category and count, never their text (full warnings are printed to the terminal). Don't add free-text fields to the shareable JSON.
+
+## New files
+
+Use lowercase English words joined by underscores. Hyphens delimit fields. Use `peptide_affinity` for a project, `binding_analysis-20261214.md` for a dated note, `jcim-binding_model-r1.md` for a review and `nature_methods-resource-v20261214` for a pinned template. Existing research stays in place. Never infer public fields from editor-only material or publish a decision in the author report.
 
 ## Local data
 

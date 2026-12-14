@@ -109,7 +109,8 @@ class ChemicalReviewsTests(ChemicalReviewsSupport, unittest.TestCase):
             self.initialize(project)
         self.assertEqual(self.inventory(project), before)
         self.initialize(project, force=True)
-        self.assertEqual(self.inventory(project.with_name(project.name + ".backup")), before)
+        from support.prism_test_support import saved_backup
+        self.assertEqual(self.inventory(saved_backup(project)), before)
         self.assertFalse((project / "author.txt").exists())
         self.assertEqual(templates.template_language_for_project(project), "bilingual")
 
