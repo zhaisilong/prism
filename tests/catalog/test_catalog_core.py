@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, replace
-import hashlib
 import json
 from pathlib import Path
 import sys
@@ -12,8 +11,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex.catalog import (CATALOG, BuildProfile, DocumentRole, SourceReference,
-                                 TemplateCatalog, TemplateDefinition)
+from prism_latex.catalog import (CATALOG, BuildProfile, TemplateCatalog, TemplateDefinition)
+from prism_latex.catalog_models import DocumentRole, SharedAsset, SourceReference
 from prism_latex.initialization import apply_initialization, plan_initialization
 from prism_latex.project import load_project_config
 from prism_latex.template_assets import AssetContext
@@ -55,14 +54,13 @@ class CatalogCoreTests(unittest.TestCase):
         profile = BuildProfile((), None, False, bundled=("test", {"original.cls": "copy.cls"}))
         with self.assertRaises(TypeError):
             profile.bundled[1]["other"] = "x"
-        with self.assertRaises(TypeError):
-            self.context.science_sha256["x"] = "y"
 
     def test_invalid_model_fields_fail_at_registration(self):
         cases = ({"id": None}, {"alias": None}, {"article_type": "../escape"},
                  {"backend": "../profile"}, {"edition": True}, {"track": 7}, {"stage": ""},
                  {"id": "family/example"}, {"directory": "../escape"},
                  {"guide_path": "/private/guide.md"}, {"engine": "shell"},
+                 {"shared_assets": (SharedAsset("a", "b", ("perspective",)),)},
                  {"article_types": ["research"]}, {"article_types": ("review",)},
                  {"documents": (DocumentRole("main", "main.tex"), DocumentRole("main", "other.tex"))})
         for changes in cases:
@@ -71,7 +69,7 @@ class CatalogCoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             TemplateCatalog({"example": self.record}, {})
         with self.assertRaises(ValueError):
-            BuildProfile((), None, False, shared_assets=("../../outside.cls",))
+            SharedAsset("../../outside.cls", "outside.cls")
         with self.assertRaises(ValueError):
             DocumentRole("main", "folder/../secret.tex")
         with self.assertRaises(ValueError):
@@ -115,6 +113,22 @@ class CatalogCoreTests(unittest.TestCase):
         apply_initialization(plan)
         self.assertEqual((destination / "main.tex").read_bytes(), generated["main.tex"])
         self.assertFalse(list(destination.parent.glob(".*.prism-init-*")))
+
+    def test_shared_assets_follow_the_article_type_and_replace_common_files(self):
+        shared = self.assets / "shared"
+        shared.mkdir()
+        (shared / "review.tex").write_text("% shared review supplement\n")
+        record = replace(self.record, shared_assets=(SharedAsset("shared/review.tex", "supplementary.tex", ("review",)),))
+        catalog = TemplateCatalog({"example": record}, self.catalog.profiles)
+        expected = {"research": "% synthetic shared content\n", "review": "% shared review supplement\n"}
+        for article, content in expected.items():
+            with self.subTest(article=article):
+                target = self.root / article
+                plan = plan_initialization(target, False, "example", None, "english", article, catalog=catalog, context=self.context)
+                self.assertEqual({file.path: file.content for file in plan.files}["supplementary.tex"], content.encode())
+        (shared / "review.tex").unlink()
+        with self.assertRaisesRegex(SystemExit, "Shared template assets are missing"):
+            plan_initialization(self.root / "new", False, "example", None, "english", "review", catalog=catalog, context=self.context)
 
     def test_missing_selected_or_common_resource_never_changes_target(self):
         destination = self.root / "existing"

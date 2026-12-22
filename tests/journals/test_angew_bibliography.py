@@ -11,7 +11,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-STYLE = ROOT / "skills/paper-latex/assets/angew-template/common/prism-angew.bst"
+STYLE = ROOT / "skills/paper-latex/assets/prism-wiley-numeric.bst"
 BIBTEX = shutil.which("bibtex")
 
 
@@ -20,7 +20,7 @@ class AngewBibliographyTests(unittest.TestCase):
     def render(self, records, citations):
         with tempfile.TemporaryDirectory(prefix="prism-angew-bib-") as temporary:
             root = Path(temporary)
-            shutil.copy2(STYLE, root / STYLE.name)
+            shutil.copy2(STYLE, root / "prism-angew.bst")  # the name Angew projects receive
             (root / "fixture.bib").write_text(records, encoding="utf-8")
             (root / "fixture.aux").write_text(
                 "\\relax\n\\citation{" + ",".join(citations)

@@ -14,10 +14,11 @@ import platform
 import re
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 from typing import Iterable
 
-from .build_support import CJK_FONTS, LATIN_FONTS, project_version
+from .build_support import find_tex_files, project_version
 
 BUILD_INFO_SCHEMA = 1
 
@@ -50,6 +51,7 @@ def _first_line(command: list[str]) -> str | None:
 WARNING_CATEGORIES = (
     ("overfull_hbox", re.compile(r"Overfull \\hbox")),
     ("undefined_reference", re.compile(r"undefined (?:references|citations?)|Reference .* undefined|Citation .* undefined", re.I)),
+    ("image", re.compile(r"^Image not embedded: ")),
     ("font", re.compile(r"font", re.I)),
     ("package", re.compile(r"Package .+ Warning:")),
     ("latex", re.compile(r"LaTeX Warning:")),
@@ -112,26 +114,42 @@ def recorded_inputs(fls_path: Path, root: Path) -> list[Path]:
     return list(dict.fromkeys(found))
 
 
-def _font_records(engine: str) -> dict[str, dict[str, str]]:
-    kpsewhich = shutil.which("kpsewhich")
-    if not kpsewhich or engine == "pdflatex":
-        return {}
-    records: dict[str, dict[str, str]] = {}
-    for name in (*LATIN_FONTS, *CJK_FONTS):
+OBJECT_STREAM = re.compile(rb"/Type\s*/ObjStm\b.*?\bstream\r?\n(.*?)endstream", re.S)
+BASE_FONT = re.compile(rb"/BaseFont\s*/(?:[A-Z]{6}\+)?([A-Za-z0-9][\w.+-]*)")
+
+
+def pdf_font_names(pdf: Path) -> list[str]:
+    """Return the PostScript names of the fonts in a PDF, without subset and encoding tags."""
+    data = pdf.read_bytes()
+    parts = [data]
+    for stream in OBJECT_STREAM.findall(data):
         try:
-            result = subprocess.run(
-                [kpsewhich, name], capture_output=True, text=True, check=False, timeout=15,
-            )
-        except (OSError, subprocess.SubprocessError):
+            parts.append(zlib.decompressobj().decompress(stream))
+        except zlib.error:
             continue
-        found = result.stdout.strip() if result.returncode == 0 else ""
-        if found and Path(found).is_file():
-            records[name] = {"sha256": sha256_file(Path(found))}  # file name only: no local paths
-    return records
+    names = {re.sub(r"-Identity-[HV]$", "", name.decode("ascii")) for part in parts for name in BASE_FONT.findall(part)}
+    return sorted(names)
+
+
+def _font_records(pdf: Path) -> dict:
+    """Hash the font files behind a PDF. Names are recorded only when TeX finds the file."""
+    candidates = {
+        name: [stem + suffix for suffix in (".otf", ".ttf", ".pfb") for stem in dict.fromkeys((name, name.lower()))]
+        for name in pdf_font_names(pdf)
+    }
+    paths = find_tex_files(file for files in candidates.values() for file in files)
+    records, unresolved = {}, 0
+    for files in candidates.values():
+        file = next((file for file in files if file in paths), None)
+        if file:
+            records[file] = {"sha256": sha256_file(Path(paths[file]))}  # file name only: no local paths
+        else:
+            unresolved += 1
+    return {"fonts": records, "fonts_unresolved": unresolved}
 
 
 def collect_build_info(
-    *, workflow: str, engine: str, inputs: Iterable[Path], root: Path | None = None,
+    *, workflow: str, engine: str, pdf: Path, inputs: Iterable[Path], root: Path | None = None,
     strict: bool = False, warnings: Iterable[str] = (),
 ) -> dict:
     """Collect the build environment; ``inputs`` are recorded as paths relative to ``root`` with SHA-256."""
@@ -152,7 +170,8 @@ def collect_build_info(
         "bibtex": _tool_line(_first_line(["bibtex", "--version"])),
         "platform": platform.platform(),
         "python": platform.python_version(),
-        "fonts": _font_records(engine),
+        "pdf_sha256": sha256_file(pdf),
+        **_font_records(pdf),
         "sources": sources,
         "warnings": summarize_warnings(warnings),
     }

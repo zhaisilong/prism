@@ -1,6 +1,6 @@
 """Explicit venue and build-profile definitions."""
 from types import MappingProxyType
-from .catalog_models import BuildProfile, DocumentRole, SourceReference, TemplateDefinition
+from .catalog_models import BuildProfile, DocumentRole, SharedAsset, SourceReference, TemplateDefinition
 
 PRISM_PACKAGES = (
     "iftex.sty", "bookmark.sty", "graphicx.sty", "caption.sty",
@@ -67,6 +67,15 @@ ADVANCED_SCIENCE_PACKAGES = (
     "natbib.sty", "newfloat.sty", "mhchem.sty",
 )
 
+SINGLE_REFERENCE = SharedAsset("shared/references-single.bib", "references.bib")
+REFERENCE_PAIR = SharedAsset("shared/references-pair.bib", "references.bib")
+ACS_SUPPLEMENTARY = SharedAsset("shared/acs-supplementary.tex", "supplementary.tex")
+ELSEVIER_ASSETS = (
+    REFERENCE_PAIR,
+    SharedAsset("shared/elsevier-graphical_abstract.tex", "graphical_abstract.tex"),
+    SharedAsset("shared/elsevier-highlights.txt", "highlights.txt"),
+)
+
 
 BUILD_PROFILES = MappingProxyType({
     'prism': BuildProfile(
@@ -88,13 +97,13 @@ BUILD_PROFILES = MappingProxyType({
         packages=NATURE_COMMUNICATIONS_PACKAGES + ("geometry.sty", "hyperref.sty", "amsfonts.sty", "array.sty"),
         source=None,
         examples=True,
-        required_common=('supplementary.tex', 'references.bib', 'NOTICE.md'),
+        required_common=('supplementary.tex', 'NOTICE.md'),
     ),
     'nature-methods': BuildProfile(
         packages=NATURE_COMMUNICATIONS_PACKAGES,
         source=None,
         examples=True,
-        required_common=('supplementary.tex', 'extended_data.tex', 'references.bib', 'NOTICE.md'),
+        required_common=('supplementary.tex', 'extended_data.tex', 'NOTICE.md'),
     ),
     'jcheminformatics': BuildProfile(
         packages=NATURE_COMMUNICATIONS_PACKAGES + ("lineno.sty", "setspace.sty"),
@@ -103,24 +112,32 @@ BUILD_PROFILES = MappingProxyType({
     ),
     'science': BuildProfile(
         packages=SCIENCE_PACKAGES,
-        source="science",
+        source=None,
         examples=True,
+        bundled=("science", {"scicite.sty": "scicite.sty", "sciencemag.bst": "sciencemag.bst",
+                             "readme.txt": "science-template-readme.txt"}),
+        resources=("scicite.sty", "sciencemag.bst", "science-template-readme.txt"),
     ),
     'oup-numeric': BuildProfile(
         packages=BIB_PACKAGES,
-        source="oup-numeric",
+        source=None,
         examples=True,
+        bundled=("oup", {name: name for name in ("oup-authoring-template.cls", "oup-plain.bst")}),
+        resources=("oup-authoring-template.cls", "oup-plain.bst"),
     ),
     'oup-authoryear': BuildProfile(
         packages=BIB_PACKAGES + ("unsrtnat.bst",),
-        source="oup-authoryear",
+        source=None,
         examples=True,
+        bundled=("oup", {name: name for name in ("oup-authoring-template.cls", "oup-abbrvnat.bst")}),
+        resources=("oup-authoring-template.cls", "oup-abbrvnat.bst"),
     ),
     'oup-nar': BuildProfile(
         packages=BIB_PACKAGES + ("geometry.sty",),
-        source="oup-numeric",
+        source=None,
         examples=True,
-        resources=("prism-nar.bst",),
+        bundled=("oup", {name: name for name in ("oup-authoring-template.cls", "oup-plain.bst")}),
+        resources=("oup-authoring-template.cls", "oup-plain.bst", "prism-nar.bst"),
         required_common=("supplementary.tex", "graphical_abstract.tex", "references.bib", "prism-nar.bst"),
     ),
     'wiley-overleaf': BuildProfile(
@@ -128,9 +145,8 @@ BUILD_PROFILES = MappingProxyType({
         source=None,
         examples=True,
         bundled=("wiley-overleaf", {"wiley-article.cls": "wiley-article.cls"}),
-        shared_assets=("prism-wiley-article.cls",),
         resources=('prism-wiley-article.cls', 'prism-angew.bst', 'wiley-template-NOTICE.md', 'wiley-template-LICENSE.txt'),
-        required_common=("supplementary.tex", "references.bib", "prism-angew.bst", "NOTICE.md"),
+        required_common=("supplementary.tex", "NOTICE.md"),
         xelatex_packages=(
             "fontspec.sty", "unicode-math.sty", "texgyretermes-regular.otf", "texgyretermes-bold.otf",
             "texgyretermes-italic.otf", "texgyretermes-bolditalic.otf", "XITSMath-Regular.otf",
@@ -143,9 +159,8 @@ BUILD_PROFILES = MappingProxyType({
         packages=ADVANCED_SCIENCE_PACKAGES,
         source=None,
         examples=True,
-        shared_assets=("prism-wiley-numeric.bst",),
         resources=("prism-wiley-numeric.bst",),
-        required_common=("supplementary.tex", "references.bib", "NOTICE.md"),
+        required_common=("supplementary.tex", "NOTICE.md"),
     ),
     'ddt': BuildProfile(
         packages=DDT_PACKAGES,
@@ -173,14 +188,13 @@ BUILD_PROFILES = MappingProxyType({
         source=None,
         examples=True,
         isolate_cwd=True,
-        required_common=("supplementary.tex", "references.bib", "NOTICE.md"),
+        required_common=("supplementary.tex", "NOTICE.md"),
     ),
     'elsarticle-numeric': BuildProfile(
         packages=DDT_PACKAGES + ("newfloat.sty", "mhchem.sty"),
         source=None,
         examples=True,
-        required_common=("supplementary.tex", "references.bib", "NOTICE.md",
-                         "graphical_abstract.tex", "highlights.txt"),
+        required_common=("supplementary.tex", "NOTICE.md"),
     ),
 })
 
@@ -217,6 +231,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Nature manuscript and supplementary information; bilingual / English',
         guide_path='docs/templates/nature.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -239,6 +254,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Nature Machine Intelligence article, analysis and review drafts; bilingual / English',
         guide_path='docs/templates/nmi.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -262,6 +278,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Nature Communications research article and supplementary information; bilingual / English',
         guide_path='docs/templates/nature-communications.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -283,6 +300,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Journal of Cheminformatics research article and supplementary information; bilingual / English',
         guide_path='docs/templates/jcheminformatics.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -325,6 +343,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Briefings in Bioinformatics (OUP); bilingual / English',
         guide_path='docs/templates/bib.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -346,6 +365,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Drug Discovery Today narrative review (Elsevier); bilingual / English',
         guide_path='docs/templates/ddt.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -367,6 +387,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Journal of Chemical Information and Modeling research article (ACS); bilingual / English',
         guide_path='docs/templates/jcim.md',
+        shared_assets=(SINGLE_REFERENCE, ACS_SUPPLEMENTARY),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -389,6 +410,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Journal of the American Chemical Society research article (ACS); bilingual / English',
         guide_path='docs/templates/jacs.md',
+        shared_assets=(SINGLE_REFERENCE, ACS_SUPPLEMENTARY),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -433,6 +455,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Bioinformatics original paper (OUP); bilingual / English',
         guide_path='docs/templates/bioinformatics.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -478,6 +501,12 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Angew research, communication, review and minireview drafts; Prism-maintained Wiley derivative; bilingual / English',
         guide_path='docs/templates/angew.md',
+        shared_assets=(
+            REFERENCE_PAIR,
+            SharedAsset("prism-wiley-article.cls", "prism-wiley-article.cls"),
+            SharedAsset("prism-wiley-numeric.bst", "prism-angew.bst"),
+            SharedAsset("shared/angew-review-supplementary.tex", "supplementary.tex", ("review", "minireview")),
+        ),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -501,6 +530,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Advanced Science research, review and perspective; Prism-maintained article drafts; bilingual / English',
         guide_path='docs/templates/advanced-science.md',
+        shared_assets=(REFERENCE_PAIR, SharedAsset("prism-wiley-numeric.bst", "prism-wiley-numeric.bst")),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -548,6 +578,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='European Journal of Medicinal Chemistry research and review drafts; bilingual / English',
         guide_path='docs/templates/ejmc.md',
+        shared_assets=ELSEVIER_ASSETS,
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -573,6 +604,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Dyes and Pigments research and review drafts; bilingual / English',
         guide_path='docs/templates/dyes.md',
+        shared_assets=ELSEVIER_ASSETS,
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -599,6 +631,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='RSC Advances research and review drafts; bilingual / English',
         guide_path='docs/templates/rsc-advances.md',
+        shared_assets=(REFERENCE_PAIR,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),
@@ -624,6 +657,7 @@ TEMPLATES = MappingProxyType({
         engine='pdflatex',
         description='Nature Methods article, resource and analysis drafts; bilingual / English',
         guide_path='docs/templates/nature-methods.md',
+        shared_assets=(SINGLE_REFERENCE,),
         documents=(
             DocumentRole('main', 'main.tex', True),
             DocumentRole('supplementary', 'supplementary.tex', True),

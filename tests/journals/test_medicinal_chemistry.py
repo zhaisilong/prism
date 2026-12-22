@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -148,34 +147,13 @@ class MedicinalChemistryTests(TemplateSupport, unittest.TestCase):
             self.assertFalse((project / "local.txt").exists())
 
     def test_missing_selected_and_shared_resources_fail_before_target_changes(self):
-        assets = self.root / "controlled public assets"
-        assets.mkdir()
-        for alias in VENUES:
-            shutil.copytree(templates.ASSET_DIR / (alias + "-template"), assets / (alias + "-template"))
-        (assets / "paper-template").mkdir()
-        shutil.copy2(templates.ASSET_DIR / "paper-template/examples.tex", assets / "paper-template/examples.tex")
-        shutil.copy2(templates.ASSET_DIR / "prism-cjk.sty", assets / "prism-cjk.sty")
-        target = self.root / "existing target"
-        target.mkdir()
-        (target / "keep.txt").write_text("synthetic author material")
-        before = self.inventory(target)
+        shared = {"jmc": ("jmc-template/common/references.bib",),
+                  "ejmc": ("shared/references-pair.bib", "shared/elsevier-graphical_abstract.tex", "shared/elsevier-highlights.txt")}
         for alias, (_, _, kinds) in VENUES.items():
-            files = ["common/supplementary.tex", "common/references.bib", "common/NOTICE.md", kinds[1] + "/main.tex"]
-            if alias == "ejmc":
-                files.extend(("common/graphical_abstract.tex", "common/highlights.txt"))
-            for relative in files:
-                with self.subTest(template=alias, resource=relative):
-                    path = assets / (alias + "-template") / relative
-                    content = path.read_bytes()
-                    path.unlink()
-                    try:
-                        with mock.patch.object(templates, "ASSET_DIR", assets):
-                            with self.assertRaisesRegex(SystemExit, "missing"):
-                                self.initialize(target, template=alias, article_type=kinds[1], force=True)
-                        self.assertEqual(self.inventory(target), before)
-                        self.assertFalse(list(self.root.glob(target.name + ".backup*")))
-                    finally:
-                        path.write_bytes(content)
+            self.assert_missing_assets_keep_targets(alias, kinds[1], (
+                f"{alias}-template/common/supplementary.tex", f"{alias}-template/common/NOTICE.md",
+                f"{alias}-template/{kinds[1]}/main.tex", *shared[alias]))
+
 
 
 class MedicinalBibliographyTests(TemplateSupport, unittest.TestCase):

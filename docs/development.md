@@ -10,6 +10,7 @@ Run these commands locally from the repository root. Before running the full sui
 
 - **Test groups:** `catalog` (template catalog), `journals` (journal templates), `workflows` (build workflows), `security` (skill installation) and `core` (test runner). Shared helpers live in `tests/support/` and synthetic material in `tests/fixtures/`.
 - **Registering a new test module:** add it to `tests/support/quick_suite.py` as either quick or full-only. Tests that run real builds belong in the full suite.
+- **Template compile tests:** `tests/catalog/test_template_contracts.py` is the only place that compiles the starters. It builds every template, article type and language once. Put checks on the typeset starter in its `EXPECTED` table. Journal modules cover initialization and bibliography details.
 - **Adding a template:** follow the maintenance steps in [template registry and compatibility](template-registry.md), then run `scripts/latex-templates.sh --validate` and `python3.13 -B scripts/sync-template-docs.py --write`.
 - **Starter contracts:** `tests/fixtures/starter-contracts.json` records the file names and key metadata generated for each template, article type and language. After an intentional change, regenerate it with `python3.13 -B tests/workflows/test_starter_contracts.py --write`.
 - **Conventions:** see [Language policy](../DECISIONS.md#language-policy). Every substantive change updates `CHANGELOG.md` and, on release, `VERSION`; a test keeps the two consistent.

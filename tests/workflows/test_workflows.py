@@ -1,20 +1,13 @@
 from __future__ import annotations
 
 import json
-import os
-import re
 import shutil
-import struct
 import subprocess
 import sys
-import tempfile
 import unittest
-import zipfile
-import zlib
 from pathlib import Path
 
 
-from support.prism_test_support import install_fake_compiler, intermediates
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ("notes-latex", "reviewer-latex", "paper-latex")

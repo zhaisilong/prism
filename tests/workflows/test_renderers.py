@@ -21,6 +21,88 @@ class RendererTests(unittest.TestCase):
     def setUpClass(cls):
         cls.notes = load_module("notes")
         cls.reviewer = load_module("reviewer")
+        cls.renderer = load_module("markdown").Renderer(("section", "subsection", "subsubsection"), citations=True)
+
+    def test_inline_markup_and_literal_symbols(self):
+        for source, expected in {
+            "*in vitro* and _in vivo_": r"\emph{in vitro} and \emph{in vivo}",
+            "**bold *nested* text**": r"\textbf{bold \emph{nested} text}",
+            "***both***": r"\textbf{\emph{both}}",
+            "中文*斜体*中文": r"中文\emph{斜体}中文",
+            "HLA-A*02:01 and HLA-B*07:02": "HLA-A*02:01 and HLA-B*07:02",
+            "* p < 0.05, ** p < 0.01": "* p < 0.05, ** p < 0.01",
+            "snake_case_name": r"snake\_case\_name",
+            "5 * 3 * 2": "5 * 3 * 2",
+            r"\*literal\*": "*literal*",
+            "CO₂ at 10⁻⁵ M": r"CO\textsubscript{2} at 10\textsuperscript{-5} M",
+            "$a_1*b*c$": "$a_1*b*c$",
+            "`a_b`": r"\codepath{a\_\allowbreak{}b}",
+            "See https://example.org/a_b.": r"See \url{https://example.org/a_b}.",
+            "**https://example.org/a%20b#c**": r"\textbf{\url{https://example.org/a\%20b\#c}}",
+            "[a](https://example.org/中)": r"\href{https://example.org/\%E4\%B8\%AD}{a}",
+            "<https://example.org/x>, [y](https://example.org/a#b)":
+                r"\url{https://example.org/x}, \href{https://example.org/a\#b}{y}",
+            "[*x*](https://example.org)": r"\href{https://example.org}{\emph{x}}",
+            r"\cite{key}": r"\cite{key}",
+        }.items():
+            with self.subTest(source=source):
+                self.assertEqual(self.renderer.inline(source), expected)
+
+    def test_nested_lists_keep_their_structure(self):
+        rendered = self.renderer.blocks(
+            "- [ ] outer\n  - inner\n    1. deep\n\n  more\n- last\n\n1. one\n   ```sh\n   # code\n   ```\n2. two")
+        self.assertEqual(rendered.split(), (
+            r"\begin{itemize} \item {}[ ] outer \begin{itemize} \item inner \begin{enumerate} \item[1.] deep"
+            r" \end{enumerate} \end{itemize} more \item last \end{itemize}"
+            r" \begin{enumerate} \item[1.] one \begin{verbatim} # code \end{verbatim} \item[2.] two \end{enumerate}"
+        ).split())
+        deep = self.renderer.blocks("\n".join("  " * level + f"- level {level}" for level in range(8)))
+        self.assertEqual(deep.count(r"\begin{itemize}"), 4)
+        self.assertEqual(deep.count(r"\item"), 8)
+
+    def test_fences_accept_backticks_and_tildes(self):
+        for source in ("~~~text\n```\n# x\n~~~\n\nafter", "````\n```\n# x\n````\nafter"):
+            with self.subTest(source=source):
+                self.assertEqual(self.renderer.blocks(source), "\\begin{verbatim}\n```\n# x\n\\end{verbatim}\n\nafter")
+
+    def test_note_images_are_copied_and_missing_ones_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            work = root / "work"
+            work.mkdir()
+            (root / "my figure.PNG").write_bytes(b"png")
+            (root / "plot.svg").write_text("svg")
+            source = root / "note.md"
+            source.write_text(
+                "# Title\n\n![Dose *response*](my%20figure.PNG)\n\nAgain ![](<my figure.PNG>) here.\n\n"
+                "![Gone](absent.png) ![Vector](plot.svg) ![Remote](https://example.org/x.png)")
+            images = self.notes.NoteImages(root, work)
+            rendered = self.notes.render_source(source, None, None, None, "xelatex", images)
+            self.assertEqual(rendered.count(r"\markdownimage{note-image-001.png}"), 2)
+            self.assertIn(r"{\small Dose \emph{response}\par}", rendered)
+            self.assertIn("[Image: Gone] [Image: Vector] [Image: Remote]", rendered)
+            self.assertEqual((work / "note-image-001.png").read_bytes(), b"png")
+            self.assertEqual(len(images.skipped), 3)
+            with self.assertRaisesRegex(SystemExit, "absent.png"):
+                self.notes.main([str(source), "--strict", "--no-build-script"])
+
+    def test_note_title_ignores_code_comments(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "note.md"
+            source.write_text("```sh\n# comment\n```\n\n# Real title\n\nBody")
+            rendered = self.notes.render_source(source, None, None, None)
+        self.assertIn(r"\notetitle{Real title}", rendered)
+        self.assertIn("# comment", rendered)
+        self.assertNotIn(r"\tightsection{Real title}", rendered)
+
+    def test_reviews_share_the_renderer(self):
+        report = self.reviewer.parse_report(
+            "## Overall\nSee ![panel](fig.png).\n\n## Major\n1. **Controls.** Add them.\n"
+            "   - outer\n     - inner\n\n   | A | B |\n   |---|---|\n   | 1 | 2 |\n")
+        rendered = self.reviewer.render_report(report, "2026-12-22")
+        self.assertIn("See [Image: panel].", rendered)
+        self.assertEqual(rendered.count(r"\begin{itemize}"), 2)
+        self.assertIn(r"\begin{tabularx}{\linewidth}{@{}P{0.32\linewidth}Y@{}}", rendered)
 
     def test_note_long_table_and_portable_fonts(self):
         source = ROOT / "tests/fixtures/note.md"
@@ -48,6 +130,7 @@ class RendererTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             enforce_strict("Overfull \\hbox (5.0pt too wide)")
         enforce_strict("Overfull \\hbox (5.0pt too wide)", overfull_limit=6.0)
+        enforce_strict("Overfull \\hbox (2.611pt too wide)")  # elsarticle in TeX Live 2023
 
     def test_reviewer_name_requires_an_explicit_identity(self):
         report = self.reviewer.parse_report("")

@@ -10,9 +10,9 @@ import stat
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping
 from .build_support import project_version
-from .catalog import CATALOG, BuildProfile, TemplateCatalog, relative_path, template_engine, template_profile
+from .catalog import CATALOG, TemplateCatalog, template_profile
+from .catalog_models import relative_path
 from .paths import METADATA_NAME, backup_path
 from .project import project_toml
 from .names import template_name
@@ -77,7 +77,7 @@ def _collect_assets(directory: Path, files: dict[str, GeneratedFile], inventory:
                 raise SystemExit("Template assets must not contain symbolic links.")
         for name in sorted(names):
             path = Path(root) / name
-            content = sources._read_science_file(path, 2_000_000)
+            content = sources.read_bounded_file(path, 2_000_000)
             info = path.stat()
             relative = path.relative_to(directory).as_posix()
             files[relative] = GeneratedFile(relative, content, stat.S_IMODE(info.st_mode))
@@ -85,9 +85,9 @@ def _collect_assets(directory: Path, files: dict[str, GeneratedFile], inventory:
 
 
 def _add_asset(path: Path, destination: str, files: dict, inventory: list) -> None:
-    if path.is_symlink():
+    if path.is_symlink() or path.parent.is_symlink():
         raise SystemExit("Template assets must not contain symbolic links.")
-    content = sources._read_science_file(path, 2_000_000)
+    content = sources.read_bounded_file(path, 2_000_000)
     info = path.stat()
     files[destination] = GeneratedFile(destination, content, stat.S_IMODE(info.st_mode))
     inventory.append((path, info.st_size, info.st_mtime_ns, hashlib.sha256(content).hexdigest()))
@@ -129,15 +129,8 @@ def plan_initialization(
     target: Path, force: bool, template: str = "prism", source: Path | None = None,
     language: str = "bilingual", article_type: str | None = None, *,
     catalog: TemplateCatalog = CATALOG, context: AssetContext | None = None,
-    source_readers: Mapping[str, Callable] | None = None,
 ) -> InitializationPlan:
     context = context or AssetContext()
-    readers = source_readers or {
-        "nature": lambda source: sources.nature_package(source, context=context),
-        "oup-numeric": lambda source: sources.bib_package(source, context=context),
-        "oup-authoryear": lambda source: sources.bioinformatics_package(source, context=context),
-        "science": lambda source: sources.science_package(source, context=context),
-    }
     try:
         template = catalog.resolve(template)
         selected_article = catalog.article_type(template, article_type)
@@ -148,9 +141,8 @@ def plan_initialization(
     variant = ("sn-jnl" if source is not None else "prism-article") if template == "nature" else None
     record = catalog.templates[template]
     profile = catalog.profile(template, variant)
-    upstream_type = profile.source
-    if source is not None and profile.bundled:
-        raise SystemExit("This maintained template does not accept --template-source; its reviewed resources are bundled.")
+    if source is not None and not profile.source:
+        raise SystemExit("--template-source is only supported by the Nature template; other templates bundle their reviewed resources.")
     requested = Path(os.path.abspath(target.expanduser()))
     destination = requested.parent.resolve() / requested.name
     before = _snapshot(destination)
@@ -168,9 +160,10 @@ def plan_initialization(
         for name in profile.required_common:
             if not (asset / "common" / name).is_file():
                 raise SystemExit(f"Template assets are missing: {asset / 'common' / name}")
-    for name in profile.shared_assets:
-        if not (context.root / name).is_file():
-            raise SystemExit(f"Shared template assets are missing: {context.root / name}")
+    shared_assets = record.shared_for(selected_article)
+    for shared in shared_assets:
+        if not (context.root / shared.source).is_file():
+            raise SystemExit(f"Shared template assets are missing: {context.root / shared.source}")
     for name in record.required_assets:
         if not (asset / name).is_file():
             raise SystemExit(f"Template assets are missing: {asset / name}")
@@ -184,19 +177,8 @@ def plan_initialization(
         if (source_path == destination or destination in source_path.parents
                 or (source_path.is_dir() and source_path in destination.parents)):
             raise SystemExit("Template source and initialization target must not overlap. The initialization target was not changed.")
-    if upstream_type == "nature" and variant == "sn-jnl":
-        archive, members = readers[upstream_type](source)
-    elif upstream_type in ("oup-numeric", "oup-authoryear"):
-        if source is not None:
-            archive, members = readers[upstream_type](source)
-        else:
-            required = sources.BIB_MEMBERS if upstream_type == "oup-numeric" else sources.BIOINFORMATICS_MEMBERS
-            members, bundled_upstream = sources._bundled_package("oup", {Path(name).name: dest for name, dest in required.items()}, context=context, inventory=inventory)
-    elif upstream_type == "science":
-        if source is not None:
-            members = readers[upstream_type](source)
-        else:
-            members, bundled_upstream = sources._bundled_package("science", sources.SCIENCE_MEMBERS, context=context, inventory=inventory)
+    if variant == "sn-jnl":
+        archive, members = sources.nature_package(source, context=context)
     if profile.bundled:
         package_id, required = profile.bundled
         members, bundled_upstream = sources._bundled_package(package_id, required, context=context, inventory=inventory)
@@ -207,8 +189,8 @@ def plan_initialization(
             _collect_assets(asset / selected_article, files, inventory)
         else:
             _collect_assets(asset, files, inventory)
-        for name in profile.shared_assets:
-            _add_asset(context.root / name, name, files, inventory)
+        for shared in shared_assets:
+            _add_asset(context.root / shared.source, shared.path, files, inventory)
         if profile.examples:
             _add_asset(examples, "examples.tex", files, inventory)
         if language == "bilingual":
@@ -225,16 +207,11 @@ def plan_initialization(
         if multi_type:
             metadata["article_type"] = selected_article
         if archive is not None:
-            if upstream_type == "nature":
-                upstream = {"url": sources.NATURE_URL, "sha256": context.nature_sha256, "archive": sources.NATURE_ARCHIVE}
-            else:
-                upstream = {"url": sources.BIB_URL, "sha256": context.bib_sha256, "archive": sources.BIB_ARCHIVE}
+            upstream = {"url": sources.NATURE_URL, "sha256": context.nature_sha256, "archive": sources.NATURE_ARCHIVE}
             files[upstream["archive"]] = GeneratedFile(upstream["archive"], archive)
             metadata["upstream"] = upstream
         elif bundled_upstream is not None:
             metadata["upstream"] = bundled_upstream
-        elif upstream_type == "science":
-            metadata["upstream"] = {"template": "Science-family v1.0 (July 2024)", "files_sha256": dict(context.science_sha256)}
         pinned = template_name(template, selected_article, record.version)
         metadata["template_name"] = pinned
         config = project_toml(destination.name, pinned, language, "supplementary.tex" in files)
@@ -250,7 +227,7 @@ def _verify_plan(plan: InitializationPlan):
         raise SystemExit("Initialization target changed during preparation; no existing files were moved.")
     for path, size, modified, digest in plan.source_inventory:
         try:
-            content = sources._read_science_file(path, size)
+            content = sources.read_bounded_file(path, size)
             info = path.stat()
             unchanged = (info.st_size, info.st_mtime_ns, hashlib.sha256(content).hexdigest()) == (size, modified, digest)
         except (OSError, ValueError):
@@ -301,16 +278,10 @@ def template_resources(
     template: str | None, variant: str | None = None, language: str | None = None,
 ) -> tuple[str, ...]:
     """Project-local upstream resources required by an initialized template."""
-    members = {
-        "nature": sources.NATURE_MEMBERS, "oup-numeric": sources.BIB_MEMBERS,
-        "oup-authoryear": sources.BIOINFORMATICS_MEMBERS, "science": sources.SCIENCE_MEMBERS,
-    }
-    source = template_profile(template, variant)["source"] if template else None
-    resources = () if source == "nature" and variant != "sn-jnl" else (
-        tuple(members[source].values()) if source else ()
+    if not template:
+        return ()
+    return (
+        *(sources.NATURE_MEMBERS.values() if variant == "sn-jnl" else ()),
+        *(("prism-cjk.sty",) if language == "bilingual" else ()),
+        *template_profile(template, variant).resources,
     )
-    if template and language == "bilingual":
-        resources += ("prism-cjk.sty",)
-    if template:
-        resources += template_profile(template, variant).get("resources", ())
-    return resources

@@ -161,7 +161,7 @@ class PaperDependencyTests(WorkflowSupport, unittest.TestCase):
         (self.bin / "python3.13").symlink_to(sys.executable)
         for command in ("pdflatex", "kpsewhich"):
             executable = self.bin / command
-            executable.write_text(f"#!{sys.executable}\nprint('/tex/resource')\n")
+            executable.write_text(f"#!{sys.executable}\nimport sys\nfor name in sys.argv[1:]:\n    print('/tex/' + name)\n")
             executable.chmod(0o755)
         for template in ("prism", "nature", "nature-communications", "bib", "ddt", "jcim", "science-advances"):
             with self.subTest(template=template):

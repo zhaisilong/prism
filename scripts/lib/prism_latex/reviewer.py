@@ -8,7 +8,6 @@ import datetime as dt
 import re
 import shutil
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 from .build_support import (
@@ -19,18 +18,27 @@ from .build_support import (
     project_version,
     warning_summary,
 )
+from .markdown import IMAGE, PACKAGES, Renderer
+from .review_parser import (
+    DEFAULT_TEXT,
+    JOURNAL_SHORT_NAMES,
+    Report,
+    ReviewPoint,
+    apply_overrides,
+    clean_markdown_heading,
+    normalize_key,
+    parse_report,
+    read_text,
+    trim_blank_lines,
+)
 from .review_outputs import destinations, publish_review, review_name
-from .provenance import sha256_file, collect_build_info, write_build_info
+from .provenance import collect_build_info, write_build_info
 from .build_script import write_build_script
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "reviewer-latex"
 TEMPLATE_PATH = SKILL_DIR / "assets" / "reviewer_report_template.tex"
-
-# Re-export parsing helpers for existing integrations.
-from .review_parser import *  # noqa: F401,F403
-
 
 def has_cjk(text: str) -> bool:
     return any(
@@ -42,76 +50,6 @@ def has_cjk(text: str) -> bool:
         or "\U00020000" <= char <= "\U0002ffff"
         for char in text
     )
-
-
-def escape_latex(text: str) -> str:
-    replacements = {
-        "\\": r"\textbackslash{}",
-        "&": r"\&",
-        "%": r"\%",
-        "$": r"\$",
-        "#": r"\#",
-        "_": r"\_",
-        "{": r"\{",
-        "}": r"\}",
-        "~": r"\textasciitilde{}",
-        "^": r"\textasciicircum{}",
-    }
-    return "".join(replacements.get(char, char) for char in text)
-
-
-def latex_url(url: str) -> str:
-    safe = url.replace("\\", "/").replace("{", "%7B").replace("}", "%7D")
-    return rf"\url{{{safe}}}"
-
-
-def escape_plain_text(text: str) -> str:
-    parts: list[str] = []
-    pos = 0
-    superscript_chars = "".join(SUPERSCRIPT_CHARS)
-    pattern = re.compile(rf"([A-Za-z][A-Za-z0-9]*)([{superscript_chars}]+)")
-    for match in pattern.finditer(text):
-        parts.append(escape_latex(text[pos : match.start()]))
-        base = escape_latex(match.group(1))
-        exponent = "".join(SUPERSCRIPT_CHARS[char] for char in match.group(2))
-        parts.append(rf"{base}$^{{{exponent}}}$")
-        pos = match.end()
-    parts.append(escape_latex(text[pos:]))
-    return "".join(parts)
-
-
-def escape_with_urls(text: str) -> str:
-    parts: list[str] = []
-    pos = 0
-    token_pattern = re.compile(r"https?://[^\s<>)]+|\$\$[^$\n]+?\$\$|\$[^$\n]+?\$")
-    for match in token_pattern.finditer(text):
-        parts.append(escape_plain_text(text[pos : match.start()]))
-        token = match.group(0)
-        if token.startswith("http"):
-            parts.append(latex_url(token))
-        else:
-            parts.append(token)
-        pos = match.end()
-    parts.append(escape_plain_text(text[pos:]))
-    return "".join(parts)
-
-
-def inline_latex(text: str) -> str:
-    pattern = re.compile(r"(`[^`]+`|\*\*[^*]+?\*\*|__[^_]+?__|\*[^*]+?\*|_[^_]+?_)" )
-    rendered: list[str] = []
-    pos = 0
-    for match in pattern.finditer(text):
-        rendered.append(escape_with_urls(text[pos : match.start()]))
-        token = match.group(0)
-        if token.startswith("`"):
-            rendered.append(r"\texttt{" + escape_latex(token[1:-1]) + "}")
-        elif token.startswith(("**", "__")):
-            rendered.append(r"\textbf{" + escape_with_urls(token[2:-2]) + "}")
-        else:
-            rendered.append(r"\emph{" + escape_with_urls(token[1:-1]) + "}")
-        pos = match.end()
-    rendered.append(escape_with_urls(text[pos:]))
-    return "".join(rendered)
 
 
 def local_heading(line: str) -> str | None:
@@ -127,57 +65,11 @@ def local_heading(line: str) -> str | None:
     return None
 
 
+RENDERER = Renderer(("subsection*",) * 3, plain_heading=local_heading)
+
+
 def render_lines(lines: list[str], default: str) -> str:
-    if not lines:
-        return default
-
-    output: list[str] = []
-    list_state: str | None = None
-
-    def close_list() -> None:
-        nonlocal list_state
-        if list_state:
-            output.append(rf"\end{{{list_state}}}")
-            list_state = None
-
-    for raw in lines:
-        line = raw.strip()
-        if not line:
-            close_list()
-            output.append("")
-            continue
-
-        bullet = re.match(r"^[-*+]\s+(.+)$", line)
-        enum = re.match(r"^\d+[.)]\s+(.+)$", line)
-        quote = re.match(r"^>\s+(.+)$", line)
-        if bullet or enum:
-            env = "itemize" if bullet else "enumerate"
-            item_text = (bullet or enum).group(1)
-            if list_state != env:
-                close_list()
-                output.append(rf"\begin{{{env}}}")
-                list_state = env
-            output.append(r"\item " + inline_latex(item_text))
-            continue
-
-        if quote:
-            close_list()
-            output.append(r"\begin{quote}")
-            output.append(inline_latex(quote.group(1)))
-            output.append(r"\end{quote}")
-            continue
-
-        heading = local_heading(line)
-        if heading:
-            close_list()
-            output.append(r"\subsection*{" + inline_latex(heading) + "}")
-            continue
-
-        close_list()
-        output.append(inline_latex(line))
-
-    close_list()
-    return "\n".join(output).strip() or default
+    return RENDERER.blocks("\n".join(lines)) or default
 
 
 def split_numbered_item_text(text: str) -> tuple[str, list[str], bool]:
@@ -237,13 +129,13 @@ def render_review_points(lines: list[str], default: str, start_number: int) -> t
         body = trim_blank_lines(point.body)
         if point.is_heading or body:
             heading = clean_point_heading(point.text)
-            output.append(rf"\reviewpointheading{{{number}}}{{{inline_latex(heading)}}}")
+            output.append(rf"\reviewpointheading{{{number}}}{{{RENDERER.inline(heading)}}}")
             if body:
                 output.append(r"\begin{reviewpointbody}")
                 output.append(render_lines(body, ""))
                 output.append(r"\end{reviewpointbody}")
         else:
-            output.append(rf"\reviewplainpoint{{{number}}}{{{inline_latex(point.text)}}}")
+            output.append(rf"\reviewplainpoint{{{number}}}{{{RENDERER.inline(point.text)}}}")
         number += 1
 
     return "\n".join(output), number
@@ -271,19 +163,19 @@ def render_template(
     editor = report_title.startswith("Confidential")
     decision_row = ""
     if editor and report.decision != "Not specified":
-        decision_row = '\\metalabel{Decision} & \\textbf{\\color{accent}<<DECISION>>} \\\\'.replace("<<DECISION>>", inline_latex(report.decision))
+        decision_row = '\\metalabel{Decision} & \\textbf{\\color{accent}<<DECISION>>} \\\\'.replace("<<DECISION>>", RENDERER.inline(report.decision))
     journal_short = report.journal_short or journal_short_name(report.journal)
 
     replacements = {
         "<<FONT_SETUP>>": render_font_setup(report, engine, editor),
-        "<<REPORT_TITLE>>": inline_latex(report_title),
+        "<<REPORT_TITLE>>": RENDERER.inline(report_title),
         "<<DOCUMENT_MARK>>": "Confidential" if report_title.startswith("Confidential") else "",
-        "<<JOURNAL>>": inline_latex(report.journal),
-        "<<JOURNAL_SHORT>>": inline_latex(journal_short),
-        "<<ROUND>>": inline_latex(report.review_round),
-        "<<TITLE>>": inline_latex(report.title),
+        "<<JOURNAL>>": RENDERER.inline(report.journal),
+        "<<JOURNAL_SHORT>>": RENDERER.inline(journal_short),
+        "<<ROUND>>": RENDERER.inline(report.review_round),
+        "<<TITLE>>": RENDERER.inline(report.title),
         "<<DECISION_ROW>>": decision_row,
-        "<<DATE>>": inline_latex(date),
+        "<<DATE>>": RENDERER.inline(date),
         "<<BODY_SECTIONS>>": body_sections,
     }
     for token, value in replacements.items():
@@ -341,7 +233,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="Printed date, default: today.")
     parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto", help="LaTeX engine.")
     parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
-    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: %(default)s)")
     parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     parser.add_argument("--check-deps", action="store_true", help="Check commands, packages, and optional input support")
     parser.add_argument("--no-compile", action="store_true", help="Export persistent author/editor .tex files without requiring a TeX compiler.")
@@ -353,9 +245,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
     if args.check_deps:
-        ok, rows = dependency_report(
-            args.engine, ("fancyhdr.sty", "tabularx.sty")
-        )
+        ok, rows = dependency_report(args.engine, ("fancyhdr.sty", *PACKAGES))
         rows.append(f"DOCX input: {'python-docx available' if _module_available('docx') else 'python-docx missing'}")
         rows.append(f"PDF input: {'available' if _module_available('pypdf') or shutil.which('pdftotext') else 'optional pypdf/pdftotext missing'}")
         print("\n".join(rows))
@@ -376,6 +266,9 @@ def main(argv: list[str] | None = None) -> int:
     if not re.fullmatch(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", basename):
         raise SystemExit("Use lowercase English fields for --basename.")
     destination, editor_destination = destinations(input_path, basename, args)
+    images = sum(len(IMAGE.findall(line)) for lines in report.sections.values() for line in lines)
+    if images:
+        print(f"Warning: reviews do not embed images; {images} shown as [Image: ...].", file=sys.stderr)
 
     engine = (
         "xelatex" if args.engine == "auto" else args.engine
@@ -418,10 +311,9 @@ def main(argv: list[str] | None = None) -> int:
         if editor_notes_pdf:
             artifacts.append(Artifact(editor_notes_pdf, editor_destination))
         info = collect_build_info(
-            workflow="reviewer-latex", engine=engine, inputs=(input_path,),
+            workflow="reviewer-latex", engine=engine, pdf=pdf_path, inputs=(input_path,),
             root=input_path.parent, strict=args.strict, warnings=warnings,
         )
-        info["pdf_sha256"] = sha256_file(pdf_path)
         artifacts.append(Artifact(write_build_info(outdir / "build-info.json", info), build_info_path(destination)))
         publish_review(input_path, identity, artifacts, editor_destination)
         for artifact in artifacts:

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from .catalog import TemplateCatalog, relative_path
+from .catalog import TemplateCatalog
+from .catalog_models import relative_path
 from . import template_assets
 from .template_assets import AssetContext
 
@@ -30,27 +31,29 @@ def validate_catalog(catalog: TemplateCatalog, repo_dir: Path, asset_dir: Path) 
         return (str(exc),)
     for alias, record in catalog.templates.items():
         profile = catalog.profile(alias)
-        required = ["prism-cjk.sty", *profile.shared_assets,
+        required = ["prism-cjk.sty", *(asset.source for asset in record.shared_assets),
                     *(f"{record.directory}/{name}" for name in record.required_assets)]
         if profile.examples:
             required.append("paper-template/examples.tex")
         for article in record.article_types or (record.article_type,):
             prefix = record.directory
+            shared = {asset.path for asset in record.shared_for(article)}
             if record.supports_article_type:
                 required.extend(f"{prefix}/common/{name}" for name in profile.required_common)
                 required.append(f"{prefix}/{article}/main.tex")
                 for role in record.documents:
-                    if role.path in ("main.tex", "examples.tex"):
+                    if role.path in ("main.tex", "examples.tex") or role.path in shared:
                         continue
                     # Selected content may override common files (e.g. review SI).
                     selected = asset_dir / prefix / article / role.path
                     required.append(f"{prefix}/{article}/{role.path}" if selected.exists() else f"{prefix}/common/{role.path}")
-                required.append(f"{prefix}/common/references.bib")
             else:
-                required.extend(f"{prefix}/{role.path}" for role in record.documents if role.path != "examples.tex" or not profile.examples)
-                required.append(f"{prefix}/references.bib")
+                required.extend(f"{prefix}/{role.path}" for role in record.documents
+                                if role.path not in shared and (role.path != "examples.tex" or not profile.examples))
+            if "references.bib" not in shared:
+                required.append(f"{prefix}/{'common/' if record.supports_article_type else ''}references.bib")
         if alias == "nature":
-            required.extend(f"nature-official-template/{name}" for name in ("main.tex", "supplementary.tex", "references.bib"))
+            required.extend(f"nature-official-template/{name}" for name in ("main.tex", "supplementary.tex"))
         for relative in dict.fromkeys(required):
             try:
                 _checked_path(asset_dir, relative)
@@ -82,10 +85,6 @@ def validate_catalog(catalog: TemplateCatalog, repo_dir: Path, asset_dir: Path) 
     packages = set()
     for record in catalog.templates.values():
         profile = catalog.profile(record.alias)
-        if profile.source in ("oup-numeric", "oup-authoryear"):
-            packages.add("oup")
-        elif profile.source == "science":
-            packages.add("science")
         if profile.bundled:
             packages.add(profile.bundled[0])
     for package in sorted(packages):

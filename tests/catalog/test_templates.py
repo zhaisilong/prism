@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import replace
-import io
 import json
 import os
 import shutil
@@ -11,14 +9,13 @@ import sys
 import tempfile
 import unittest
 import urllib.request
-import zipfile
 from pathlib import Path
 from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import build_support
+from prism_latex import build_support, template_assets
 from support import templates_api as templates
 
 
@@ -70,7 +67,7 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
 
     def test_ddt_initialization_is_offline_and_copies_shared_examples(self):
         destination = self.root / "论文 with spaces" / "DDT review"
-        with mock.patch.object(templates, "nature_package", side_effect=AssertionError("unexpected network package")), mock.patch.object(templates, "bib_package", side_effect=AssertionError("unexpected network package")):
+        with mock.patch.object(template_assets, "nature_package", side_effect=AssertionError("unexpected official package")):
             templates.initialize(destination, False, "ddt", language="english")
         self.assertEqual((destination / "main.tex").read_text(), "% ddt-template\n")
         self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
@@ -83,7 +80,7 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
 
     def test_nature_communications_initialization_is_offline(self):
         destination = self.root / "论文 with spaces" / "Nature Communications"
-        with mock.patch.object(templates, "nature_package", side_effect=AssertionError("unexpected network package")), mock.patch.object(templates, "bib_package", side_effect=AssertionError("unexpected network package")):
+        with mock.patch.object(template_assets, "nature_package", side_effect=AssertionError("unexpected official package")):
             templates.initialize(destination, False, "nature-communications", language="english")
         self.assertEqual((destination / "main.tex").read_text(), "% nature-communications-template\n")
         self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
@@ -96,7 +93,7 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
 
     def test_jcim_initialization_is_offline_and_copies_shared_examples(self):
         destination = self.root / "论文 with spaces" / "JCIM manuscript"
-        with mock.patch.object(templates, "nature_package", side_effect=AssertionError("unexpected network package")), mock.patch.object(templates, "bib_package", side_effect=AssertionError("unexpected network package")):
+        with mock.patch.object(template_assets, "nature_package", side_effect=AssertionError("unexpected official package")):
             templates.initialize(destination, False, "jcim", language="english")
         self.assertEqual((destination / "main.tex").read_text(), "% jcim-template\n")
         self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
@@ -106,94 +103,6 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
         self.assertNotIn("upstream", metadata)
         self.assertEqual(templates.template_for_project(destination), "jcim")
         self.assertFalse(list(destination.glob("*.zip")))
-
-    def test_science_initialization_accepts_directory_and_zip_with_local_metadata(self):
-        source, files = self.science_fixture()
-        archive_path = self.root / "science package.zip"
-        with zipfile.ZipFile(archive_path, "w") as archive:
-            for name, content in files.items():
-                archive.writestr(f"official/{name}", content)
-        for label, origin in (("directory", source), ("zip", archive_path)):
-            with self.subTest(source=label):
-                target = self.root / "论文 with spaces" / label
-                templates.initialize(target, False, "science-advances", origin, language="english")
-                self.assertEqual((target / "main.tex").read_text(), "% science-advances-template\n")
-                self.assertEqual((target / "examples.tex").read_text(), "% shared standalone examples\n")
-                for source_name, destination_name in templates.SCIENCE_MEMBERS.items():
-                    self.assertEqual((target / destination_name).read_bytes(), files[source_name])
-                metadata = json.loads((target / templates.METADATA_NAME).read_text())
-                self.assertEqual(metadata["template"], "science-advances")
-                self.assertEqual(metadata["engine"], "pdflatex")
-                self.assertNotIn(str(self.root), json.dumps(metadata))
-                self.assertEqual(templates.template_for_project(target), "science-advances")
-
-    def test_science_bad_sources_do_not_modify_target_or_create_backup(self):
-        source, files = self.science_fixture()
-        target = self.root / "existing science manuscript"
-        target.mkdir()
-        original = target / "research.tex"
-        original.write_bytes(b"private research")
-        def check_rejected(origin):
-            with self.assertRaises(SystemExit):
-                templates.initialize(target, True, "science-advances", origin, language="english")
-            self.assertEqual(original.read_bytes(), b"private research")
-            self.assertFalse(target.with_name(target.name + ".backup").exists())
-            self.assertEqual(list(self.root.glob(".*.prism-init-*")), [])
-        (source / "scicite.sty").write_bytes(b"wrong file")
-        check_rejected(source)
-        (source / "scicite.sty").write_bytes(files["scicite.sty"])
-        (source / "sciencemag.bst").unlink()
-        check_rejected(source)
-        (source / "sciencemag.bst").symlink_to(source / "scicite.sty")
-        check_rejected(source)
-
-        bad_zip = self.root / "bad science.zip"
-        for unsafe in ("duplicate", "traversal", "symlink", "checksum", "missing"):
-            with self.subTest(unsafe=unsafe), zipfile.ZipFile(bad_zip, "w") as archive:
-                for name, content in files.items():
-                    if unsafe == "missing" and name == "sciencemag.bst":
-                        continue
-                    if unsafe == "symlink" and name == "scicite.sty":
-                        info = zipfile.ZipInfo(name)
-                        info.create_system = 3
-                        info.external_attr = 0o120777 << 16
-                        archive.writestr(info, "somewhere")
-                    elif unsafe == "checksum" and name == "scicite.sty":
-                        archive.writestr(f"folder/{name}", b"tampered")
-                    else:
-                        archive.writestr(f"folder/{name}", content)
-                if unsafe == "duplicate":
-                    archive.writestr("other/scicite.sty", files["scicite.sty"])
-                elif unsafe == "traversal":
-                    archive.writestr("../escape.txt", "bad")
-            check_rejected(bad_zip)
-        self.assertFalse((self.root / "escape.txt").exists())
-        missing_parent = self.root / "new parent" / "paper"
-        with self.assertRaises(SystemExit):
-            templates.initialize(missing_parent, False, "science-advances", bad_zip, language="english")
-        self.assertFalse(missing_parent.parent.exists())
-
-    def test_science_force_backs_up_existing_project_only_after_validation(self):
-        source, files = self.science_fixture()
-        target = self.root / "existing science project"
-        target.mkdir()
-        (target / "research.tex").write_bytes(b"private research")
-        templates.initialize(target, True, "science-advances", source, language="english")
-        from support.prism_test_support import saved_backup
-        self.assertEqual((saved_backup(target) / "research.tex").read_bytes(), b"private research")
-        self.assertEqual((target / "scicite.sty").read_bytes(), files["scicite.sty"])
-        for name, content in files.items():
-            self.assertEqual((source / name).read_bytes(), content)
-
-    def test_science_refuses_source_and_target_overlap(self):
-        source, files = self.science_fixture()
-        for target in (source, source / "new project", source.parent):
-            with self.subTest(target=target), self.assertRaises(SystemExit):
-                templates.initialize(target, True, "science-advances", source, language="english")
-            for name, content in files.items():
-                self.assertEqual((source / name).read_bytes(), content)
-            self.assertFalse(source.with_name(source.name + ".backup").exists())
-            self.assertFalse((source / "new project").exists())
 
     def test_offline_nature_keeps_original_zip_and_copies_only_named_members(self):
         archive = self.package()
@@ -213,40 +122,28 @@ class TemplateTests(TemplateFixture, unittest.TestCase):
         self.assertEqual(metadata["variant"], "sn-jnl")
         self.assertEqual(metadata["upstream"]["sha256"], hashlib.sha256(archive).hexdigest())
 
+    def test_only_nature_accepts_an_official_package(self):
+        source = self.root / "package.zip"
+        source.write_bytes(b"never opened")
+        for name in ("prism", "bib", "bioinformatics", "nar", "science-advances", "angew"):
+            with self.subTest(template=name):
+                target = self.root / name
+                with self.assertRaisesRegex(SystemExit, "only supported by the Nature template"):
+                    templates.initialize(target, True, name, source, language="english")
+                self.assertFalse(target.exists())
+
     def test_official_nature_requires_explicit_local_source_without_network(self):
         with mock.patch.object(urllib.request, "urlopen", side_effect=AssertionError("unexpected network access")) as fetch:
             with self.assertRaises(SystemExit):
-                templates.nature_package(None)
+                template_assets.nature_package(None)
         fetch.assert_not_called()
-
-    def test_offline_bib_keeps_official_archive_and_only_required_resources(self):
-        archive = self.package(template="bib")
-        source = self.pinned_source(archive, "bib")
-        destination = self.root / "论文 with spaces" / "BIB manuscript"
-        templates.initialize(destination, False, "bib", source, language="english")
-        self.assertEqual((destination / templates.BIB_ARCHIVE).read_bytes(), archive)
-        self.assertEqual((destination / "main.tex").read_text(), "% bib-template\n")
-        for member, filename in templates.BIB_MEMBERS.items():
-            self.assertEqual((destination / filename).read_text(), f"official fixture {member}")
-        self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
-        self.assertFalse((destination / "install.sh").exists())
-        self.assertFalse((self.root / "not-extracted.txt").exists())
-        self.assertEqual(templates.template_for_project(destination), "bib")
-        metadata = json.loads((destination / templates.METADATA_NAME).read_text())
-        self.assertEqual(metadata["engine"], "pdflatex")
-        self.assertEqual(metadata["upstream"], {
-            "url": templates.BIB_URL,
-            "sha256": hashlib.sha256(archive).hexdigest(),
-            "archive": templates.BIB_ARCHIVE,
-        })
-        self.assertEqual(list(destination.parent.glob(".*.prism-init-*")), [])
 
     def test_bundled_bib_initialization_never_downloads_or_stores_archive(self):
         destination = self.root / "bundled BIB"
         with mock.patch.object(urllib.request, "urlopen", side_effect=AssertionError("unexpected network access")) as fetch:
             templates.initialize(destination, False, "bib", language="english")
         fetch.assert_not_called()
-        for filename in templates.BIB_MEMBERS.values():
+        for filename in ("oup-authoring-template.cls", "oup-plain.bst"):
             expected = self.asset_dir / "upstream/oup/1.5" / filename
             self.assertEqual((destination / filename).read_bytes(), expected.read_bytes())
         self.assertFalse(list(destination.glob("*.zip")))

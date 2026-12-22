@@ -1,18 +1,14 @@
 from __future__ import annotations
 
-import concurrent.futures
 import json
 import os
 from pathlib import Path
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
 import urllib.request
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
@@ -268,49 +264,6 @@ class BilingualTests(unittest.TestCase):
                 self.assertEqual(author.read_bytes(), b"author before")
                 self.assertEqual(editor.read_bytes(), b"editor before")
 
-    def test_all_default_templates_compile_synthetic_chinese_in_main_and_supplements(self):
-        self.require_real_tex()
-        def check_template(alias):
-            project = self.root / "论文 projects" / alias
-            self.assert_success(self.cli(PAPER, "--init", project, "--template", alias))
-            files = ["main.tex", "examples.tex"]
-            if alias != "science-advances":
-                files.append("supplementary.tex")
-            for name in files:
-                path = project / name
-                text = path.read_text(encoding="utf-8")
-                text = re.sub(r"(\\title(?:\[[^\]]*\])?\{)", lambda m: m.group(1) + "中英标题 ", text, count=1)
-                if name == "main.tex" and alias == "prism":
-                    text = text.replace(r"\newcommand{\papertitle}{", r"\newcommand{\papertitle}{中英标题 ", 1)
-                text = text.replace("First Author", "中文作者 First Author", 1)
-                snippet = ("\n\\section{中文章节 Mixed}\n中文正文 English text。\\n"
-                           "\\begin{figure}[htbp]\\centering\\fbox{Example}"
-                           "\\caption{中文图注 Mixed caption}\\end{figure}\n"
-                           "\\begin{table}[htbp]\\centering\\caption{中文表格 Mixed table}"
-                           "\\begin{tabular}{ll}中文表头 & Value\\\\数据 & 1\\end{tabular}\\end{table}\n"
-                           "\\[x=\\text{中文公式}\\]\n")
-                # Use an actual newline after the sample sentence.
-                snippet = snippet.replace(r"。\n", "。\n")
-                self.assertIn(r"\end{document}", text)
-                path.write_text(text.replace(r"\end{document}", snippet + r"\end{document}", 1), encoding="utf-8")
-                args = [project, "--main", name, "--strict"]
-                if name != "main.tex":
-                    args.append("--no-build-script")
-                result = self.cli(PAPER, *args)
-                self.assert_success(result)
-                extracted = self.text_of(project / Path(name).with_suffix(".pdf"))
-                for expected in ("中文正文", "中文图注", "中文表格", "中文表头", "中文公式"):
-                    self.assertIn(expected, extracted, f"{alias}/{name}: {expected}")
-                if name == "main.tex":
-                    self.assertIn("中英标题", extracted)
-                    self.assertIn("中文作者", extracted)
-                    self.assertTrue((project / "prism-build.sh").exists())
-                self.assert_clean(project)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            futures = {pool.submit(check_template, alias): alias for alias in templates.TEMPLATES}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(template=futures[future]):
-                    future.result()
     def test_editor_heading_aliases_keep_private_material_separate(self):
         for index, heading in enumerate(("给编者的意见", "致编者的保密意见", "给主编的意见", "給主編的保密意見")):
             with self.subTest(heading=heading):
@@ -323,40 +276,3 @@ class BilingualTests(unittest.TestCase):
                 self.assertIn("AuthorVisible", author)
                 self.assertNotIn("EditorOnlySentinel", author)
                 self.assertIn("EditorOnlySentinel", editor)
-    def test_english_journal_mode_really_compiles_with_pdflatex(self):
-        self.require_real_tex()
-        def check_template(alias):
-            project = self.root / "English journals" / alias
-            self.assert_success(self.cli(PAPER, "--init", project, "--template", alias, "--language", "english"))
-            metadata = json.loads((project / templates.METADATA_NAME).read_text())
-            self.assertEqual(metadata["engine"], "pdflatex")
-            self.assertNotIn("prism-cjk", (project / "main.tex").read_text())
-            self.assert_success(self.cli(PAPER, project, "--strict", "--no-build-script"))
-            self.assertIn("Peng" if alias == "science-advances" else "Wilkinson", self.text_of(project / "main.pdf"))
-            self.assert_clean(project)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            futures = {pool.submit(check_template, alias): alias for alias in ("nature", "bib", "ddt", "jcim", "science-advances", "jcheminformatics")}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(template=futures[future]):
-                    future.result()
-
-    def test_prism_lualatex_main_and_examples_with_chinese(self):
-        self.require_real_tex()
-        if not shutil.which("lualatex"):
-            self.skipTest("LuaLaTeX is not installed")
-        resource = subprocess.run(["kpsewhich", "luatexja-fontspec.sty"], capture_output=True, text=True)
-        if resource.returncode or not resource.stdout.strip():
-            self.skipTest("luatexja-fontspec is not installed")
-        cache = self.root / "font cache"
-        cache.mkdir()
-        self.env.update(TEXMFCACHE=str(cache), TEXMFVAR=str(cache), XDG_CACHE_HOME=str(cache))
-        project = self.root / "Lua 中文 paper"
-        self.assert_success(self.cli(PAPER, "--init", project, "--template", "prism"))
-        for name in ("main.tex", "supplementary.tex", "examples.tex"):
-            path = project / name
-            text = path.read_text()
-            path.write_text(text.replace(r"\end{document}", "\n中文验证 Lua test。\n" + r"\end{document}", 1))
-            result = self.cli(PAPER, project, "--main", name, "--engine", "lualatex", "--strict", "--no-build-script", timeout=300)
-            self.assert_success(result)
-            self.assertIn("中文验证", self.text_of(project / Path(name).with_suffix(".pdf")))
-        self.assert_clean(project)

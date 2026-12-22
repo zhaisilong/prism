@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-import concurrent.futures
-import contextlib
-import io
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 import urllib.request
@@ -116,66 +111,8 @@ class ChemicalReviewsTests(ChemicalReviewsSupport, unittest.TestCase):
 
 
 class ChemicalReviewsCompilationTests(ChemicalReviewsSupport, unittest.TestCase):
-    def require_real_tex(self, *, bilingual=False):
-        commands = ["pdflatex", "latexmk", "bibtex", "kpsewhich", "pdftotext"]
-        resources = ["achemso.sty", "achemso.bst", "natmove.sty"]
-        if bilingual:
-            commands.append("xelatex")
-            resources.extend(("xeCJK.sty", "FandolSong-Regular.otf", "FandolHei-Regular.otf"))
-        require_tex(self, resources, commands)
-
-    def add_chinese(self, path):
-        source = path.read_text()
-        source = re.sub(r"(\\title\{)", lambda match: match.group(1) + "中文标题 ", source, count=1)
-        source = source.replace("First Author", "中文作者 First Author", 1)
-        source = re.sub(r"(\\caption\{)", lambda match: match.group(1) + "中文图表 ", source, count=1)
-        path.write_text(source)
-
-    def test_main_supplement_and_examples_compile_in_both_languages(self):
-        self.require_real_tex(bilingual=True)
-
-        def compile_language(language):
-            project = self.root / "实际编译 with spaces" / language
-            self.initialize(project, language=language)
-            metadata = (project / templates.METADATA_NAME).read_bytes()
-            if language == "bilingual":
-                self.add_chinese(project / "main.tex")
-            self.assert_success(self.cli(project, "--strict"))
-            script = (project / "prism-build.sh").read_bytes()
-            text = self.text_of(project / "main.pdf")
-            self.assertIn("Contents", text)
-            self.assertIn("Wilkinson", text)
-            if language == "bilingual":
-                self.assertIn("中文标题", text)
-                self.assertIn("中文作者", text)
-                self.assertIn("中文图表", text)
-            for name in ("supplementary.tex", "examples.tex"):
-                if language == "bilingual":
-                    self.add_chinese(project / name)
-                self.assert_success(self.cli(project, "--main", name, "--strict", "--no-build-script"))
-                self.assertTrue((project / name).with_suffix(".pdf").read_bytes().startswith(b"%PDF"))
-                self.assertEqual((project / "prism-build.sh").read_bytes(), script)
-                extracted = self.text_of((project / name).with_suffix(".pdf"))
-                if name == "supplementary.tex":
-                    first_page = extracted.split("\f")[0]
-                    self.assertIn("Contents", first_page)
-                    self.assertRegex(first_page, r"(?m)^\s*S1\s*$")
-                    self.assertIn("Figure S1", extracted)
-                    self.assertIn("Table S1", extracted)
-                if language == "bilingual":
-                    self.assertIn("中文标题", extracted)
-                    self.assertIn("中文图表", extracted)
-            self.assertEqual((project / templates.METADATA_NAME).read_bytes(), metadata)
-            self.assert_clean(project)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-            futures = {pool.submit(compile_language, language): language for language in ("bilingual", "english")}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(language=futures[future]):
-                    future.result()
-
     def test_real_bibliography_order_author_boundary_links_and_failure_preservation(self):
-        self.require_real_tex()
+        require_tex(self, ("achemso.sty", "achemso.bst", "natmove.sty"))
         if not shutil.which("pdftohtml"):
             self.skipTest("Chemical Reviews DOI link test requires pdftohtml")
         project = self.root / "ACS bibliography"

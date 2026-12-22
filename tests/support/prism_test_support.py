@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 PAPER = ROOT / "scripts/latex-paper.sh"
@@ -74,6 +75,32 @@ class TemplateSupport:
         with contextlib.redirect_stdout(io.StringIO()):
             templates.initialize(project, force, alias or template or self.default_template,
                                  language=language, article_type=article_type)
+
+    def assert_missing_assets_keep_targets(self, template, article_type, relatives):
+        """Each missing asset stops initialization before anything is backed up, replaced or created."""
+        from support import templates_api as templates
+        assets = self.root / f"{template} assets"
+        shutil.copytree(templates.ASSET_DIR, assets)
+        target = self.root / f"existing {template}"
+        target.mkdir()
+        (target / "keep.txt").write_text("synthetic author material")
+        before = inventory(target)
+        missing_parent = self.root / f"uncreated {template}" / "paper"
+        for relative in relatives:
+            with self.subTest(template=template, resource=relative):
+                path = assets / relative
+                content = path.read_bytes()
+                path.unlink()
+                try:
+                    with mock.patch.object(templates, "ASSET_DIR", assets):
+                        for destination, force in ((target, True), (missing_parent, False)):
+                            with self.assertRaisesRegex(SystemExit, "missing"):
+                                self.initialize(destination, template=template, article_type=article_type, force=force)
+                    self.assertEqual(inventory(target), before)
+                    self.assertFalse(list(self.root.glob(target.name + ".backup*")))
+                    self.assertFalse(missing_parent.parent.exists())
+                finally:
+                    path.write_bytes(content)
 
     def assert_success(self, result, context=""):
         self.assertEqual(result.returncode, 0, context + "\n" + result.stdout + result.stderr)

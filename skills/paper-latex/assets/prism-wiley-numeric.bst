@@ -1,7 +1,8 @@
 % Prism-maintained Wiley numeric bibliography adaptation, 2026-11-08.
 % This is an original Prism adaptation, not an official publisher style.
-% Derived through Prism's Angew and NAR adaptations from OUP authoring
-% template 1.5's oup-plain.bst; original redistribution notice follows.
+% Angew projects receive this file under the name prism-angew.bst.
+% Derived through Prism's NAR adaptation from OUP authoring template 1.5's
+% oup-plain.bst; original redistribution notice follows.
 % Retains complete titles and journal names, initial/surname names, all authors
 % up to six, the first three plus et al. for seven or more, and DOI/eLocator
 % support. Numbering follows citation order. The calling document selects

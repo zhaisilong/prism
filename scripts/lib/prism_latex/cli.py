@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 import sys
 
-from . import catalog_cli, notes, paper, reviewer
+from . import catalog_cli, notes, paper, review_parser, reviewer
 from .build_support import project_version
 from .catalog import CATALOG
 from .names import FIELD, REVIEW, select_template
@@ -42,11 +42,10 @@ HEADING = re.compile(r"^\s{0,3}(?:#{1,6}\s+\S|(?:\*\*|__)[^*_].*(?:\*\*|__)\s*$)
 def looks_like_review(text):
     """Detect a review only from strong signals so that ordinary notes stay notes."""
     sections, header, title = set(), True, True
-    for line in text.splitlines():
-        if not line.strip():
-            continue
+    lines = [line for line in text.splitlines() if line.strip()]
+    for line, following in zip(lines, [*lines[1:], ""]):
         # Check the audience before skipping a title or ignoring ambiguous headings.
-        if reviewer.has_private_review_label(line):
+        if review_parser.has_private_review_label(line, following):
             return True
         if header:
             # Review metadata counts only in the leading block, after an optional title.
@@ -55,7 +54,7 @@ def looks_like_review(text):
                 continue
             title = False
             try:
-                field = reviewer.parse_metadata_line(line)
+                field = review_parser.parse_metadata_line(line)
             except SystemExit:
                 field = None
             if field and field[0] in REVIEW_FIELDS:
@@ -64,7 +63,7 @@ def looks_like_review(text):
         if not HEADING.match(line):
             continue
         try:
-            section = reviewer.classify_heading(line)
+            section = review_parser.classify_heading(line)
         except SystemExit:
             continue
         if section:
@@ -83,9 +82,16 @@ def workflow(path, explicit=None):
         return explicit
     if REVIEW.fullmatch(path.stem) or path.suffix.lower() in (".docx", ".pdf"):
         return "review"
-    if path.suffix.lower() in (".md", ".txt") and looks_like_review(reviewer.read_text(path)):
+    if path.suffix.lower() in (".md", ".txt") and looks_like_review(review_parser.read_text(path)):
         return "review"
     return "note"
+
+
+def explain_review_error(error, path, explicit=None):
+    """Point to --as note when Prism itself chose the review workflow from the text."""
+    if explicit or REVIEW.fullmatch(path.stem) or path.suffix.lower() not in (".md", ".txt"):
+        return str(error)
+    return f"{error}\nPrism read {path.name} as a peer review. If it is an ordinary note, add --as note."
 
 
 def build_parser():
@@ -123,7 +129,10 @@ def build(argv):
     kind = workflow(path, args.kind)
     if not args.all:
         adapter = {"paper": paper, "review": reviewer, "note": notes}[kind]
-        return adapter.main(options)
+        try:
+            return adapter.main(options)
+        except review_parser.ReviewInputError as exc:
+            raise SystemExit(explain_review_error(exc, path, args.kind)) from exc
     if kind != "paper" or args.out or args.main or args.check_deps:
         parser.error("--all requires a paper directory without --out, --main or --check-deps")
     project = load_project_config(path)

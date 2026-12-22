@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/lib"))
 
-from prism_latex import runtime
+from prism_latex import build_support, runtime
 from prism_latex.build_support import latexmk_command
 from prism_latex import provenance
 from prism_latex.provenance import collect_build_info, recorded_inputs, summarize_warnings, write_build_info
@@ -34,39 +36,42 @@ class ProvenanceTests(unittest.TestCase):
             source.parent.mkdir()
             source.write_text("content", encoding="utf-8")
             info = collect_build_info(
-                workflow="paper-latex", engine="xelatex", inputs=[source], root=root, strict=True,
+                workflow="paper-latex", engine="xelatex", pdf=source, inputs=[source], root=root, strict=True,
             )
             self.assertEqual(info["schema_version"], 1)
             self.assertEqual(info["engine"]["name"], "xelatex")
             self.assertIn("sections/main.tex", info["sources"])
             self.assertEqual(len(info["sources"]["sections/main.tex"]), 64)
-            for key in ("prism_version", "built_at", "latexmk", "fonts", "platform"):
+            for key in ("prism_version", "built_at", "latexmk", "fonts", "platform", "pdf_sha256"):
                 self.assertIn(key, info)
             written = write_build_info(root / "info.json", info)
             self.assertEqual(json.loads(written.read_text(encoding="utf-8"))["workflow"], "paper-latex")
 
-    def test_fonts_record_names_only_and_warnings_are_scrubbed(self):
+    def test_only_fonts_in_the_pdf_are_recorded_by_file_name(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            font = root / "texmf" / "fonts" / "FakeFont.otf"
+            font = root / "texmf" / "fonts" / "fakefont-regular.otf"
             font.parent.mkdir(parents=True)
             font.write_bytes(b"font")
-            fake = subprocess.CompletedProcess([], 0, stdout=str(font) + "\n", stderr="")
-            with mock.patch.object(provenance, "LATIN_FONTS", ("FakeFont.otf",)), \
-                    mock.patch.object(provenance, "CJK_FONTS", ()), \
-                    mock.patch.object(provenance, "_first_line", return_value="tool 1"), \
-                    mock.patch.object(provenance.shutil, "which", return_value="/usr/bin/kpsewhich"), \
-                    mock.patch.object(provenance.subprocess, "run", return_value=fake):
+            pdf = root / "main.pdf"
+            packed = zlib.compress(b"<</Type/Font/BaseFont/ABCDEF+FakeFont-Regular-Identity-H>>")
+            pdf.write_bytes(b"<</BaseFont/GHIJKL+Private#20Lab>><</Type /ObjStm /N 1>>\nstream\n" + packed + b"\nendstream")
+
+            def kpsewhich(command, **kwargs):
+                self.assertIn("fakefont-regular.otf", command)
+                return subprocess.CompletedProcess(command, 1, stdout=f"{font}\n", stderr="")
+
+            with mock.patch.object(provenance, "_first_line", return_value="tool 1"), \
+                    mock.patch.object(build_support.shutil, "which", return_value="/usr/bin/kpsewhich"), \
+                    mock.patch.object(build_support.subprocess, "run", side_effect=kpsewhich) as run:
                 info = collect_build_info(
-                    workflow="paper-latex", engine="xelatex", inputs=[], root=root,
-                    warnings=[f"Overfull in {root}/sec/a.tex", "see /home/alice/texmf/x.sty line 3",
-                              f"under {Path.home()}/cache"],
+                    workflow="paper-latex", engine="xelatex", pdf=pdf, inputs=[], root=root,
                 )
-            self.assertEqual(set(info["fonts"]["FakeFont.otf"]), {"sha256"})
-            text = json.dumps(info)
-            for leaked in (str(root), "alice", str(Path.home()) + "/"):
-                self.assertNotIn(leaked, text)
-            self.assertEqual(info["warnings"]["count"], 3)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(info["fonts"], {font.name: {"sha256": hashlib.sha256(b"font").hexdigest()}})
+            self.assertEqual(info["fonts_unresolved"], 1)
+            for leaked in (str(root), "Private"):
+                self.assertNotIn(leaked, json.dumps(info))
 
     def test_warning_text_never_enters_build_info(self):
         secret = "/Volumes/Research Drive/Private Client/Manuscript/font.otf"
@@ -81,16 +86,15 @@ class ProvenanceTests(unittest.TestCase):
         self.assertEqual(summary["count"], 5)
         self.assertEqual(sum(summary["categories"].values()), 5)
         self.assertEqual(summary["categories"]["overfull_hbox"], 1)
-        with tempfile.TemporaryDirectory() as temporary:
-            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=[],
-                                      root=Path(temporary), warnings=warnings)
+        info = collect_build_info(workflow="paper-latex", engine="xelatex", pdf=Path(__file__), inputs=[],
+                                  warnings=warnings)
         text = json.dumps(info)
         for leaked in ("Research Drive", "Private Client", "Manuscript", "Private Lab", "/mnt", "Volumes"):
             self.assertNotIn(leaked, text)
 
     def test_free_text_tool_versions_have_paths_removed(self):
         with mock.patch.object(provenance, "_first_line", return_value="xelatex 1 (/home/bob/texlive/bin)"):
-            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=[])
+            info = collect_build_info(workflow="paper-latex", engine="xelatex", pdf=Path(__file__), inputs=[])
         self.assertNotIn("bob", json.dumps(info))
 
     def test_only_files_read_by_the_compiler_are_recorded(self):
@@ -107,7 +111,7 @@ class ProvenanceTests(unittest.TestCase):
                 f"PWD {root}\nINPUT {main}\nINPUT sec/a.tex\nINPUT {outside}\nOUTPUT main.pdf\nINPUT {root}/missing.tex\n",
                 encoding="utf-8")
             inputs = recorded_inputs(fls, root)
-            info = collect_build_info(workflow="paper-latex", engine="xelatex", inputs=inputs, root=root)
+            info = collect_build_info(workflow="paper-latex", engine="xelatex", pdf=main, inputs=inputs, root=root)
             self.assertEqual(set(info["sources"]), {"main.tex", "sec/a.tex"})
             self.assertNotIn("internal-draft", json.dumps(info))
             self.assertEqual(recorded_inputs(Path(temporary) / "none.fls", root), [])

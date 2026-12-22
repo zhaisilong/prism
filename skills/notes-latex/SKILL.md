@@ -5,7 +5,7 @@ description: Compile one research note (Markdown, TXT or TeX) into a clean PDF w
 
 # Notes LaTeX
 
-Use the Prism checkout to compile a single Markdown, text or TeX note. Preserve the research conclusions and citations. The note template supports mixed Chinese–English text, equations, lists, code and simple tables; a complete TeX document keeps its own preamble and dates.
+Use the Prism checkout to compile a single Markdown, text or TeX note. Preserve the research conclusions and citations. The note template supports mixed Chinese–English text, equations, nested lists, code, simple tables and local PDF, PNG or JPEG images; a complete TeX document keeps its own preamble and dates.
 
 ```bash
 scripts/prism doctor binding_analysis-20261214.md --as note

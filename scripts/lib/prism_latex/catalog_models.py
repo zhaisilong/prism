@@ -48,6 +48,20 @@ class DocumentRole:
 
 
 @dataclass(frozen=True)
+class SharedAsset:
+    """One maintained file that several starters copy, optionally only for some article types."""
+    source: str  # relative to the asset directory
+    path: str  # name inside the initialized project
+    article_types: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        relative_path(self.source)
+        relative_path(self.path)
+        if not isinstance(self.article_types, tuple) or any(not isinstance(value, str) for value in self.article_types):
+            raise ValueError("Invalid shared asset")
+
+
+@dataclass(frozen=True)
 class SourceReference:
     label: str
     url: str
@@ -74,6 +88,7 @@ class TemplateDefinition(Record):
     documents: tuple[DocumentRole, ...] = ()
     sources: tuple[SourceReference, ...] = ()
     required_assets: tuple[str, ...] = ()
+    shared_assets: tuple[SharedAsset, ...] = ()
     # Reserved identity fields for explicitly registered conference editions.
     edition: int | None = None
     track: str | None = None
@@ -116,12 +131,21 @@ class TemplateDefinition(Record):
             raise ValueError("Invalid starter resources")
         for name in self.required_assets:
             relative_path(name)
+        if not isinstance(self.shared_assets, tuple) or any(
+                not isinstance(asset, SharedAsset) or not set(asset.article_types) <= set(self.article_types)
+                for asset in self.shared_assets):
+            raise ValueError("Invalid shared assets")
         if not isinstance(self.sources, tuple) or any(not isinstance(source, SourceReference) for source in self.sources):
             raise ValueError("Invalid template sources")
 
     @property
     def supports_article_type(self):
         return bool(self.article_types)
+
+    def shared_for(self, article_type):
+        """Return the shared files that a project of this article type receives."""
+        return tuple(asset for asset in self.shared_assets
+                     if not asset.article_types or article_type in asset.article_types)
 
 
 @dataclass(frozen=True)
@@ -131,20 +155,19 @@ class BuildProfile(Record):
     examples: bool
     resources: tuple[str, ...] = ()
     required_common: tuple[str, ...] = ()
-    shared_assets: tuple[str, ...] = ()
     bundled: tuple[str, Mapping[str, str]] | None = None
     isolate_cwd: bool = False
     xelatex_packages: tuple[str, ...] = ()
     pdftex_packages: tuple[str, ...] = ()
 
     def __post_init__(self):
-        for name in ("packages", "resources", "required_common", "shared_assets", "xelatex_packages", "pdftex_packages"):
+        for name in ("packages", "resources", "required_common", "xelatex_packages", "pdftex_packages"):
             values = getattr(self, name)
             if not isinstance(values, tuple) or any(not isinstance(value, str) or not value for value in values):
                 raise ValueError("Invalid build profile " + name)
-        for name in (*self.resources, *self.required_common, *self.shared_assets):
+        for name in (*self.resources, *self.required_common):
             relative_path(name)
-        if self.source not in (None, "nature", "oup-numeric", "oup-authoryear", "science") or type(self.examples) is not bool or type(self.isolate_cwd) is not bool:
+        if self.source not in (None, "nature") or type(self.examples) is not bool or type(self.isolate_cwd) is not bool:
             raise ValueError("Invalid build profile policy")
         if self.bundled is not None:
             if not isinstance(self.bundled, tuple) or len(self.bundled) != 2 or not isinstance(self.bundled[0], str) or not isinstance(self.bundled[1], Mapping):

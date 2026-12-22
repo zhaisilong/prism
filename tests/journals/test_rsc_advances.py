@@ -67,28 +67,9 @@ class RscAdvancesTests(TemplateSupport, unittest.TestCase):
         self.assertEqual(templates.template_article_type_for_project(project), 'review')
 
     def test_missing_assets_leave_existing_target_unchanged(self):
-        assets = self.root / 'assets'
-        assets.mkdir()
-        shutil.copytree(templates.ASSET_DIR / 'rsc-advances-template', assets / 'rsc-advances-template')
-        (assets / 'paper-template').mkdir()
-        shutil.copy2(templates.ASSET_DIR / 'paper-template/examples.tex', assets / 'paper-template/examples.tex')
-        shutil.copy2(templates.ASSET_DIR / 'prism-cjk.sty', assets / 'prism-cjk.sty')
-        target = self.root / 'preserve'
-        target.mkdir()
-        (target / 'keep.txt').write_text('synthetic')
-        before = self.inventory(target)
-        for name in ('common/supplementary.tex', 'common/references.bib', 'common/NOTICE.md', 'review/main.tex'):
-            path = assets / 'rsc-advances-template' / name
-            data = path.read_bytes()
-            path.unlink()
-            try:
-                with mock.patch.object(templates, 'ASSET_DIR', assets):
-                    with self.assertRaisesRegex(SystemExit, "missing"):
-                        self.initialize(target, article_type='review', force=True)
-                self.assertEqual(self.inventory(target), before)
-                self.assertFalse(target.with_name(target.name + '.backup').exists())
-            finally:
-                path.write_bytes(data)
+        self.assert_missing_assets_keep_targets("rsc-advances", "review", (
+            "rsc-advances-template/common/supplementary.tex", "rsc-advances-template/common/NOTICE.md",
+            "rsc-advances-template/review/main.tex", "shared/references-pair.bib"))
 
     def test_real_rsc_citations_and_failure_preserve_pdf(self):
         require_tex(self, ('rsc.sty', 'rsc.bst', 'mhchem.sty'))

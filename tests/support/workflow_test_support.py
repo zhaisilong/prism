@@ -8,8 +8,6 @@ import struct
 import subprocess
 import sys
 import tempfile
-import unittest
-import zipfile
 import zlib
 from pathlib import Path
 
@@ -115,8 +113,6 @@ class WorkflowSupport:
             encoding="utf-8",
         )
         metadata = {"template": profile, "engine": "pdflatex"}
-        if profile == "jacs":
-            metadata.update(schema_version=1, template_id="journal/jacs")
         (project / "prism-template.json").write_text(json.dumps(metadata), encoding="utf-8")
         # One-pixel RGB PNG, created without nonstandard Python dependencies.
         def chunk(name, data):

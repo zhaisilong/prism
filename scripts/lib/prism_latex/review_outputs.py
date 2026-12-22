@@ -10,6 +10,7 @@ import shutil
 from .names import FIELD, REVIEW
 from .paths import backup_path
 from .provenance import sha256_file
+from .review_parser import ReviewInputError
 from .runtime import Artifact, build_info_path, publish_artifacts
 
 
@@ -23,10 +24,10 @@ def review_name(source, report):
     for label, value in (("--journal-short", report.journal_short), ("--short-title", report.short_title)):
         field = re.sub(r"\s+", "_", value.lower())
         if not re.fullmatch(FIELD, field):
-            raise SystemExit(f"Supply {label} using English words separated by underscores.")
+            raise ReviewInputError(f"Supply {label} using English words separated by underscores.")
         fields.append(field)
     if not re.fullmatch(r"[1-9][0-9]*", report.review_round):
-        raise SystemExit("Supply a positive review round with --round or Review Round.")
+        raise ReviewInputError("Supply a positive review round with --round or Review Round.")
     return "-".join([*fields, "r" + report.review_round])
 
 

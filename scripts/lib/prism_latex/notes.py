@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import os
 import re
+import shutil
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .build_support import (
@@ -17,16 +18,16 @@ from .build_support import (
     font_setup as portable_font_setup,
     project_version,
 )
-from .provenance import sha256_file, recorded_inputs, collect_build_info, write_build_info
+from .markdown import PACKAGES, Renderer, escape_text, image_file, read_text
+from .note_parser import extract_note_dates, file_created_date, file_updated_date, split_title
+from .provenance import recorded_inputs, collect_build_info, write_build_info
 from .build_script import write_build_script
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 
 
 SKILL_DIR = Path(__file__).resolve().parents[3] / "skills" / "notes-latex"
 TEMPLATE_PATH = SKILL_DIR / "assets" / "note_template.tex"
-
-# Re-export note helpers for existing integrations.
-from .note_parser import *  # noqa: F401,F403
+HEADINGS = ("tightsection", "tightsubsection", "tightsubsubsection")
 
 
 def render_wrapped_document(
@@ -36,19 +37,21 @@ def render_wrapped_document(
     created_date: str | None,
     updated_date: str | None,
     engine: str = "xelatex",
+    image: Callable[[str], str | None] | None = None,
 ) -> str:
     extracted_created, extracted_updated, content_text = extract_note_dates(text)
     created = created_date or extracted_created or file_created_date(source)
     updated = updated_date or extracted_updated or file_updated_date(source)
-    title, skip_first_h1 = infer_title(source, content_text, title_override)
-    body = render_note_blocks(content_text, skip_first_h1=skip_first_h1)
+    title, body_text = split_title(source, content_text, title_override)
+    renderer = Renderer(HEADINGS, citations=True, image=image)
+    body = renderer.blocks(body_text)
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     chinese = bool(re.search(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]", title + content_text))
     replacements = {
         "<<FONT_SETUP>>": portable_font_setup(engine, chinese),
-        "<<PDF_TITLE>>": escape_text_segment(title),
-        "<<TITLE>>": render_inline(title),
-        "<<META>>": render_inline(f"创建日期：{created}；更新日期：{updated}" if chinese else f"Created: {created} | Updated: {updated}"),
+        "<<PDF_TITLE>>": escape_text(title),
+        "<<TITLE>>": renderer.inline(title),
+        "<<META>>": renderer.inline(f"创建日期：{created}；更新日期：{updated}" if chinese else f"Created: {created} | Updated: {updated}"),
         "<<BODY>>": body or r"\textit{No content.}",
     }
     for token, value in replacements.items():
@@ -62,13 +65,33 @@ def render_source(
     created_date: str | None,
     updated_date: str | None,
     engine: str = "xelatex",
+    image: Callable[[str], str | None] | None = None,
 ) -> str:
     text = read_text(source)
     if source.suffix.lower() == ".tex" and re.search(r"\\documentclass(?:\[[^\]]+\])?\{", text):
         return text
     if source.suffix.lower() not in {".md", ".txt", ".tex"}:
         raise SystemExit(f"Unsupported note type: {source.suffix}. Use .md, .txt, or .tex.")
-    return render_wrapped_document(source, text, title, created_date, updated_date, engine)
+    return render_wrapped_document(source, text, title, created_date, updated_date, engine, image)
+
+
+class NoteImages:
+    """Copy local images into the build directory under names that are safe in TeX."""
+
+    def __init__(self, source_dir: Path, workdir: Path) -> None:
+        self.source_dir, self.workdir = source_dir, workdir
+        self.names: dict[Path, str] = {}
+        self.skipped: list[str] = []
+
+    def __call__(self, target: str) -> str | None:
+        path = image_file(target, self.source_dir)
+        if path is None:
+            self.skipped.append(f"Image not embedded: {target} (use an existing local PDF, PNG, or JPEG file)")
+            return None
+        if path not in self.names:
+            self.names[path] = f"note-image-{len(self.names) + 1:03d}{path.suffix.lower()}"
+            shutil.copyfile(path, self.workdir / self.names[path])
+        return self.names[path]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -83,7 +106,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--date", help="Backward-compatible alias for --updated-date")
     parser.add_argument("--engine", choices=("auto", "xelatex", "lualatex"), default="auto")
     parser.add_argument("--strict", action="store_true", help="Fail on missing glyphs, unresolved references, or overfull boxes")
-    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
+    parser.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: %(default)s)")
     parser.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     parser.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages, then exit")
     parser.add_argument("--no-build-script", action="store_true", help="Do not create prism-build.sh after a successful build")
@@ -94,10 +117,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.check_deps:
-        ok, rows = dependency_report(
-            args.engine,
-            ("tabularx.sty", "booktabs.sty", "longtable.sty", "amsmath.sty", "amssymb.sty"),
-        )
+        ok, rows = dependency_report(args.engine, ("graphicx.sty", *PACKAGES))
         print("\n".join(rows))
         return 0 if ok else 1
     if args.source is None:
@@ -117,7 +137,10 @@ def main(argv: list[str] | None = None) -> int:
     workdir = workspace.path
     try:
         updated_date = args.updated_date or args.date
-        tex = render_source(source, args.title, args.created_date, updated_date, engine)
+        images = NoteImages(source.parent, workdir)
+        tex = render_source(source, args.title, args.created_date, updated_date, engine, images)
+        if images.skipped and args.strict:
+            raise SystemExit("Strict note checks failed:\n" + "\n".join(images.skipped))
         output = workdir / "main.tex"
         output.write_text(tex, encoding="utf-8")
         env = os.environ.copy()
@@ -131,15 +154,14 @@ def main(argv: list[str] | None = None) -> int:
             failure_log=failure_log_path(destination),
         ))
         pdf = result.pdf
-        warnings = result.warnings
+        warnings = [*images.skipped, *result.warnings]
         if warnings:
-            print("LaTeX warnings:", file=sys.stderr)
+            print("Build warnings:", file=sys.stderr)
             print("\n".join(warnings[:20]), file=sys.stderr)
         info = collect_build_info(
-            workflow="notes-latex", engine=engine, inputs=(source, *recorded_inputs(output.with_suffix(".fls"), source.parent)),
+            workflow="notes-latex", engine=engine, pdf=pdf, inputs=(source, *images.names, *recorded_inputs(output.with_suffix(".fls"), source.parent)),
             root=source.parent, strict=args.strict, warnings=warnings,
         )
-        info["pdf_sha256"] = sha256_file(pdf)
         info_source = write_build_info(workdir / "build-info.json", info)
         publish_artifacts((
             Artifact(pdf, destination),

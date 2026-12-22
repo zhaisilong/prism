@@ -2,7 +2,7 @@
 
 **English** · [简体中文](reference.zh-CN.md)
 
-For everyday work, the [three-step guide](guide.md) is all you need. This page covers offline imports, supplementary material, troubleshooting and maintenance details; per-journal details are in the [template guides](templates.md).
+For everyday work, the [three-step guide](guide.md) is all you need. This page covers the Nature package import, supplementary material, troubleshooting and maintenance details; per-journal details are in the [template guides](templates.md).
 
 ## Configuration and checks
 
@@ -77,9 +77,11 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-For Markdown and text files, `prism build` and `prism doctor` recognize reviews by a `journal-title-rN` filename, leading review metadata (round, journal abbreviation or review ID), or a major or minor heading plus another review heading. A decision, recommendation or editor-only label anywhere in the draft also selects the review workflow. A plain `Note:` or `Notes` heading alone leaves the file in note mode.
+For Markdown and text files, `prism build` and `prism doctor` recognize reviews by a `journal-title-rN` filename, leading review metadata (round, journal abbreviation or review ID), or a major or minor heading plus another review heading. A decision or editor-only label anywhere in the draft also selects the review workflow. `Recommendation` or `建议` does so only when a verdict follows, such as "Major revision" or "小修后接收", so advice in an ordinary note stays a note. A plain `Note:` or `Notes` heading alone leaves the file in note mode.
 
-Use `--as review` when in doubt. Missing review details stop the build before compilation. Use `--as note` only when the entire file can appear in a single PDF. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
+Use `--as review` when in doubt. Missing review details stop the build before compilation, and the message names `--as note` when Prism chose the review workflow from the text. Use `--as note` only when the entire file can appear in a single PDF. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
+
+Notes and reviews share one Markdown renderer. It supports headings, bold and italic text, links, code, equations, pipe tables, quotes, fenced code with backticks or tildes, and lists nested up to four levels. Single `*` and `_` inside a word stay literal, as in `HLA-A*02:01`. Notes embed local PDF, PNG and JPEG images, shrunk to the page when needed. An image alone in its paragraph uses its alt text as caption. Missing, remote and other image types appear as `[Image: ...]` with a warning, and `--strict` stops the build. Reviews never embed images and show the same placeholder.
 
 ```text
 Journal Short: JCIM
@@ -117,7 +119,7 @@ An old `prism-build.sh` generated before the upgrade depends on the removed `ski
 | Compiler or package not found | Run the wrapper's `--check-deps` and install the missing TeX Live dependencies it reports |
 | Official Nature project is missing its class/BST | Initialize a new directory from the matching official package and check the original files you need; don't overwrite the original paper |
 | `??` references or undefined citations | Check labels, citation keys, the `.bib` file and bibliography paths; `latexmk` runs as many passes as needed |
-| Wide table or equation overflows | Adjust line breaks, column widths or equation splitting, rerun with `--strict` and check the PDF |
+| Wide table or equation overflows | Adjust line breaks, column widths or equation splitting, rerun with `--strict` and check the PDF. Strict builds tolerate up to 3 pt; `--overfull-limit` changes this |
 | Need the log of a failed build | The error message gives the location of the full log (by default `~/.cache/prism/failures/`; change it with `PRISM_FAILURE_LOG_DIR`). You can also add `--keep-work` to keep the temporary directory. The previous PDF is kept |
 | Existing `prism-build.sh` was not replaced | Check whether it is your own script; if you do want to replace it, use `--force-build-script`, and the original is backed up |
 

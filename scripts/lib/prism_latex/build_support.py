@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 
@@ -31,7 +32,9 @@ CJK_FONTS = (
     "FandolSong-Regular.otf", "FandolSong-Bold.otf",
     "FandolHei-Regular.otf", "FandolHei-Bold.otf", "FandolFang-Regular.otf",
 )
-DEFAULT_OVERFULL_LIMIT = 2.0  # largest overfull hbox (pt) tolerated in strict mode
+# Largest overfull hbox (pt) tolerated in strict mode. The Elsevier class itself
+# overruns by 2.6 pt in TeX Live 2023, which is invisible on the page.
+DEFAULT_OVERFULL_LIMIT = 3.0
 STRICT_PATTERNS = (
     re.compile(r"Missing character:"),
     re.compile(r"(?:Citation|Reference) .+ undefined", re.IGNORECASE),
@@ -76,6 +79,16 @@ def choose_engine(requested: str) -> str:
     raise SystemExit("Neither xelatex nor lualatex was found on PATH.")
 
 
+def find_tex_files(names: Iterable[str]) -> dict[str, str]:
+    """Map the names that TeX can find to their paths with a single kpsewhich call."""
+    kpsewhich, names = shutil.which("kpsewhich"), tuple(names)
+    if not kpsewhich or not names:
+        return {}
+    result = subprocess.run([kpsewhich, *names], capture_output=True, text=True, check=False)
+    found = {Path(line).name: line for line in result.stdout.splitlines() if line.strip()}
+    return {name: found[name] for name in names if name in found}
+
+
 def dependency_report(
     engine: str, packages: tuple[str, ...], *,
     include_latin_fonts: bool = True, include_cjk: bool = True,
@@ -108,13 +121,9 @@ def dependency_report(
         *(CJK_FONTS if include_cjk else ()),
     )
     resources = tuple(dict.fromkeys((*common, *packages, *cjk_packages, *fonts)))
+    paths = find_tex_files(resources)
     for resource in resources:
-        found = ""
-        if kpsewhich:
-            result = subprocess.run(
-                [kpsewhich, resource], capture_output=True, text=True, check=False
-            )
-            found = result.stdout.strip() if result.returncode == 0 else ""
+        found = paths.get(resource)
         rows.append(f"{resource}: {found or 'MISSING'}")
         ok = ok and bool(found)
     return ok, rows

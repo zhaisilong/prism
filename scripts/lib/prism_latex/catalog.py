@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 from .paths import PROJECT_DIR, ASSET_DIR
-from .catalog_models import (BuildProfile, DocumentRole, SourceReference, TemplateDefinition, relative_path)
+from .catalog_models import BuildProfile, TemplateDefinition
 
 LEGACY_NATURE_ID = 'family/nature-nmi'
 
@@ -84,7 +84,7 @@ class TemplateCatalog:
             "required_assets": list(record.required_assets),
             "documents": [{"role": role.role, "path": role.path, "standalone": role.standalone} for role in record.documents],
             "guide_path": record.guide_path, "asset_path": "skills/paper-latex/assets/" + record.directory,
-            "capabilities": {"article_type_selection": record.supports_article_type, "official_package_import": profile.source is not None and profile.bundled is None},
+            "capabilities": {"article_type_selection": record.supports_article_type, "official_package_import": profile.source is not None},
             "sources": [{"label": source.label, "url": source.url} for source in record.sources],
         }
 
@@ -92,11 +92,7 @@ class TemplateCatalog:
         from .catalog_validation import validate_catalog
         return validate_catalog(self, Path(repo_dir), Path(asset_dir))
 
-from .catalog_definitions import (
-    PRISM_PACKAGES, NATURE_PACKAGES, NATURE_COMMUNICATIONS_PACKAGES, SCIENCE_PACKAGES,
-    BIB_PACKAGES, DDT_PACKAGES, JCIM_PACKAGES, WILEY_PACKAGES, ADVANCED_SCIENCE_PACKAGES,
-    BUILD_PROFILES, TEMPLATES,
-)
+from .catalog_definitions import BUILD_PROFILES, NATURE_PACKAGES, PRISM_PACKAGES, TEMPLATES
 
 CATALOG = TemplateCatalog(TEMPLATES, BUILD_PROFILES)
 

@@ -6,6 +6,7 @@
 \usepackage{microtype}
 \usepackage{parskip}
 \usepackage{xcolor}
+\usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{booktabs}
 \usepackage{tabularx}
@@ -34,6 +35,13 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcommand{\codepath}[1]{\begingroup\normalfont #1\endgroup}
+% Shrink large images to the text block; never enlarge small ones.
+\makeatletter
+\newcommand{\markdownimage}[1]{\includegraphics[
+  width=\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi,
+  height=\ifdim\Gin@nat@height>0.8\textheight 0.8\textheight\else\Gin@nat@height\fi,
+  keepaspectratio]{#1}}
+\makeatother
 \newcommand{\noteheadingfont}{\sffamily}
 \urlstyle{same}
 

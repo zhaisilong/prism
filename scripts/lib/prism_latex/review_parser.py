@@ -8,6 +8,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import markdown
+
 SECTION_ALIASES = {
     "overall": {
         "overall",
@@ -143,20 +145,8 @@ JOURNAL_SHORT_NAMES = {
     "npj science of food": "npj Sci Food",
 }
 
-SUPERSCRIPT_CHARS = {
-    "⁰": "0",
-    "¹": "1",
-    "²": "2",
-    "³": "3",
-    "⁴": "4",
-    "⁵": "5",
-    "⁶": "6",
-    "⁷": "7",
-    "⁸": "8",
-    "⁹": "9",
-    "⁺": "+",
-    "⁻": "-",
-}
+class ReviewInputError(SystemExit):
+    """A draft that was read as a review but lacks clear review structure."""
 
 
 @dataclass
@@ -182,21 +172,12 @@ class Report:
 def read_text(path: Path) -> str:
     suffix = path.suffix.lower()
     if suffix in {".md", ".txt", ".tex"}:
-        return read_plain_text(path)
+        return markdown.read_text(path)
     if suffix == ".docx":
         return read_docx(path)
     if suffix == ".pdf":
         return read_pdf(path)
     raise SystemExit(f"Unsupported input type: {suffix}. Use .md, .txt, .docx, or text-based .pdf.")
-
-
-def read_plain_text(path: Path) -> str:
-    for encoding in ("utf-8-sig", "latin-1"):
-        try:
-            return path.read_text(encoding=encoding)
-        except UnicodeDecodeError:
-            continue
-    return path.read_text(errors="replace")
 
 
 def read_docx(path: Path) -> str:
@@ -311,7 +292,7 @@ def classify_heading(line: str) -> str | None:
             if key in aliases or chinese_key in CHINESE_SECTION_ALIASES[section]:
                 matched.add(section)
     if len(matched) > 1:
-        raise SystemExit("Ambiguous review section heading; use one recognized section heading.")
+        raise ReviewInputError("Ambiguous review section heading; use one recognized section heading.")
     return next(iter(matched), None)
 
 
@@ -356,12 +337,36 @@ def is_decision_label(label: str) -> bool:
     )
 
 
-def has_private_review_label(line: str) -> bool:
-    """Route explicit private labels, even ambiguous ones, through the review parser."""
+# "Recommendation" and "建议" also label advice in ordinary notes. They mark a
+# review only when they introduce a verdict on a manuscript.
+SHARED_DECISION_LABELS = {"recommendation", "建议", "建議"}
+VERDICT_CLUE = re.compile(
+    r"accept|reject|declin|revis|resubmi|publi(?:sh|ca)|suitable|manuscript|journal|editor"
+    r"|接收|接受|录用|錄用|拒|退稿|退修|大修|小修|修改|修订|修訂|返修|发表|發表|稿|期刊|编辑|編輯|编者|編者|主编|主編",
+    re.IGNORECASE,
+)
+
+
+def is_shared_decision_label(label: str) -> bool:
+    parts = [part for part in label_parts(label)[1:] if part.strip()]
+    return all(
+        normalize_key(part) in SHARED_DECISION_LABELS or normalize_chinese_label(part) in SHARED_DECISION_LABELS
+        for part in parts
+    )
+
+
+def has_private_review_label(line: str, following: str = "") -> bool:
+    """Route explicit private labels, even ambiguous ones, through the review parser.
+
+    ``following`` is the next nonblank line, which holds the value of a bare heading.
+    """
     pair = split_label_value(line)
     label = pair[0] if pair else line
-    if unrecognized_confidential_label(line, label if pair else None) or is_decision_label(label):
+    if unrecognized_confidential_label(line, label if pair else None):
         return True
+    if is_decision_label(label):
+        value = pair[1] if pair and pair[1].strip(" *_") else following
+        return not is_shared_decision_label(label) or bool(VERDICT_CLUE.search(value))
     # Bare Note and Notes are common in ordinary notes. All other editor
     # aliases are audience-specific, including plain text and inline labels.
     for part in label_parts(label):
@@ -386,7 +391,7 @@ def parse_metadata_line(line: str) -> tuple[str, str] | None:
         chinese_key = normalize_chinese_label(part)
         fields.update(name for name, aliases in CHINESE_LABEL_ALIASES.items() if chinese_key in aliases)
     if len(fields) > 1:
-        raise SystemExit("Ambiguous metadata label. Put each field on its own line.")
+        raise ReviewInputError("Ambiguous metadata label. Put each field on its own line.")
     if not fields:
         return None
     value = normalize_space(raw_value.strip(" *"))
@@ -411,7 +416,7 @@ def parse_report(text: str) -> Report:
         # Check the audience before metadata extraction: a label such as
         # "Title (confidential): ..." must not enter the author PDF as title.
         if section != "notes" and unrecognized_confidential_label(stripped, label if pair else None):
-            raise SystemExit("Unrecognized confidential or editor-only heading or label; use a recognized editor-only section before publishing.")
+            raise ReviewInputError("Unrecognized confidential or editor-only heading or label; use a recognized editor-only section before publishing.")
 
         if current == "notes" and not (
             section == "overall" and not pair and (
@@ -428,7 +433,7 @@ def parse_report(text: str) -> Report:
             continue
         if metadata:
             if section == "notes":
-                raise SystemExit("Ambiguous confidential metadata label; separate editor-only comments from public manuscript metadata before publishing.")
+                raise ReviewInputError("Ambiguous confidential metadata label; separate editor-only comments from public manuscript metadata before publishing.")
             field_name, value = metadata
             if header and field_name == "review_id":
                 continue

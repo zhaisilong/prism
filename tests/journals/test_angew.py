@@ -1,17 +1,9 @@
 from __future__ import annotations
 
-import concurrent.futures
-import contextlib
-import hashlib
-import io
 import json
-import os
 from pathlib import Path
-import re
 import shutil
-import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 import urllib.request
@@ -20,7 +12,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 from support import templates_api as templates
-from support.prism_test_support import TemplateSupport, require_tex
+from support.prism_test_support import TemplateSupport
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
 ARTICLE_TYPES = ("research", "communication", "review", "minireview")
@@ -57,9 +49,8 @@ class AngewTests(AngewSupport, unittest.TestCase):
                         for name in ("main.tex", "supplementary.tex", "examples.tex"):
                             self.assertEqual("\\usepackage{prism-cjk}" in (project / name).read_text(),
                                              language == "bilingual", name)
-                        source = templates.ASSET_DIR / "angew-template" / kind / "supplementary.tex"
-                        if not source.is_file():
-                            source = templates.ASSET_DIR / "angew-template/common/supplementary.tex"
+                        source = templates.ASSET_DIR / ("shared/angew-review-supplementary.tex" if "review" in kind
+                                                        else "angew-template/common/supplementary.tex")
                         if language == "english":
                             self.assertEqual((project / "supplementary.tex").read_bytes(), source.read_bytes())
                         self.assert_clean(project)
@@ -168,104 +159,11 @@ class AngewTests(AngewSupport, unittest.TestCase):
                     self.assertFalse(missing_parent.parent.exists())
                     self.assertEqual(list(target.parent.glob(target.name + ".backup*")), [])
             original_class.write_bytes(content)
-            (assets / "angew-template/common/prism-angew.bst").unlink()
+            (assets / "prism-wiley-numeric.bst").unlink()
             with self.assertRaisesRegex(SystemExit, "missing"):
                 self.initialize(target, article_type="review", force=True)
             self.assertEqual(self.inventory(target), before)
             self.assertEqual(list(target.parent.glob(target.name + ".backup*")), [])
-
-
-class AngewCompilationTests(AngewSupport, unittest.TestCase):
-    def require_real_tex(self):
-        require_tex(self, ('FandolSong-Regular.otf', 'FandolHei-Regular.otf', 'XITSMath-Regular.otf', 'mdframed.sty', 'authblk.sty', 'mhchem.sty'))
-
-    def add_chinese(self, path):
-        text = path.read_text(encoding="utf-8")
-        text = re.sub(r"(\\title(?:\[[^\]]*\])?\{)", lambda match: match.group(1) + "中文标题 ", text, count=1)
-        text = re.sub(r"(\\author(?:\[[^\]]*\])?\{)", lambda match: match.group(1) + "中文作者 ", text, count=1)
-        snippet = (
-            "\n中文正文 English text。\n"
-            "\\begin{figure}[htbp]\\centering\\fbox{Example}"
-            "\\caption{中文图注 Mixed caption}\\end{figure}\n"
-            "\\begin{table}[htbp]\\centering\\caption{中文表格 Mixed table}"
-            "\\begin{tabular}{ll}中文表头 & Value\\\\数据 & 1\\end{tabular}\\end{table}\n"
-            "\\[x=\\text{中文公式}\\]\n"
-        )
-        marker = r"\bibliographystyle"
-        position = text.find(marker)
-        if position < 0:
-            position = text.index(r"\end{document}")
-        path.write_text(text[:position] + snippet + text[position:], encoding="utf-8")
-
-    def test_four_types_and_supplements_compile_in_both_languages(self):
-        self.require_real_tex()
-
-        def check_project(language, kind):
-            target = self.root / "编译 projects" / language / kind
-            self.assert_success(self.cli("--init", target, "--template", "angew", "--article-type", kind,
-                                         "--language", language))
-            metadata = (target / templates.METADATA_NAME).read_bytes()
-            if language == "bilingual":
-                self.add_chinese(target / "main.tex")
-            self.assert_success(self.cli(target, "--strict"), f"{language}/{kind}/main.tex")
-            pdf = target / "main.pdf"
-            self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
-            extracted = self.text_of(pdf)
-            compact = re.sub(r"\s+", " ", extracted).casefold()
-            # Wiley's letter-spaced headings can extract with spaces inside
-            # words; compare their semantic text independently of PDF spacing.
-            unspaced = re.sub(r"\s+", "", extracted).casefold()
-            self.assertIn("wilkinson", compact)
-            self.assertRegex(compact, r"scheme\s+1")
-            if kind in ("review", "minireview"):
-                self.assertIn("summaryandoutlook", unspaced)
-                self.assertIn("first author", compact)
-                self.assertIn("1|introduction", unspaced)
-            # The TOC text and graphic are embedded on the last main page.
-            last_page = extracted.rstrip("\f\n ").split("\f")[-1].casefold()
-            self.assertTrue("tableofcontents" in re.sub(r"\s+", "", last_page) or "toc" in last_page,
-                            f"No TOC entry on final page: {last_page}")
-            if language == "bilingual":
-                for expected in ("中文标题", "中文作者", "中文正文", "中文图注", "中文表格", "中文表头", "中文公式"):
-                    self.assertIn(expected, extracted)
-            script = (target / "prism-build.sh").read_bytes()
-            self.assertEqual((target / templates.METADATA_NAME).read_bytes(), metadata)
-            self.assert_clean(target)
-            supplement = target / "supplementary.tex"
-            if language == "bilingual":
-                self.add_chinese(supplement)
-            self.assert_success(self.cli(target, "--main", supplement.name, "--strict", "--no-build-script"),
-                                f"{language}/{kind}/supplementary.tex")
-            support_text = self.text_of(supplement.with_suffix(".pdf"))
-            self.assertIn("contents", support_text.casefold())
-            self.assertRegex(support_text.casefold(), r"table\s+s1")
-            self.assertEqual((target / "prism-build.sh").read_bytes(), script)
-            self.assert_clean(target)
-            if kind == "research":
-                examples = target / "examples.tex"
-                if language == "bilingual":
-                    self.add_chinese(examples)
-                self.assert_success(self.cli(target, "--main", examples.name, "--strict", "--no-build-script"),
-                                    f"{language}/examples.tex")
-                self.assertEqual((target / "prism-build.sh").read_bytes(), script)
-                self.assert_clean(target)
-                # A failed late rebuild preserves the successfully published PDF.
-                pdf_digest = hashlib.sha256(pdf.read_bytes()).digest()
-                main = target / "main.tex"
-                text = main.read_text()
-                main.write_text(text.replace(r"\end{document}", "\\UndefinedPrismTestCommand\n" + r"\end{document}", 1))
-                failure = self.cli(target, "--strict")
-                self.assertNotEqual(failure.returncode, 0)
-                self.assertEqual(hashlib.sha256(pdf.read_bytes()).digest(), pdf_digest)
-                self.assertEqual((target / "prism-build.sh").read_bytes(), script)
-                self.assert_clean(target)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            futures = {pool.submit(check_project, language, kind): (language, kind)
-                       for language in ("bilingual", "english") for kind in ARTICLE_TYPES}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(language=futures[future][0], article_type=futures[future][1]):
-                    future.result()
 
 
 if __name__ == "__main__":

@@ -19,22 +19,22 @@ QUICK_MODULES = (
     "workflows.test_build_scripts",
     "security.test_skill_install",
     "core.test_runner",
+    "journals.test_angew",
+    "journals.test_nar",
+    "journals.test_nature_nmi_split",
 )
 
 # Full-only modules contain TeX integration or workflow-wide compiler checks.
 # Mixed modules remain here until their tests can be separated safely.
 FULL_ONLY_MODULES = (
     "journals.test_advanced_science",
-    "journals.test_angew",
     "journals.test_angew_bibliography",
     "workflows.test_bilingual",
     "journals.test_chemical_reviews",
     "journals.test_dyes",
     "journals.test_medicinal_chemistry",
-    "journals.test_nar",
     "journals.test_nar_bibliography",
     "journals.test_nature_methods",
-    "journals.test_nature_nmi_split",
     "workflows.test_paper_dependencies",
     "workflows.test_prism_layout",
     "journals.test_rsc_advances",

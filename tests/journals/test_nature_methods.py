@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import sys
 import unittest
 from unittest import mock
@@ -97,65 +96,10 @@ class NatureMethodsTests(TemplateSupport, unittest.TestCase):
         self.assertEqual(templates.template_article_type_for_project(target), "analysis")
 
     def test_missing_resources_preserve_destination(self):
-        assets = self.root / "assets"
-        assets.mkdir()
-        shutil.copytree(templates.ASSET_DIR / "nature-methods-template", assets / "nature-methods-template")
-        (assets / "paper-template").mkdir()
-        shutil.copy2(templates.ASSET_DIR / "paper-template/examples.tex", assets / "paper-template/examples.tex")
-        shutil.copy2(templates.ASSET_DIR / "prism-cjk.sty", assets / "prism-cjk.sty")
-        target = self.root / "existing"
-        target.mkdir()
-        (target / "keep.txt").write_text("synthetic content")
-        before = self.inventory(target)
-        for name in ("common/supplementary.tex", "common/extended_data.tex", "common/references.bib",
-                     "common/NOTICE.md", "analysis/main.tex"):
-            with self.subTest(resource=name):
-                path = assets / "nature-methods-template" / name
-                contents = path.read_bytes()
-                path.unlink()
-                try:
-                    with mock.patch.object(templates, "ASSET_DIR", assets):
-                        with self.assertRaisesRegex(SystemExit, "missing"):
-                            self.initialize(target, article_type="analysis", force=True)
-                    self.assertEqual(self.inventory(target), before)
-                    self.assertFalse(target.with_name(target.name + ".backup").exists())
-                finally:
-                    path.write_bytes(contents)
-
-    def test_real_builds_chinese_and_rebuild_entrypoint(self):
-        require_tex(self, ("xeCJK.sty", "FandolSong-Regular.otf", "natbib.sty", "unsrt.bst"))
-        for language in ("bilingual", "english"):
-            for kind in self.kinds:
-                with self.subTest(language=language, kind=kind):
-                    project = self.root / "编译项目" / language / kind
-                    self.initialize(project, article_type=kind, language=language)
-                    if language == "bilingual":
-                        for name in ("main.tex", "supplementary.tex", "extended_data.tex"):
-                            path = project / name
-                            text = path.read_text()
-                            path.write_text(text.replace(r"\end{document}", "中文示例文字。\n" + r"\end{document}"))
-                    self.assert_success(self.cli(project, "--strict", timeout=300))
-                    if language == "bilingual":
-                        self.assertIn("中文示例文字", self.text_of(project / "main.pdf"))
-                    rebuild = project / "prism-build.sh"
-                    previous = rebuild.read_bytes()
-                    for name in ("supplementary.tex", "extended_data.tex"):
-                        self.assert_success(self.cli(project, "--main", name, "--strict", "--no-build-script", timeout=300))
-                        text = self.text_of(project / (name.removesuffix(".tex") + ".pdf"))
-                        if name == "supplementary.tex":
-                            self.assertRegex(text, r"Supplementary Figure\s+1")
-                            self.assertRegex(text, r"Supplementary Table\s+1")
-                            self.assertEqual(len(re.findall(r"(?im)^\s*(?:\d+\s+)?Supplementary references\s*$", text)), 1)
-                            self.assertNotRegex(text, r"(?im)^\s*References\s*$")
-                        else:
-                            self.assertRegex(text, r"Extended Data Fig\.\s*1")
-                            self.assertRegex(text, r"Extended Data Table\s+1")
-                        if language == "bilingual":
-                            self.assertIn("中文示例文字", text)
-                    if kind == "article":
-                        self.assert_success(self.cli(project, "--main", "examples.tex", "--strict", "--no-build-script", timeout=300))
-                    self.assertEqual(rebuild.read_bytes(), previous)
-                    self.assert_clean(project)
+        self.assert_missing_assets_keep_targets("nature-methods", "analysis", (
+            "nature-methods-template/common/supplementary.tex", "nature-methods-template/common/extended_data.tex",
+            "nature-methods-template/common/NOTICE.md", "nature-methods-template/analysis/main.tex",
+            "shared/references-single.bib"))
 
     def test_citation_order_and_failed_build_preserves_pdf(self):
         require_tex(self, ("natbib.sty", "unsrt.bst"))

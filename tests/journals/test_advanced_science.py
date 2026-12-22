@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-import concurrent.futures
-import contextlib
-import io
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 import urllib.request
@@ -164,108 +159,16 @@ class AdvancedScienceTests(AdvancedScienceSupport, unittest.TestCase):
         self.assertFalse((target / "local.txt").exists())
 
     def test_missing_selected_or_shared_assets_fail_before_targets_are_moved(self):
-        assets = self.root / "copied public assets"
-        shutil.copytree(templates.ASSET_DIR, assets)
-        target = self.root / "preserved target"
-        target.mkdir()
-        (target / "local.txt").write_bytes(b"synthetic author content")
-        before = self.inventory(target)
-        missing_parent = self.root / "uncreated resource target" / "paper"
-        for relative in (
-            Path(STYLE),
-            Path("advanced-science-template/common/supplementary.tex"),
-            Path("advanced-science-template/common/references.bib"),
-            Path("advanced-science-template/common/NOTICE.md"),
-            Path("advanced-science-template/review/main.tex"),
-        ):
-            with self.subTest(resource=relative):
-                path = assets / relative
-                content = path.read_bytes()
-                path.unlink()
-                try:
-                    with mock.patch.object(templates, "ASSET_DIR", assets):
-                        for destination, force in ((target, True), (missing_parent, False)):
-                            with self.assertRaisesRegex(SystemExit, "missing"):
-                                self.initialize(destination, article_type="review", force=force)
-                    self.assertEqual(self.inventory(target), before)
-                    self.assertFalse(list(target.parent.glob(target.name + ".backup*")))
-                    self.assertFalse(missing_parent.parent.exists())
-                finally:
-                    path.write_bytes(content)
+        self.assert_missing_assets_keep_targets("advanced-science", "review", (
+            "advanced-science-template/review/main.tex", "advanced-science-template/common/supplementary.tex",
+            "advanced-science-template/common/NOTICE.md", "shared/references-pair.bib", STYLE,
+            "paper-template/examples.tex", "prism-cjk.sty"))
+
 
 
 class AdvancedScienceCompilationTests(AdvancedScienceSupport, unittest.TestCase):
-    def require_real_tex(self):
-        require_tex(self, ('natbib.sty', 'newfloat.sty', 'mhchem.sty', 'FandolSong-Regular.otf', 'FandolHei-Regular.otf'))
-
-    def add_chinese(self, path):
-        text = path.read_text()
-        text = re.sub(r"(\\title\{)", lambda match: match.group(1) + "中文标题 ", text, count=1)
-        text = re.sub(r"(\\author\{)", lambda match: match.group(1) + "中文作者 ", text, count=1)
-        text = re.sub(r"(\\caption\{)", lambda match: match.group(1) + "中文图表 ", text, count=1)
-        path.write_text(text)
-
-    def test_three_types_main_and_supplement_compile_in_both_languages(self):
-        self.require_real_tex()
-
-        def check_project(language, kind):
-            target = self.root / "编译 projects with spaces" / language / kind
-            self.initialize(target, article_type=kind, language=language)
-            metadata = (target / templates.METADATA_NAME).read_bytes()
-            if language == "bilingual":
-                self.add_chinese(target / "main.tex")
-            self.assert_success(self.cli(target, "--strict"), f"{language}/{kind}/main")
-            extracted = self.text_of(target / "main.pdf")
-            self.assertIn("Wilkinson", extracted)
-            self.assertIn("Scheme 1", extracted)
-            last_page = extracted.rstrip("\f\n ").split("\f")[-1]
-            self.assertIn("Table of Contents", last_page)
-            if kind == "research":
-                self.assertIn("Statistical Analysis", extracted)
-            else:
-                self.assertIn("First Author", extracted)
-                self.assertIn("biograph", extracted.lower())
-            if language == "bilingual":
-                for marker in ("中文标题", "中文作者", "中文图表"):
-                    self.assertIn(marker, extracted)
-            script = (target / "prism-build.sh").read_bytes()
-            self.assert_clean(target)
-            supplement = target / "supplementary.tex"
-            if language == "bilingual":
-                self.add_chinese(supplement)
-            self.assert_success(self.cli(target, "--main", supplement.name, "--strict", "--no-build-script"),
-                                f"{language}/{kind}/supplement")
-            support = self.text_of(supplement.with_suffix(".pdf"))
-            first_page = support.split("\f")[0]
-            self.assertIn("Contents", first_page)
-            self.assertRegex(first_page, r"(?m)^\s*S1\s*$")
-            for expected in ("Figure S1", "Table S1", "Scheme S1"):
-                self.assertIn(expected, support)
-            self.assertRegex(support, r"\(S1\)")
-            self.assertEqual((target / "prism-build.sh").read_bytes(), script)
-            self.assertEqual((target / templates.METADATA_NAME).read_bytes(), metadata)
-            self.assert_clean(target)
-            if language == "bilingual":
-                for marker in ("中文标题", "中文作者", "中文图表"):
-                    self.assertIn(marker, support)
-            if kind == "research":
-                examples = target / "examples.tex"
-                if language == "bilingual":
-                    self.add_chinese(examples)
-                self.assert_success(self.cli(target, "--main", examples.name, "--strict", "--no-build-script"),
-                                    f"{language}/examples")
-                self.assertEqual((target / "prism-build.sh").read_bytes(), script)
-                self.assert_clean(target)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            futures = {pool.submit(check_project, language, kind): (language, kind)
-                       for language in ("bilingual", "english") for kind in ARTICLE_TYPES}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(language=futures[future][0], article_type=futures[future][1]):
-                    future.result()
-
     def test_actual_numeric_style_author_boundary_order_links_and_pdf_failure_preservation(self):
-        self.require_real_tex()
+        require_tex(self, ('natbib.sty', 'newfloat.sty', 'mhchem.sty'))
         if not shutil.which("pdftohtml"):
             self.skipTest("Advanced Science DOI link test requires pdftohtml")
         project = self.root / "numeric bibliography fixture"

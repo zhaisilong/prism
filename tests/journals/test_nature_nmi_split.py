@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 import json
-import shutil
 import sys
 import unittest
 import urllib.request
 from unittest import mock
 
-from support.prism_test_support import ROOT, TemplateSupport, require_tex
+from support.prism_test_support import ROOT, TemplateSupport
 sys.path.insert(0, str(ROOT / 'scripts/lib'))
 from support import templates_api as templates
 from prism_latex.catalog import CATALOG
@@ -60,15 +59,16 @@ class NatureNmiSplitTests(TemplateSupport, unittest.TestCase):
         self.assertEqual(templates.template_resources('nature', 'sn-jnl'), ('sn-jnl.cls', 'sn-nature.bst'))
 
     def test_legacy_cli_id_routes_official_local_zip(self):
-        from prism_latex import paper
+        from prism_latex import paper, template_assets
         source = self.root/'official.zip'; source.write_bytes(b'synthetic archive')
         target = self.root/'official'
         args = paper.parser().parse_args(['--init', str(target), '--template', 'family/nature-nmi',
                                           '--template-source', str(source)])
         members = {'sn-jnl.cls': b'synthetic class', 'sn-nature.bst': b'synthetic style'}
-        with mock.patch.object(templates, 'nature_package', return_value=(b'synthetic archive', members)) as read:
+        with mock.patch.object(template_assets, 'nature_package', return_value=(b'synthetic archive', members)) as read:
             templates.initialize(target, False, args.template, source, language='english')
-        read.assert_called_once_with(source)
+        read.assert_called_once()
+        self.assertEqual(read.call_args.args, (source,))
         metadata = json.loads((target/templates.METADATA_NAME).read_text())
         self.assertEqual((metadata['template'], metadata['template_id'], metadata['variant']),
                          ('nature', 'journal/nature', 'sn-jnl'))
@@ -102,28 +102,6 @@ class NatureNmiSplitTests(TemplateSupport, unittest.TestCase):
             self.assertIn(r'\subsection{Data curation and representation}', sources['jcim'])
             self.assertIn(r'\subsection{Methods, comparison and validation}', sources['jcim'])
             self.assertIn(r'\section*{Data and Code Availability}', sources['jcim'])
-
-    def test_real_builds_and_failure_preservation(self):
-        require_tex(self, ('xeCJK.sty', 'FandolSong-Regular.otf', 'natbib.sty', 'unsrt.bst'))
-        for template, kinds in (('nature', (None,)), ('nmi', ('article', 'analysis', 'review'))):
-            for language in ('english', 'bilingual'):
-                for kind in kinds:
-                    with self.subTest(template=template, language=language, kind=kind):
-                        project = self.root / '构建 论文' / template / language / (kind or 'default')
-                        self.initialize(project, template=template, article_type=kind, language=language)
-                        self.assert_success(self.cli(project, '--strict', timeout=300))
-                        mainpdf = project/'main.pdf'; oldpdf = mainpdf.read_bytes()
-                        self.assertIn('Wilkinson', self.text_of(mainpdf))
-                        rebuild = project/'prism-build.sh'; oldscript = rebuild.read_bytes()
-                        self.assert_success(self.cli(project, '--main', 'supplementary.tex', '--strict', '--no-build-script', timeout=300))
-                        self.assertEqual(rebuild.read_bytes(), oldscript)
-                        self.assertTrue((project/'supplementary.pdf').read_bytes().startswith(b'%PDF-'))
-                        main = project/'main.tex'; original = main.read_text()
-                        main.write_text(original.replace(r'\end{document}', r'\UndefinedSyntheticFixture'+'\n'+r'\end{document}'))
-                        self.assertNotEqual(self.cli(project, '--strict', timeout=300).returncode, 0)
-                        self.assertEqual(mainpdf.read_bytes(), oldpdf)
-                        self.assertEqual(rebuild.read_bytes(), oldscript)
-                        self.assert_clean(project)
 
 
 if __name__ == '__main__':

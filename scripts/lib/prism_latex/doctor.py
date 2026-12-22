@@ -4,11 +4,13 @@ from collections import Counter
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote
 
-from . import notes, paper, reviewer
-from .cli import workflow
+from . import markdown, notes, paper, reviewer
+from .cli import explain_review_error, workflow
 from .names import ASSET, FIELD, template_drift, valid_note
 from .project import load_project_config, local_path
+from .review_parser import ReviewInputError
 from .review_outputs import check_outputs, destinations, review_name
 
 COMMAND = re.compile(
@@ -142,30 +144,32 @@ def check_tex(root, document, bibliography, errors, warnings):
             errors.append(f"{document}: unresolved {kind} {key}")
 
 
-def check_markdown(path, errors):
-    fence = None
-    for line_number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
-        marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)", line)
-        if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = None
+def check_markdown(path, errors, warnings):
+    lines = markdown.read_text(path).splitlines()
+    index = 0
+    while index < len(lines):
+        if markdown.FENCE.match(lines[index]):
+            index, closed = markdown.fence_end(lines, index)
+            if not closed:
+                errors.append(f"{path.name}: unclosed code fence")
             continue
-        if marker:
-            fence = marker[1]
-            continue
-        for target in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", line):
-            target = target.split(' "', 1)[0].strip("<>")
-            if re.match(r"^[a-zA-Z][\w+.-]*:", target):
-                continue
-            if not local_path(path.parent, target).is_file():
-                errors.append(f"{path.name}:{line_number}: missing image {target}")
-    if fence:
-        errors.append(f"{path.name}: unclosed code fence")
+        index += 1
+        for match in markdown.INLINE.finditer(lines[index - 1]):
+            for alt, target in markdown.IMAGE.findall(match["image"] or match["label"] or ""):
+                target = target.strip("<>")
+                if markdown.image_file(target, path.parent):
+                    continue
+                if markdown.REMOTE.match(target):
+                    warnings.append(f"{path.name}:{index}: remote image is not embedded: {target}")
+                elif (path.parent / unquote(target)).is_file():
+                    errors.append(f"{path.name}:{index}: unsupported image type {target}; use PDF, PNG, or JPEG")
+                else:
+                    errors.append(f"{path.name}:{index}: missing image {target}")
 
 
 def check(path, kind, errors, warnings):
     if path.is_file() and path.suffix.lower() == ".md":
-        check_markdown(path, errors)
+        check_markdown(path, errors, warnings)
     if kind == "paper":
         config = load_project_config(path)
         drift = template_drift(config.pinned)
@@ -215,6 +219,8 @@ def main(argv):
         module = {"paper": paper, "review": reviewer, "note": notes}[kind]
         if module.main(["--check-deps"] + ([str(path)] if kind == "paper" else [])):
             errors.append("Missing build dependencies")
+    except ReviewInputError as exc:
+        errors.append(explain_review_error(exc, path, args.kind))
     except (SystemExit, ValueError, OSError) as exc:
         errors.append(str(exc))
     for message in dict.fromkeys(warnings):

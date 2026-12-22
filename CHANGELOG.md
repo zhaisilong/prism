@@ -6,6 +6,18 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.3 2026-12-22
+
+- Notes and reviews share one Markdown renderer. Notes now embed local images and typeset italics, nested lists, `~~~` fences and Unicode subscripts. Missing, remote or unsupported images show a placeholder and a warning, and stop strict builds. Reviews gain tables, links and nested lists and show images as placeholders.
+- Links containing `%` or `#` now compile inside headings, bold text and table cells, and `<https://...>` autolinks lose their angle brackets.
+- `Recommendation` or `建议` in an ordinary note no longer selects the review workflow unless a review verdict follows. When Prism chose the review workflow from the text and details are missing, the message names `--as note`.
+- Strict builds tolerate overfull boxes up to 3 pt instead of 2 pt. The Elsevier class overruns by 2.6 pt in TeX Live 2023, which stopped new Drug Discovery Today, European Journal of Medicinal Chemistry and Dyes and Pigments projects from building.
+- `build-info.json` records only the fonts found in the PDF. `fonts_unresolved` counts fonts whose files TeX could not locate by name.
+- `--check-deps` and `prism doctor` look up all TeX files in one call and finish in under a second.
+- Template files that were identical in several journals are stored once in `assets/shared/`. New projects receive the same files under the same names.
+- Removed `--template-source` for Oxford University Press journals and Science Advances, whose official files are bundled. The Nature import is unchanged.
+- Each starter is compiled once per article type and language in `tests/catalog/test_template_contracts.py`. The repeated compile tests in other modules were removed.
+
 ## v0.5.2 2026-12-14
 
 - Automatic Markdown and text routing now sends decision, recommendation and editor-only labels to the review parser even without a structured filename. Missing review details stop the build before compilation. Ordinary Note and Notes headings still work in notes.

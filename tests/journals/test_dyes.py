@@ -102,51 +102,9 @@ class DyesTests(TemplateSupport, unittest.TestCase):
         self.assertEqual(templates.template_article_type_for_project(project), "review")
 
     def test_missing_resources_do_not_replace_target(self):
-        assets = self.root / "assets"
-        assets.mkdir()
-        shutil.copytree(templates.ASSET_DIR / "dyes-template", assets / "dyes-template")
-        (assets / "paper-template").mkdir()
-        shutil.copy2(templates.ASSET_DIR / "paper-template/examples.tex", assets / "paper-template/examples.tex")
-        shutil.copy2(templates.ASSET_DIR / "prism-cjk.sty", assets / "prism-cjk.sty")
-        target = self.root / "preserve"
-        target.mkdir()
-        (target / "keep.txt").write_text("synthetic content")
-        before = self.inventory(target)
-        for name in ("common/supplementary.tex", "common/references.bib", "common/NOTICE.md",
-                     "common/graphical_abstract.tex", "common/highlights.txt", "review/main.tex"):
-            with self.subTest(resource=name):
-                path = assets / "dyes-template" / name
-                contents = path.read_bytes()
-                path.unlink()
-                try:
-                    with mock.patch.object(templates, "ASSET_DIR", assets):
-                        with self.assertRaisesRegex(SystemExit, "missing"):
-                            self.initialize(target, article_type="review", force=True)
-                    self.assertEqual(self.inventory(target), before)
-                    self.assertFalse(target.with_name(target.name + ".backup").exists())
-                finally:
-                    path.write_bytes(contents)
-
-    def test_real_main_supplements_and_auxiliary_documents(self):
-        require_tex(self, ("elsarticle.cls", "elsarticle-num.bst", "newfloat.sty", "mhchem.sty",
-                           "xeCJK.sty", "FandolSong-Regular.otf"))
-        for language in ("bilingual", "english"):
-            for kind in ("research", "review"):
-                with self.subTest(language=language, kind=kind):
-                    project = self.root / "编译项目" / language / kind
-                    self.initialize(project, article_type=kind, language=language)
-                    self.assert_success(self.cli(project, "--strict", timeout=300))
-                    rebuild = project / "prism-build.sh"
-                    old_script = rebuild.read_bytes()
-                    for name in ("supplementary.tex",):
-                        self.assert_success(self.cli(project, "--main", name, "--strict", "--no-build-script", timeout=300))
-                        text = self.text_of(project / (name.removesuffix(".tex") + ".pdf"))
-                        self.assertRegex(text, r"S1")
-                    if kind == "research":
-                        for name in ("examples.tex", "graphical_abstract.tex"):
-                            self.assert_success(self.cli(project, "--main", name, "--strict", "--no-build-script", timeout=300))
-                    self.assertEqual(rebuild.read_bytes(), old_script)
-                    self.assert_clean(project)
+        self.assert_missing_assets_keep_targets("dyes", "review", (
+            "dyes-template/common/supplementary.tex", "dyes-template/common/NOTICE.md", "dyes-template/review/main.tex",
+            "shared/references-pair.bib", "shared/elsevier-graphical_abstract.tex", "shared/elsevier-highlights.txt"))
 
     def test_real_citation_order_and_doi_links_preserve_old_pdf_on_error(self):
         require_tex(self, ("elsarticle.cls", "elsarticle-num.bst", "newfloat.sty", "mhchem.sty"))

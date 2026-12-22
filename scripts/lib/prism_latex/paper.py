@@ -16,7 +16,7 @@ from .build_support import (
 )
 from .build_script import write_build_script
 from .build_support import DEFAULT_OVERFULL_LIMIT
-from .provenance import sha256_file, collect_build_info, recorded_inputs, write_build_info
+from .provenance import collect_build_info, recorded_inputs, write_build_info
 from .runtime import Artifact, BuildJob, Workspace, build_info_path, execute_build, failure_log_path, publish_artifacts
 from .project import load_project_config
 from .names import template_drift, template_name
@@ -44,13 +44,13 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--group-by", choices=("none", "publisher"), help="Group --list-templates output (default: none)")
     result.add_argument("--template", choices=template_choices(), help="Template alias or stable ID for --init or --check-deps (default: prism)")
     result.add_argument("--article-type", choices=article_type_choices(), help="Content profile for multi-type templates, with --init or --check-deps; defaults are shown in the catalog")
-    result.add_argument("--template-source", metavar="PATH", type=Path, help="Explicit local official package/folder override; default initialization is offline")
+    result.add_argument("--template-source", metavar="PATH", type=Path, help="Local copy of the official Springer Nature package (Nature template only)")
     result.add_argument("--language", choices=("bilingual", "english"), help="Language profile for initialization or dependency preview (default for new projects: bilingual)")
     result.add_argument("--main", help="Main TeX path relative to PAPER_DIR")
     result.add_argument("--out", type=Path, help="Output PDF path")
     result.add_argument("--engine", choices=("auto", "xelatex", "lualatex", "pdflatex"), help="TeX engine override")
     result.add_argument("--strict", action=argparse.BooleanOptionalAction, help="Fail on missing glyphs, unresolved references, or overfull boxes")
-    result.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: 2.0)")
+    result.add_argument("--overfull-limit", type=float, default=DEFAULT_OVERFULL_LIMIT, metavar="PT", help="Largest overfull hbox, in pt, tolerated by --strict (default: %(default)s)")
     result.add_argument("--keep-work", action="store_true", help="Keep the temporary build directory")
     result.add_argument("--check-deps", action="store_true", help="Check required commands and TeX packages")
     result.add_argument("--force", action="store_true", help="Back up and replace an existing --init target")
@@ -93,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         argument_parser.error("--article-type is only supported with --init or --check-deps.")
     selected_template = resolve_template(args.template) if args.template else None
     if args.template_source and not (args.init and selected_template and template_profile(selected_template)["source"]):
-        argument_parser.error("--template-source requires --init and a template that accepts an official source package.")
+        argument_parser.error("--template-source requires --init with the Nature template; other templates bundle their reviewed resources.")
     if args.force and not args.init:
         argument_parser.error("--force requires --init TARGET_DIR.")
     if args.init:
@@ -184,10 +184,9 @@ def main(argv: list[str] | None = None) -> int:
             if result.warnings:
                 print("LaTeX warnings:\n" + "\n".join(result.warnings[:30]), file=sys.stderr)
             info = collect_build_info(
-                workflow="paper-latex", engine=engine, inputs=[main_path, *recorded_inputs(workdir / f"{main_path.stem}.fls", paper_dir)],
+                workflow="paper-latex", engine=engine, pdf=result.pdf, inputs=[main_path, *recorded_inputs(workdir / f"{main_path.stem}.fls", paper_dir)],
                 root=paper_dir, strict=args.strict, warnings=result.warnings,
             )
-            info["pdf_sha256"] = sha256_file(result.pdf)
             if project.pinned:
                 info["template"] = project.pinned
                 registered = template_name(project.template, project.article_type)

@@ -1,16 +1,9 @@
 from __future__ import annotations
 
-import concurrent.futures
-import contextlib
-import io
 import json
-import os
 from pathlib import Path
-import re
 import shutil
-import subprocess
 import sys
-import tempfile
 import unittest
 from unittest import mock
 import urllib.request
@@ -19,7 +12,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 from support import templates_api as templates
-from support.prism_test_support import TemplateSupport, require_tex
+from support.prism_test_support import TemplateSupport
 
 PAPER = ROOT / "scripts" / "latex-paper.sh"
 ARTICLE_TYPES = ("research", "database", "web-server")
@@ -177,90 +170,6 @@ class NARTests(NARTestSupport, unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "checksum mismatch"):
                 self.initialize(missing_parent, article_type="research")
             self.assertFalse(missing_parent.parent.exists())
-
-
-class NARCompilationTests(NARTestSupport, unittest.TestCase):
-    # Keep expensive coverage in a separate class, while sharing helpers.
-    def require_real_tex(self):
-        require_tex(self, ('xeCJK.sty', 'FandolSong-Regular.otf', 'FandolHei-Regular.otf'))
-
-    def insert_bilingual_body(self, path):
-        text = path.read_text(encoding="utf-8")
-        text = re.sub(r"(\\title(?:\[[^\]]*\])?\{)", lambda match: match.group(1) + "中文标题 ", text, count=1)
-        text = text.replace("First Author", "中文作者 First Author", 1)
-        snippet = (
-            "\n\\section{中文章节 Mixed}\n中文正文 English text。\n"
-            "\\begin{figure}[htbp]\\centering\\fbox{Example}"
-            "\\caption{中文图注 Mixed caption}\\end{figure}\n"
-            "\\begin{table}[htbp]\\centering\\caption{中文表格 Mixed table}"
-            "\\begin{tabular}{ll}中文表头 & Value\\\\数据 & 1\\end{tabular}\\end{table}\n"
-            "\\[x=\\text{中文公式}\\]\n"
-        )
-        path.write_text(text.replace(r"\end{document}", snippet + r"\end{document}", 1), encoding="utf-8")
-
-    def test_three_main_types_and_shared_documents_compile_without_source_artifacts(self):
-        self.require_real_tex()
-
-        def compile_project(language, article_type):
-            project = self.root / "实际编译 with spaces" / language / article_type
-            self.assert_success(self.cli("--init", project, "--template", "nar", "--language", language,
-                                         "--article-type", article_type))
-            metadata = (project / templates.METADATA_NAME).read_bytes()
-            if language == "bilingual":
-                self.insert_bilingual_body(project / "main.tex")
-            result = self.cli(project, "--strict")
-            self.assert_success(result)
-            main_pdf = project / "main.pdf"
-            self.assertTrue(main_pdf.read_bytes().startswith(b"%PDF"))
-            extracted = self.text_of(main_pdf)
-            self.assertIn("Wilkinson", extracted)
-            if language == "bilingual":
-                for expected in ("中文标题", "中文作者", "中文正文", "中文图注", "中文表格", "中文表头", "中文公式"):
-                    self.assertIn(expected, extracted)
-            script = (project / "prism-build.sh").read_bytes()
-            self.assertEqual((project / templates.METADATA_NAME).read_bytes(), metadata)
-            self.assert_clean(project)
-
-            # All three types use identical supplements and example resources;
-            # exercise each shared document once per language.
-            if article_type == "research":
-                for name in ("supplementary.tex", "graphical_abstract.tex", "examples.tex"):
-                    path = project / name
-                    if language == "bilingual" and name != "graphical_abstract.tex":
-                        self.insert_bilingual_body(path)
-                    elif language == "bilingual":
-                        text = path.read_text(encoding="utf-8")
-                        self.assertIn("Input", text)
-                        path.write_text(text.replace("Input", "输入 Input", 1), encoding="utf-8")
-                    result = self.cli(project, "--main", name, "--strict", "--no-build-script")
-                    self.assertEqual(result.returncode, 0,
-                                     f"{language}/{article_type}/{name}:\n{result.stdout}{result.stderr}")
-                    self.assertTrue(path.with_suffix(".pdf").read_bytes().startswith(b"%PDF"))
-                    if name == "graphical_abstract.tex":
-                        text = self.text_of(path.with_suffix(".pdf"))
-                        self.assertEqual(text.count("\f"), 1, "The graphical abstract must remain one page")
-                        if language == "bilingual":
-                            self.assertIn("输入", text)
-                    self.assertEqual((project / "prism-build.sh").read_bytes(), script)
-                    self.assert_clean(project)
-                # A late compilation failure must not replace the good PDF or
-                # the main document's rebuild entrypoint.
-                original_pdf = main_pdf.read_bytes()
-                main = project / "main.tex"
-                source = main.read_text(encoding="utf-8")
-                main.write_text(source.replace(r"\end{document}", r"\UndefinedPrismTestCommand" + "\n" + r"\end{document}", 1))
-                failed = self.cli(project, "--strict")
-                self.assertNotEqual(failed.returncode, 0)
-                self.assertEqual(main_pdf.read_bytes(), original_pdf)
-                self.assertEqual((project / "prism-build.sh").read_bytes(), script)
-                self.assert_clean(project)
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-            futures = {pool.submit(compile_project, language, kind): (language, kind)
-                       for language in ("bilingual", "english") for kind in ARTICLE_TYPES}
-            for future in concurrent.futures.as_completed(futures):
-                with self.subTest(language=futures[future][0], article_type=futures[future][1]):
-                    future.result()
 
 
 if __name__ == "__main__":

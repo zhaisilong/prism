@@ -127,6 +127,25 @@ class PrismTests(unittest.TestCase):
                      "Our decision is based on the results.", "## Decision trees"):
             self.assertFalse(cli.looks_like_review(line))
 
+    def test_advice_in_notes_is_not_a_review_verdict(self):
+        note = self.root / "lab_meeting-20261222.md"
+        for text in ["建议：下周复测", "Recommendation: use the new assay.", "## Recommendation\n\nRepeat the assay.",
+                     "## 建议\n增加对照", "**Recommendation (建议):** buy a new column"]:
+            with self.subTest(text=text):
+                note.write_text("# Lab meeting\n\n" + text)
+                self.assertEqual(cli.workflow(note), "note")
+        for text in ["建议：小修后接收", "## Recommendation\n\nMajor revision", "Title / Recommendation: Private"]:
+            with self.subTest(text=text):
+                note.write_text("# Lab meeting\n\n" + text)
+                self.assertEqual(cli.workflow(note), "review")
+        for command in (["build", "--no-compile"], ["doctor"]):
+            with self.subTest(command=command), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                try:
+                    cli.main([*command, str(note)])
+                except SystemExit as exc:
+                    stderr.write(str(exc))
+                self.assertIn("add --as note", stderr.getvalue())
+
     def test_sensitive_draft_without_identity_stops_before_rendering(self):
         source = self.root / "draft.md"
         source.write_text("Decision: Decline\n## Comments to Authors\nPublic\n"
@@ -284,7 +303,7 @@ class PrismTests(unittest.TestCase):
         (work / "main.blg").write_text("Database file #1: references.bib\n")
         inputs = recorded_inputs(work / "main.fls", self.paper)
         with patch("prism_latex.provenance._first_line", return_value=None):
-            info = collect_build_info(workflow="paper-latex", engine="pdflatex", inputs=inputs, root=self.paper)
+            info = collect_build_info(workflow="paper-latex", engine="pdflatex", pdf=database, inputs=inputs, root=self.paper)
         self.assertEqual(set(info["sources"]), {"references.bib", "style.bst"})
         self.assertEqual(info["sources"]["references.bib"], hashlib.sha256(database.read_bytes()).hexdigest())
         self.assertNotIn(str(self.root), json.dumps(info))
@@ -298,6 +317,7 @@ class PrismTests(unittest.TestCase):
         errors = []
         doctor.check(note, "note", errors, [])
         self.assertEqual(len(errors), 2)
+        self.assertIn("missing image absent.pdf", errors[0])
         self.assertIn("absent.pdf", errors[0])
         self.assertIn("unclosed code fence", errors[1])
 

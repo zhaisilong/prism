@@ -2,7 +2,7 @@
 
 [English](reference.md) · **简体中文**
 
-日常使用只需[三步指南](guide.zh-CN.md)。下面是离线导入、补充材料、排错与维护细节，按需查阅；各期刊的细节见[模板说明](templates.zh-CN.md)。
+日常使用只需[三步指南](guide.zh-CN.md)。下面是 Nature 官方包导入、补充材料、排错与维护细节，按需查阅；各期刊的细节见[模板说明](templates.zh-CN.md)。
 
 ## 项目配置与检查
 
@@ -77,9 +77,11 @@ prism doctor jcim-binding_model-r1.md --as review
 prism build jcim-binding_model-r1.md --as review --strict
 ```
 
-对于 Markdown 和文本文件，`prism build` 与 `prism doctor` 会根据 `期刊-短题-rN` 文件名、开头的审稿元数据（轮次、期刊简称或稿件编号），或主要、次要意见标题之一与另一个审稿标题的组合识别审稿稿件。文中任意位置出现审稿决定、审稿建议或编辑专属标签，也会进入审稿流程。单独出现 `Note:` 或 `Notes` 标题仍按笔记处理。
+对于 Markdown 和文本文件，`prism build` 与 `prism doctor` 会根据 `期刊-短题-rN` 文件名、开头的审稿元数据（轮次、期刊简称或稿件编号），或主要、次要意见标题之一与另一个审稿标题的组合识别审稿稿件。文中任意位置出现审稿决定或编辑专属标签，也会进入审稿流程。`Recommendation` 或“建议”后面是审稿结论时才按审稿处理，例如“Major revision”或“小修后接收”，普通笔记里的建议仍按笔记处理。单独出现 `Note:` 或 `Notes` 标题仍按笔记处理。
 
-不确定时请加 `--as review`。缺少必要的审稿信息时，构建会在编译前停止。仅当全部内容都可出现在同一份 PDF 中时，才使用 `--as note`。请在第一段正文前填写元数据。不同轮次沿用同一个英文短题，轮次为正整数。
+不确定时请加 `--as review`。缺少必要的审稿信息时，构建会在编译前停止。如果审稿流程是 Prism 根据正文自动选择的，提示会说明可以加 `--as note`。仅当全部内容都可出现在同一份 PDF 中时，才使用 `--as note`。请在第一段正文前填写元数据。不同轮次沿用同一个英文短题，轮次为正整数。
+
+笔记和审稿共用同一个 Markdown 渲染器，支持标题、粗体、斜体、链接、代码、公式、表格、引用、反引号或波浪号代码块，以及最多四层的嵌套列表。单词内部的 `*` 和 `_` 保持原样，例如 `HLA-A*02:01`。笔记会嵌入本地 PDF、PNG 和 JPEG 图片，过大时缩到版心以内。单独成段的图片用替代文字作图注。缺失的图片、网络图片和其他格式显示为 `[Image: ...]` 并给出警告，`--strict` 会停止构建。审稿不嵌入图片，只显示同样的占位文字。
 
 ```text
 Journal Short: JCIM
@@ -115,7 +117,7 @@ cd projects/Papers/peptide_affinity
 | 找不到编译器或宏包 | 运行对应 wrapper 的 `--check-deps`；按报告补齐 TeX Live 依赖 |
 | 官方 Nature 项目缺少 class/BST | 用匹配的官方包在新目录初始化，再检查需要的原文件；不要覆盖原论文 |
 | `??` 引用或 citation 未定义 | 检查 label、引用键、`.bib` 与文献路径；由 `latexmk` 完成所需轮次 |
-| 宽表或公式越界 | 调整换行、列宽或公式分行，重新运行 `--strict` 并检查 PDF |
+| 宽表或公式越界 | 调整换行、列宽或公式分行，重新运行 `--strict` 并检查 PDF。严格构建容许最多 3 pt 的越界，可用 `--overfull-limit` 调整 |
 | 编译失败需要日志 | 错误信息会给出完整日志的位置（默认 `~/.cache/prism/failures/`，`PRISM_FAILURE_LOG_DIR` 可改）；也可加 `--keep-work` 保留临时目录。旧 PDF 保留 |
 | 已有 `prism-build.sh` 未被替换 | 检查是否为自有脚本；明确需要替换时用 `--force-build-script`，原文件会备份 |
 

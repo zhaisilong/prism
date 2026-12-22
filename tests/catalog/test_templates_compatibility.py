@@ -1,24 +1,18 @@
 from __future__ import annotations
 
-import hashlib
 from dataclasses import replace
-import io
 import json
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
-import urllib.request
-import zipfile
 from pathlib import Path
 from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import build_support
+from prism_latex import build_support, template_assets
 from support import templates_api as templates
 
 
@@ -62,46 +56,17 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         self.assertEqual(list(self.root.glob(".*.prism-init-*")), [])
 
     def test_explicit_official_sources_inside_targets_are_never_retired_by_force(self):
-        for name in ("nature", "bib", "bioinformatics"):
-            with self.subTest(template=name):
-                target = self.root / f"existing-{name}-source"
-                target.mkdir()
-                source = target / "official source.zip"
-                source.write_bytes(b"source archive fixture")
-                original = target / "research.tex"
-                original.write_bytes(b"private research fixture")
-                with self.assertRaisesRegex(SystemExit, "must not overlap"):
-                    templates.initialize(target, True, name, source, language="english")
-                self.assertEqual(source.read_bytes(), b"source archive fixture")
-                self.assertEqual(original.read_bytes(), b"private research fixture")
-                self.assertFalse(target.with_name(target.name + ".backup").exists())
-
-    def test_bad_bib_archives_preserve_existing_project_before_force_backup(self):
-        destination = self.root / "existing BIB paper"
-        destination.mkdir()
-        original = destination / "research.tex"
-        original.write_bytes(b"private research")
-        source = self.root / "wrong.zip"
-        source.write_bytes(b"untrusted bytes")
-        with self.assertRaisesRegex(SystemExit, "checksum mismatch"):
-            templates.initialize(destination, True, "bib", source, language="english")
-        member = next(iter(templates.BIB_MEMBERS))
-        for archive in (b"not a zip", self.package(template="bib", missing=member), self.package(template="bib", symlink=member)):
-            with self.subTest(archive=archive[:20]):
-                source = self.pinned_source(archive, "bib")
-                with self.assertRaisesRegex(SystemExit, "Invalid BIB template ZIP"):
-                    templates.initialize(destination, True, "bib", source, language="english")
-                self.assertEqual(original.read_bytes(), b"private research")
-                self.assertFalse(destination.with_name("existing BIB paper.backup").exists())
-        self.assertEqual(list(self.root.glob(".*.prism-init-*")), [])
-
-    def test_invalid_bib_package_does_not_create_target_parent(self):
-        source = self.root / "wrong.zip"
-        source.write_bytes(b"untrusted bytes")
-        destination = self.root / "new parent" / "new paper"
-        with self.assertRaisesRegex(SystemExit, "checksum mismatch"):
-            templates.initialize(destination, False, "bib", source, language="english")
-        self.assertFalse(destination.parent.exists())
+        target = self.root / "existing-nature-source"
+        target.mkdir()
+        source = target / "official source.zip"
+        source.write_bytes(b"source archive fixture")
+        original = target / "research.tex"
+        original.write_bytes(b"private research fixture")
+        with self.assertRaisesRegex(SystemExit, "must not overlap"):
+            templates.initialize(target, True, "nature", source, language="english")
+        self.assertEqual(source.read_bytes(), b"source archive fixture")
+        self.assertEqual(original.read_bytes(), b"private research fixture")
+        self.assertFalse(target.with_name(target.name + ".backup").exists())
 
     def test_bad_hash_or_invalid_zip_leaves_force_target_and_backups_untouched(self):
         destination = self.root / "existing"
@@ -110,6 +75,9 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         original.write_bytes(b"private research")
         source = self.root / "wrong.zip"
         source.write_bytes(b"untrusted bytes")
+        with self.assertRaisesRegex(SystemExit, "checksum mismatch"):
+            templates.initialize(self.root / "new parent" / "new paper", False, "nature", source, language="english")
+        self.assertFalse((self.root / "new parent").exists())
         with self.assertRaisesRegex(SystemExit, "checksum mismatch"):
             templates.initialize(destination, True, "nature", source, language="english")
         self.assertEqual(original.read_bytes(), b"private research")
@@ -159,7 +127,7 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         destination.mkdir()
         (destination / "original").write_text("keep")
         for operation in ("write_bytes", "replace"):
-            module = Path if operation == "write_bytes" else templates.os
+            module = Path if operation == "write_bytes" else os
             with self.subTest(operation=operation), mock.patch.object(module, operation, side_effect=OSError("deliberate failure")):
                 with self.assertRaisesRegex(SystemExit, "Could not initialize"):
                     templates.initialize(destination, True, language="english")
@@ -172,10 +140,10 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         destination.mkdir()
         original = destination / "original"
         original.write_text("before")
-        def changed_source(source):
+        def changed_source(source, *, context):
             original.write_text("changed while preparing source")
             return b"archive", {"sn-jnl.cls": b"class", "sn-nature.bst": b"bst"}
-        with mock.patch.object(templates, "nature_package", side_effect=changed_source):
+        with mock.patch.object(template_assets, "nature_package", side_effect=changed_source):
             with self.assertRaisesRegex(SystemExit, "changed during preparation"):
                 templates.initialize(destination, True, "nature", self.root / "explicit source.zip", language="english")
         self.assertEqual(original.read_text(), "changed while preparing source")
@@ -269,37 +237,13 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
         self.assertEqual(templates.template_for_project(destination), "jacs")
         self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
 
-    def test_bioinformatics_canonical_zip_import_preserves_user_target_on_failure(self):
-        archive = self.package(template="bib")
-        buffer = io.BytesIO()
-        with zipfile.ZipFile(io.BytesIO(archive)) as existing, zipfile.ZipFile(buffer, "w") as updated:
-            for info in existing.infolist():
-                updated.writestr(info, existing.read(info))
-            updated.writestr("oup-authoring-template/oup-abbrvnat.bst", "author-year fixture")
-        source = self.pinned_source(buffer.getvalue(), "bib")
-        destination = self.root / "论文 with spaces" / "Bioinformatics"
-        templates.initialize(destination, False, "journal/bioinformatics", source, language="english")
-        metadata = json.loads((destination / templates.METADATA_NAME).read_text())
-        self.assertEqual(metadata["template"], "bioinformatics")
-        self.assertEqual(metadata["template_id"], "journal/bioinformatics")
-        self.assertEqual((destination / "oup-abbrvnat.bst").read_text(), "author-year fixture")
-        self.assertEqual((destination / "examples.tex").read_text(), "% shared standalone examples\n")
-        self.assertEqual(templates.template_for_project(destination), "bioinformatics")
-        self.assertIn("oup-abbrvnat.bst", templates.template_resources("bioinformatics"))
-        bad_source = self.root / "incorrect.zip"
-        bad_source.write_bytes(b"wrong version")
-        before = {p: p.read_bytes() for p in destination.rglob("*") if p.is_file()}
-        with self.assertRaises(SystemExit):
-            templates.initialize(destination, True, "journal/bioinformatics", bad_source, language="english")
-        self.assertEqual({p: p.read_bytes() for p in destination.rglob("*") if p.is_file()}, before)
-        self.assertFalse(destination.with_name(destination.name + ".backup").exists())
-
     def test_pdflatex_dependencies_do_not_require_unicode_fonts_or_cjk(self):
         def kpsewhich(command, **kwargs):
-            return subprocess.CompletedProcess(command, 0, f"/tex/{command[-1]}\n", "")
-        with mock.patch.object(build_support.shutil, "which", side_effect=lambda command: f"/bin/{command}"), mock.patch.object(build_support.subprocess, "run", side_effect=kpsewhich):
+            return subprocess.CompletedProcess(command, 0, "".join(f"/tex/{name}\n" for name in command[1:]), "")
+        with mock.patch.object(build_support.shutil, "which", side_effect=lambda command: f"/bin/{command}"), mock.patch.object(build_support.subprocess, "run", side_effect=kpsewhich) as run:
             ok, rows = build_support.dependency_report("pdflatex", templates.NATURE_PACKAGES)
         self.assertTrue(ok)
+        self.assertEqual(run.call_count, 1)
         report = "\n".join(rows)
         self.assertIn("engine: pdflatex", report)
         for excluded in ("fontspec", "Fandol", "texgyre", "xeCJK", "luatexja"):

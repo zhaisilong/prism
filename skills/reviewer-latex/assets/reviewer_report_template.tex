@@ -8,8 +8,12 @@
 \usepackage{xcolor}
 \usepackage{hyperref}
 \usepackage{fancyhdr}
+\usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{amssymb}
 
 \definecolor{accent}{RGB}{35,73,108}
 \definecolor{rulegray}{RGB}{185,194,203}
@@ -72,7 +76,9 @@
   \noindent{\bfseries #1.} #2\par
 }
 
-\newcolumntype{R}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\codepath}[1]{{\ttfamily #1}}
 
 \begin{document}
 
@@ -81,7 +87,7 @@
 \end{center}
 
 \vspace{0.4em}
-\noindent\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}R@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}Y@{}}
 \metalabel{Review Round} & <<ROUND>> \\
 \metalabel{Paper Title} & \textit{<<TITLE>>} \\
 <<DECISION_ROW>>
