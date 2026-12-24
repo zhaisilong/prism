@@ -13,7 +13,7 @@ from pathlib import Path
 from .build_support import project_version
 from .catalog import CATALOG, TemplateCatalog, template_profile
 from .catalog_models import relative_path
-from .paths import METADATA_NAME, backup_path
+from .paths import METADATA_NAME, backup_path, move_directory
 from .project import project_toml
 from .names import template_name
 from . import template_assets as sources
@@ -250,17 +250,19 @@ def apply_initialization(plan: InitializationPlan) -> int:
             target.chmod(file.mode)
         _verify_plan(plan)
         if plan.before is not None and plan.before[2]:
-            backup = backup_path(destination)
-            destination.rename(backup)
+            target = backup_path(destination)
+            move_directory(destination, target)
+            backup = target
         try:
             os.replace(stage, destination)
         except OSError:
             if backup is not None and not destination.exists():
-                backup.rename(destination)
+                move_directory(backup, destination)
                 backup = None
             raise
     except OSError as exc:
-        raise SystemExit(f"Could not initialize manuscript: {exc}") from exc
+        kept = f"\nThe previous files are in {backup}" if backup is not None else ""
+        raise SystemExit(f"Could not initialize manuscript: {exc}{kept}") from exc
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     if backup is not None:

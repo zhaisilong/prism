@@ -147,4 +147,4 @@ TEXMFCACHE="$PRISM_TEX_CACHE" TEXMFVAR="$PRISM_TEX_CACHE" XDG_CACHE_HOME="$PRISM
 
 ## 6. 安装与更新 Skill
 
-见[安装指南](install.zh-CN.md)。安装器一次更新一个入口，`--skill` 可选 `notes-latex`、`reviewer-latex` 或默认的 `paper-latex`。`--skills-dir` 指定安装位置。替换其他来源或手动修改的入口需要 `--force`。项目、重建脚本、旧编辑版和 Skill 的备份都保存在仓库忽略的 `trash/`。仓库移动后重新安装入口。
+见[安装指南](install.zh-CN.md)。安装器一次更新一个入口，`--skill` 可选 `notes-latex`、`reviewer-latex` 或默认的 `paper-latex`。`--skills-dir` 指定安装位置。替换其他来源或手动修改的入口需要 `--force`。项目、重建脚本、旧编辑版和 Skill 的备份都保存在仓库忽略的 `trash/`，项目在另一块盘上时也一样。仓库移动后重新安装入口。

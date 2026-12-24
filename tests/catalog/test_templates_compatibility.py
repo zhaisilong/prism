@@ -12,7 +12,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
-from prism_latex import build_support, template_assets
+from prism_latex import build_support, initialization, paths, template_assets
 from support import templates_api as templates
 
 
@@ -134,6 +134,53 @@ class TemplateTestsAdditional(TemplateFixture, unittest.TestCase):
             self.assertEqual((destination / "original").read_text(), "keep")
             self.assertFalse(destination.with_name("existing.backup").exists())
             self.assertEqual(list(self.root.glob(".*.prism-init-*")), [])
+
+    def test_force_backup_works_between_filesystems(self):
+        from support.prism_test_support import saved_backup, separate_trash_filesystem
+        destination = self.root / "existing"
+        (destination / "data").mkdir(parents=True)
+        (destination / "data/original").write_bytes(b"research")
+        (destination / "attachment").symlink_to("data/original")
+        with separate_trash_filesystem():
+            templates.initialize(destination, True, language="english")
+        backup = saved_backup(destination)
+        self.assertEqual((backup / "data/original").read_bytes(), b"research")
+        self.assertEqual(os.readlink(backup / "attachment"), "data/original")
+        self.assertTrue((destination / "main.tex").is_file())
+        self.assertFalse((destination / "data").exists())
+        self.assertEqual([path.name for path in self.root.glob(".*")], [])
+
+    def test_failed_copy_or_publication_between_filesystems_keeps_the_project(self):
+        from support.prism_test_support import separate_trash_filesystem
+        destination = self.root / "existing"
+        destination.mkdir()
+        (destination / "original").write_text("keep")
+        for module, operation in ((paths.shutil, "copytree"), (os, "replace")):
+            with self.subTest(operation=operation), separate_trash_filesystem(), \
+                    mock.patch.object(module, operation, side_effect=OSError("deliberate failure")):
+                with self.assertRaisesRegex(SystemExit, "deliberate failure"):
+                    templates.initialize(destination, True, language="english")
+            self.assertEqual((destination / "original").read_text(), "keep")
+            self.assertEqual([path.name for path in self.root.glob(".*")], [])
+
+    def test_failed_restore_names_the_backup(self):
+        destination = self.root / "existing"
+        destination.mkdir()
+        (destination / "original").write_text("keep")
+        move, calls = paths.move_directory, []
+
+        def fail_restore(source, target):
+            calls.append(target)
+            if len(calls) > 1:
+                raise OSError("deliberate restore failure")
+            move(source, target)
+
+        with mock.patch.object(initialization, "move_directory", side_effect=fail_restore), \
+                mock.patch.object(os, "replace", side_effect=OSError("deliberate failure")):
+            with self.assertRaises(SystemExit) as caught:
+                templates.initialize(destination, True, language="english")
+        self.assertIn(str(calls[0]), str(caught.exception))
+        self.assertEqual((calls[0] / "original").read_text(), "keep")
 
     def test_changed_target_is_not_backed_up_or_replaced(self):
         destination = self.root / "existing"

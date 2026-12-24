@@ -149,4 +149,4 @@ Run `prism --version` to see the version number and release date. All four comma
 
 ## 6. Installing and updating skills
 
-See the [installation guide](install.md). Each invocation updates one entry. Select `notes-latex`, `reviewer-latex` or the default `paper-latex` with `--skill`. Choose a location with `--skills-dir`. Modified or unrelated skills require `--force`. Project, rebuild script, retired editor copy and skill backups stay in the checkout's ignored `trash/`. Repeat installation after moving the checkout.
+See the [installation guide](install.md). Each invocation updates one entry. Select `notes-latex`, `reviewer-latex` or the default `paper-latex` with `--skill`. Choose a location with `--skills-dir`. Modified or unrelated skills require `--force`. Project, rebuild script, retired editor copy and skill backups stay in the checkout's ignored `trash/`, even when the project is on another drive. Repeat installation after moving the checkout.

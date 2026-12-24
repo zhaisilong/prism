@@ -147,6 +147,21 @@ def install_fake_compiler(bin_dir):
     compiler.chmod(0o755)
 
 
+def separate_trash_filesystem():
+    """Make renames into and out of trash/ fail as they do between filesystems."""
+    import errno
+    from unittest import mock
+
+    rename = Path.rename
+
+    def checked(source, target):
+        if ("trash" in source.parts) != ("trash" in Path(target).parts):
+            raise OSError(errno.EXDEV, "Invalid cross-device link", str(source))
+        return rename(source, target)
+
+    return mock.patch.object(Path, "rename", checked)
+
+
 def saved_backup(path):
     """Find the backup for this test's unique temporary source."""
     import hashlib

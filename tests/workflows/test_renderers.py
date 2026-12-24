@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,7 +84,8 @@ class RendererTests(unittest.TestCase):
             self.assertIn("[Image: Gone] [Image: Vector] [Image: Remote]", rendered)
             self.assertEqual((work / "note-image-001.png").read_bytes(), b"png")
             self.assertEqual(len(images.skipped), 3)
-            with self.assertRaisesRegex(SystemExit, "absent.png"):
+            with mock.patch.object(self.notes, "choose_engine", return_value="xelatex"), \
+                    self.assertRaisesRegex(SystemExit, "absent.png"):
                 self.notes.main([str(source), "--strict", "--no-build-script"])
 
     def test_note_title_ignores_code_comments(self):

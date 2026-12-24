@@ -212,6 +212,21 @@ class PaperSkillInstallTests(unittest.TestCase):
         self.assertEqual(installer.inventory(target), before)
         self.assertFalse(list(self.skills.parent.glob(".prism-paper-stage-*")))
 
+    def test_replacement_and_restore_work_between_filesystems(self):
+        from support.prism_test_support import separate_trash_filesystem
+        target = self.skills / "paper-latex"
+        target.mkdir(parents=True)
+        (target / "SKILL.md").write_text("user-owned skill\n")
+        with separate_trash_filesystem():
+            with mock.patch.object(installer.os, "replace", side_effect=OSError("synthetic publication failure")):
+                with self.assertRaisesRegex(OSError, "synthetic"):
+                    installer.install(self.repo, self.skills, force=True)
+            self.assertEqual((target / "SKILL.md").read_text(), "user-owned skill\n")
+            _, backup = installer.install(self.repo, self.skills, force=True)
+        self.assertEqual((backup / "SKILL.md").read_text(), "user-owned skill\n")
+        self.assertTrue(installer.is_managed(target, self.repo))
+        self.assertEqual([path.name for path in self.skills.iterdir()], ["paper-latex"])
+
     def test_concurrent_edit_stops_before_backup(self):
         target, _ = installer.install(self.repo, self.skills)
         moved = self.root / "moved Prism"

@@ -6,6 +6,10 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.7 2026-12-24
+
+- `prism init --force` and the skill installer work when the target and the Prism checkout are on different filesystems. They used to stop with `Invalid cross-device link`. A failed copy leaves the original in place, and a failed restore names the backup.
+
 ## v0.5.6 2026-12-24
 
 - Numbered headings that look confidential but are not recognized, such as `3. 给编辑的其他说明`, now stop the build. They used to stay in the author report.

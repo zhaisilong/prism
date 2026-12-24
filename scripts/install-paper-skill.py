@@ -16,6 +16,9 @@ import stat
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
+from prism_latex.paths import move_directory  # noqa: E402
+
 
 SKILL = "paper-latex"
 MARKER = ".prism-paper-skill.json"
@@ -83,6 +86,18 @@ def inventory(directory: Path) -> tuple | None:
                          before.st_mtime_ns, before.st_ino, digest))
     info = directory.stat()
     return info.st_dev, info.st_ino, info.st_mode, tuple(sorted(rows))
+
+
+def contents(state: tuple | None) -> dict[str, str | None] | None:
+    """Reduce an inventory to paths and hashes, which a copy to another filesystem preserves."""
+    return None if state is None else {row[0]: row[-1] for row in state[3]}
+
+
+def restore(backup: Path, target: Path) -> None:
+    try:
+        move_directory(backup, target)
+    except OSError as exc:
+        raise InstallError(f"Could not restore the previous skill: {exc}. It is in {backup}") from exc
 
 
 def generated_files(repository: Path) -> dict[str, bytes]:
@@ -192,9 +207,9 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
             raise InstallError("The existing skill changed during preparation; no files were replaced.")
         if before is not None:
             backup = backup_group(repository) / SKILL
-            target.rename(backup)
-            if inventory(backup) != before:
-                backup.rename(target)
+            move_directory(target, backup)
+            if contents(inventory(backup)) != contents(before):
+                restore(backup, target)
                 backup = None
                 raise InstallError("The existing skill changed before backup; installation was stopped and the original was restored.")
         try:
@@ -208,9 +223,9 @@ def install(repository: Path, skills_dir: Path | None = None, force: bool = Fals
             if published and os.path.lexists(target):
                 group = backup.parent if backup is not None else backup_group(repository)
                 failed = group / "failed-installation"
-                target.rename(failed)
+                move_directory(target, failed)
             if backup is not None and not os.path.lexists(target):
-                backup.rename(target)
+                restore(backup, target)
                 backup = None
             if failed is not None:
                 raise InstallError(f"Installation failed verification; the previous state was restored. Retained failed files: {failed}") from exc
