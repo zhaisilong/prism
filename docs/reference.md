@@ -81,6 +81,10 @@ For Markdown and text files, `prism build` and `prism doctor` recognize reviews 
 
 Use `--as review` when in doubt. Missing review details stop the build before compilation, and the message names `--as note` when Prism chose the review workflow from the text. Use `--as note` only when the entire file can appear in a single PDF. Place metadata before the first paragraph. Keep the English short title stable across rounds and supply a positive round number.
 
+Markdown, text and TeX input must be UTF-8, or UTF-16 with a byte order mark. Prism stops on other encodings such as GBK or Big5, because a wrong guess could hide a confidential heading.
+
+Dates for the note header come from `Created:` and `Updated:` lines, or `创建日期` and `更新日期`, in the block of `Label: value` lines at the top, before or after the title. Only calendar dates such as `2026-12-24` or `2026年12月24日` count. Every other line stays in the text.
+
 Notes and reviews share one Markdown renderer. It supports headings, bold and italic text, links, code, equations, pipe tables, quotes, fenced code with backticks or tildes, and lists nested up to four levels. Single `*` and `_` inside a word stay literal, as in `HLA-A*02:01`. Notes embed local PDF, PNG and JPEG images, shrunk to the page when needed. An image alone in its paragraph uses its alt text as caption. Missing, remote and other image types appear as `[Image: ...]` with a warning, and `--strict` stops the build. Reviews never embed images and show the same placeholder.
 
 ```text
@@ -97,7 +101,7 @@ Please clarify the validation protocol.
 Please check the accompanying disclosure.
 ```
 
-`--journal-short`, `--short-title` and `--round` take precedence over metadata, followed by the structured filename. The author report `jcim-binding_model-r1-author.pdf` shows the round. Decisions and private comments appear only in `-editor.pdf`. A title inside private notes cannot change public metadata. Only an explicit `Comments to Authors` heading or its Chinese counterpart resumes public comments. Ambiguous private labels stop export. `--decision` suppresses rebuild script generation.
+`--journal-short`, `--short-title` and `--round` take precedence over metadata, followed by the structured filename. The author report `jcim-binding_model-r1-author.pdf` shows the round. Decisions and private comments appear only in `-editor.pdf`. A title inside private notes cannot change public metadata. Only an explicit `Comments to Authors` heading or its Chinese counterpart resumes public comments. Ambiguous private labels stop export. So does an inline `Note: ...` in public comments, because its audience is unclear: use `Comments to Editor:` for a private comment, or rephrase it for the authors. `--decision` suppresses rebuild script generation.
 
 Use `--outdir` for a directory, `--out` for an explicit author path or `--no-compile` for TeX. Keep `.prism/` locally. Unknown, edited or conflicting outputs block replacement. To recover, keep the original files and their `.prism/` records together. Omit `--out` and rebuild with `--outdir` pointing to a new, empty directory. When private material is removed, a successful rebuild of the same format retires its verified editor copy to the repository's `trash/`. Inspect each audience's file separately. See the [review template notes](../skills/reviewer-latex/references/template-notes.md).
 

@@ -6,6 +6,13 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.4 2026-12-24
+
+- Markdown, text and TeX input for notes and reviews must be UTF-8, or UTF-16 with a byte order mark. Other encodings stop with a conversion hint. Prism used to read GBK and Big5 files as Latin-1, so a Chinese confidential heading went unrecognized and editor comments could appear in the author report.
+- Strict builds catch every undefined `natbib` citation. TeX wrapped log lines at 79 columns, which hid the warning for keys of about 24 characters or more. Logs now keep each warning on one line.
+- Note dates come only from the metadata block at the top and must be calendar dates. Lines such as `Updated: docking box enlarged` were removed from the body and printed as the date.
+- An inline `Note: ...` in public review comments stops the build and asks for the audience. It used to move all later comments to the editor copy without a message.
+
 ## v0.5.3 2026-12-22
 
 - Notes and reviews share one Markdown renderer. Notes now embed local images and typeset italics, nested lists, `~~~` fences and Unicode subscripts. Missing, remote or unsupported images show a placeholder and a warning, and stop strict builds. Reviews gain tables, links and nested lists and show images as placeholders.

@@ -4,7 +4,7 @@ import datetime as dt
 import re
 from pathlib import Path
 
-from .markdown import FENCE, MARKDOWN_HEADING, fence_end
+from .markdown import FENCE, MARKDOWN_HEADING, RULE, fence_end
 
 
 def format_timestamp(timestamp: float) -> str:
@@ -21,39 +21,49 @@ def file_updated_date(path: Path) -> str:
     return format_timestamp(path.stat().st_mtime)
 
 
+DATE_LINE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:(?P<created>创建日期|创建时间|created(?: date)?)|更新日期|更新时间|updated(?: date)?)\s*[:：]\s*(?P<value>.+?)\s*$",
+    re.IGNORECASE,
+)
+DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%Y.%m.%d", "%Y年%m月%d日",
+                "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y")
+CLOCK = re.compile(r"[T\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2})?$")
+METADATA_LINE = re.compile(r"^\s*(?:[-*]\s*)?[^:：]{1,40}[:：]\s*\S")
+
+
 def parse_date_line(line: str) -> tuple[str, str] | None:
-    raw = line.strip()
-    match = re.match(
-        r"^(?:[-*]\s*)?(创建日期|创建时间|created|created date|更新日期|更新时间|updated|updated date)\s*[:：]\s*(.+?)\s*$",
-        raw,
-        flags=re.IGNORECASE,
-    )
+    """Read a labelled calendar date; any other value is ordinary text."""
+    match = DATE_LINE.match(line)
     if not match:
         return None
-    label = match.group(1).lower()
-    kind = "created" if label in {"创建日期", "创建时间", "created", "created date"} else "updated"
-    value = match.group(2).strip()
-    date_match = re.search(r"\d{4}-\d{1,2}-\d{1,2}", value)
-    if date_match:
-        value = date_match.group(0)
-    return kind, value
+    value = CLOCK.sub("", match["value"])
+    for pattern in DATE_FORMATS:
+        try:
+            dt.datetime.strptime(value, pattern)
+        except ValueError:
+            continue
+        return "created" if match["created"] else "updated", value
+    return None
 
 
 def extract_note_dates(text: str) -> tuple[str, str, str]:
-    created = ""
-    updated = ""
-    kept_lines: list[str] = []
-    for line in text.splitlines():
+    """Take dates from the leading metadata block; every line that is not used stays in the body."""
+    dates = {"created": "", "updated": ""}
+    lines = text.splitlines()
+    kept: list[str] = []
+    titled = False
+    for index, line in enumerate(lines):
         parsed = parse_date_line(line)
-        if parsed:
-            kind, value = parsed
-            if kind == "created" and not created:
-                created = value
-            elif kind == "updated" and not updated:
-                updated = value
+        if parsed and not dates[parsed[0]]:
+            dates[parsed[0]] = parsed[1]
             continue
-        kept_lines.append(line)
-    return created, updated, "\n".join(kept_lines)
+        title = not titled and line.startswith("# ")
+        titled = titled or title
+        if line.strip() and not (title or RULE.fullmatch(line) or METADATA_LINE.match(line)):
+            kept.extend(lines[index:])
+            break
+        kept.append(line)
+    return dates["created"], dates["updated"], "\n".join(kept)
 
 
 def split_title(path: Path, text: str, override: str | None) -> tuple[str, str]:

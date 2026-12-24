@@ -81,6 +81,10 @@ prism build jcim-binding_model-r1.md --as review --strict
 
 不确定时请加 `--as review`。缺少必要的审稿信息时，构建会在编译前停止。如果审稿流程是 Prism 根据正文自动选择的，提示会说明可以加 `--as note`。仅当全部内容都可出现在同一份 PDF 中时，才使用 `--as note`。请在第一段正文前填写元数据。不同轮次沿用同一个英文短题，轮次为正整数。
 
+Markdown、文本和 TeX 输入必须是 UTF-8，或带字节顺序标记（BOM）的 UTF-16。遇到 GBK、Big5 等其他编码会停止，因为猜错编码可能让保密标题无法识别。
+
+笔记页眉的日期取自文件开头的 `标签: 内容` 信息块，标签为 `Created:`、`Updated:` 或“创建日期”“更新日期”，写在标题前后均可。只接受 `2026-12-24`、`2026年12月24日` 这样的日期，其他行一律保留在正文中。
+
 笔记和审稿共用同一个 Markdown 渲染器，支持标题、粗体、斜体、链接、代码、公式、表格、引用、反引号或波浪号代码块，以及最多四层的嵌套列表。单词内部的 `*` 和 `_` 保持原样，例如 `HLA-A*02:01`。笔记会嵌入本地 PDF、PNG 和 JPEG 图片，过大时缩到版心以内。单独成段的图片用替代文字作图注。缺失的图片、网络图片和其他格式显示为 `[Image: ...]` 并给出警告，`--strict` 会停止构建。审稿不嵌入图片，只显示同样的占位文字。
 
 ```text
@@ -97,7 +101,7 @@ Please clarify the validation protocol.
 Please check the accompanying disclosure.
 ```
 
-`--journal-short`、`--short-title`、`--round` 优先于元数据，其次使用规范文件名。作者版 `jcim-binding_model-r1-author.pdf` 显示轮次。审稿决定和保密意见只进入 `-editor.pdf`。私密段中的标题不会重设公开信息。只有明确的 `Comments to Authors` 或“给作者的意见”标题才恢复公开段。遇到不明确的保密标签会停止。`--decision` 不写重建脚本。
+`--journal-short`、`--short-title`、`--round` 优先于元数据，其次使用规范文件名。作者版 `jcim-binding_model-r1-author.pdf` 显示轮次。审稿决定和保密意见只进入 `-editor.pdf`。私密段中的标题不会重设公开信息。只有明确的 `Comments to Authors` 或“给作者的意见”标题才恢复公开段。遇到不明确的保密标签会停止。公开意见中的行内 `Note: ...` 也会停止，因为无法判断写给谁：写给编辑的请用 `Comments to Editor:`，写给作者的请换一种说法。`--decision` 不写重建脚本。
 
 `--outdir` 选择目录，`--out` 指定作者版路径，`--no-compile` 导出 TeX。保留本地 `.prism/`。未知文件、手动修改或其他稿件会阻止覆盖。发生冲突时，保留原文件及其 `.prism/` 记录，去掉 `--out`，用 `--outdir` 指向新建的空目录重新构建。同格式重建后已失效的受管编辑版会移到仓库 `trash/`。交付前分别核对两版。详见[审稿模板说明](../skills/reviewer-latex/references/template-notes.md)。
 

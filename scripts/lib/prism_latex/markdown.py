@@ -6,6 +6,7 @@ embeds images also defines ``\\markdownimage``.
 """
 from __future__ import annotations
 
+import codecs
 import re
 import string
 from collections.abc import Callable
@@ -61,12 +62,21 @@ MARKDOWN_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 
 
 def read_text(path: Path) -> str:
-    for encoding in ("utf-8", "latin-1"):
-        try:
-            text = path.read_text(encoding=encoding)
-            break
-        except UnicodeDecodeError:
-            continue
+    """Read UTF-8, or UTF-16 with a byte order mark.
+
+    Other encodings are refused. A wrong guess garbles Chinese headings, and an
+    unrecognized confidential heading would put editor comments in the author report.
+    """
+    data = path.read_bytes()
+    encoding = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8"
+    try:
+        text = data.decode(encoding)
+    except UnicodeDecodeError as exc:
+        raise SystemExit(
+            f"{path.name} is not UTF-8 text. Save it as UTF-8 in your editor, or convert it from its "
+            "actual encoding, for example: iconv -f GB18030 -t UTF-8 OLD > NEW"
+        ) from exc
+    text = text.replace("\r\n", "\n").replace("\r", "\n")  # as in text mode
     return text.replace("\ufeff", "").replace("\ufffc", "").replace("\x00", "").replace("\xa0", " ")
 
 

@@ -11,10 +11,31 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+from support.prism_test_support import require_tex
 from support.workflow_test_support import WorkflowSupport
 
 
 class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
+    def test_strict_builds_reject_undefined_citations_with_long_keys(self):
+        require_tex(self, ("natbib.sty", "unsrtnat.bst"))
+        project = self.root / "long citation key"
+        project.mkdir()
+        (project / "references.bib").write_text(
+            "@article{known2026,author={Known, Ann},title={Synthetic},journal={Example},year={2026}}\n")
+        env = {**os.environ, "TMPDIR": str(self.work), "PYTHONDONTWRITEBYTECODE": "1"}
+        for engine in ("xelatex", "pdflatex"):
+            for key, expected in (("known2026", 0), ("zhang2026structurebaseddesign", 1)):
+                with self.subTest(engine=engine, key=key):
+                    (project / "main.tex").write_text(
+                        "\\documentclass{article}\\usepackage[numbers]{natbib}\\begin{document}\n"
+                        f"Text \\cite{{known2026}} and \\cite{{{key}}}.\n"
+                        "\\bibliographystyle{unsrtnat}\\bibliography{references}\\end{document}\n")
+                    result = subprocess.run(
+                        [str(ROOT / "scripts/latex-paper.sh"), str(project), "--engine", engine, "--strict", "--no-build-script"],
+                        capture_output=True, text=True, check=False, env=env, timeout=120)
+                    self.assertEqual(bool(result.returncode), bool(expected), result.stdout + result.stderr)
+                    if expected:
+                        self.assertIn(f"Citation `{key}' on page 1 undefined", result.stderr)
 
     def test_marked_nature_project_auto_builds_with_pdflatex_and_preserves_cleanliness(self):
         self.install_compiler()

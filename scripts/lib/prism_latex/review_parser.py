@@ -427,6 +427,15 @@ def parse_report(text: str) -> Report:
             report.sections["notes"].append(clean_content_line(raw_line))
             continue
 
+        if (section == "notes" and pair and pair[1].strip(" *_")
+                and not stripped.startswith("#") and not has_private_review_label(stripped)):
+            # "Note: ..." is often a remark to the authors. Reading it as an editor
+            # section would drop every later comment from the author report.
+            raise ReviewInputError(
+                f'The audience of "{stripped[:80]}" is unclear. Use "Comments to Editor:" for a private '
+                "comment, or rephrase it without the Note label for the authors."
+            )
+
         metadata = parse_metadata_line(stripped)
         if not metadata and is_decision_label(label):
             current, header = "notes", False

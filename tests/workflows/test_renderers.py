@@ -95,6 +95,46 @@ class RendererTests(unittest.TestCase):
         self.assertIn("# comment", rendered)
         self.assertNotIn(r"\tightsection{Real title}", rendered)
 
+    def test_only_leading_calendar_dates_become_note_metadata(self):
+        extract = self.notes.extract_note_dates
+        for text, created, updated, body in (
+            ("# Title\n\nAuthor: A\nCreated: 2026-08-04 09:30\n- 更新日期：2026年8月5日\n\nBody",
+             "2026-08-04", "2026年8月5日", "# Title\n\nAuthor: A\n\nBody"),
+            ("---\ntitle: Docking\ncreated: Dec 14, 2026\n---\nBody", "Dec 14, 2026", "", "---\ntitle: Docking\n---\nBody"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(extract(text), (created, updated, body))
+        for text in (
+            "Created: 12 analogues by scaffold hopping",
+            "Updated: 2026-02-30",
+            "Updated: 2026-12-01 docking with a larger box",
+            "Body\n\n- Updated: docking box enlarged to 24 Å",
+            "Body\n更新时间：第二轮对接改用 Glide SP",
+            "Body\nUpdated: 2026-12-01",
+            "## Log\nUpdated: 2026-12-01",
+            "```yaml\ncreated: 2026-12-01\n```",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(extract(text), ("", "", text))
+        # A second date of the same kind is not printed in the header, so it stays in the body.
+        self.assertEqual(extract("Updated: 2026-12-01\nUpdated: 2026-12-02"),
+                         ("", "2026-12-01", "Updated: 2026-12-02"))
+
+    def test_text_encodings_are_never_guessed(self):
+        read_text = load_module("markdown").read_text
+        text = "## 给编辑的保密意见\nPrivate"
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "draft.md"
+            for encoding in ("utf-8", "utf-8-sig", "utf-16"):
+                with self.subTest(encoding=encoding):
+                    source.write_bytes(text.encode(encoding))
+                    self.assertEqual(read_text(source), text)
+            for encoding in ("gb18030", "big5"):
+                with self.subTest(encoding=encoding):
+                    source.write_bytes("## 給編輯的保密意見\nPrivate".encode(encoding))
+                    with self.assertRaisesRegex(SystemExit, "UTF-8"):
+                        read_text(source)
+
     def test_reviews_share_the_renderer(self):
         report = self.reviewer.parse_report(
             "## Overall\nSee ![panel](fig.png).\n\n## Major\n1. **Controls.** Add them.\n"
@@ -131,6 +171,9 @@ class RendererTests(unittest.TestCase):
             enforce_strict("Overfull \\hbox (5.0pt too wide)")
         enforce_strict("Overfull \\hbox (5.0pt too wide)", overfull_limit=6.0)
         enforce_strict("Overfull \\hbox (2.611pt too wide)")  # elsarticle in TeX Live 2023
+        # TeX wraps the citation warning itself when the log line is too long.
+        with self.assertRaises(SystemExit):
+            enforce_strict("Package natbib Warning: There were undefined citations.")
 
     def test_reviewer_name_requires_an_explicit_identity(self):
         report = self.reviewer.parse_report("")

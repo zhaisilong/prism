@@ -54,6 +54,7 @@ class RuntimeTests(unittest.TestCase):
         def run(command, **kwargs):
             self.assertEqual(kwargs["cwd"], source)
             self.assertEqual(kwargs["env"]["TEXINPUTS"], "source//:")
+            self.assertGreaterEqual(int(kwargs["env"]["max_print_line"]), 1000)
             self.assertIn(f"-outdir={work}", command)
             (work / "main.pdf").write_bytes(b"new compiled PDF")
             (work / "main.log").write_text("LaTeX Warning: Synthetic warning.\n")

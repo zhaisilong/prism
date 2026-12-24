@@ -242,6 +242,26 @@ class PrismTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             reviewer.parse_report("Title / Decision: Hidden")
 
+    def test_inline_note_labels_stop_instead_of_hiding_public_comments(self):
+        for line in ("Note: Table 2 is mislabeled.", "- **Notes:** Table 2 is mislabeled.", "1. Note: Table 2"):
+            with self.subTest(line=line):
+                self.source.write_text(f"## Major\n1. First\n{line}\n2. Second\n## Minor\n1. Third")
+                with self.assertRaisesRegex(SystemExit, "Table 2.*Comments to Editor"):
+                    self.export()
+                self.assertFalse(self.author.exists())
+        for heading in ("## Notes", "Notes:", "## Notes: Hidden", "Note to Editor: Hidden"):
+            with self.subTest(heading=heading):
+                report = reviewer.parse_report(f"## Major\nPublic\n{heading}\nHidden\nNote: Hidden")
+                self.assertEqual(report.sections["major"], ["Public"])
+                self.assertIn("Note: Hidden", report.sections["notes"])
+
+    def test_legacy_encoding_cannot_leak_editor_comments(self):
+        self.source.write_bytes("## Overall\nPublic\n## 给编辑的保密意见\nHidden".encode("gb18030"))
+        with self.assertRaisesRegex(SystemExit, "UTF-8"):
+            self.export()
+        self.assertFalse(self.author.exists())
+        self.assertEqual(cli.main(["doctor", str(self.source)]), 1)
+
     def test_decision_only_stale_copy_and_ownership(self):
         self.source.write_text("Decision: Private\n## Overall\nPublic")
         self.export()

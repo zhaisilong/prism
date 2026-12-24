@@ -38,7 +38,7 @@ DEFAULT_OVERFULL_LIMIT = 3.0
 STRICT_PATTERNS = (
     re.compile(r"Missing character:"),
     re.compile(r"(?:Citation|Reference) .+ undefined", re.IGNORECASE),
-    re.compile(r"There were undefined references", re.IGNORECASE),
+    re.compile(r"There were undefined (?:references|citations)", re.IGNORECASE),
 )
 SUMMARY_PATTERNS = STRICT_PATTERNS + (
     re.compile(r"Overfull \\hbox"),

@@ -57,7 +57,9 @@ def execute_build(job: BuildJob) -> BuildResult:
             job.output_dir if job.outdir_argument else None,
         ),
         cwd=job.cwd,
-        env=job.env,
+        # TeX breaks log lines at 79 columns by default, which splits the warnings
+        # that strict mode looks for.
+        env={**(os.environ if job.env is None else job.env), "max_print_line": "10000"},
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
