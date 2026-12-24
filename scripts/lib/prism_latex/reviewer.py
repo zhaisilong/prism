@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from textwrap import dedent
 
 from .build_support import (
     DEFAULT_OVERFULL_LIMIT,
@@ -18,13 +19,14 @@ from .build_support import (
     project_version,
     warning_summary,
 )
-from .markdown import IMAGE, PACKAGES, Renderer
+from .markdown import FENCE, IMAGE, PACKAGES, Renderer, fence_end
 from .review_parser import (
     DEFAULT_TEXT,
     JOURNAL_SHORT_NAMES,
     Report,
     ReviewPoint,
     apply_overrides,
+    clean_content_line,
     clean_markdown_heading,
     normalize_key,
     parse_report,
@@ -52,16 +54,28 @@ def has_cjk(text: str) -> bool:
     )
 
 
-def local_heading(line: str) -> str | None:
-    stripped = clean_markdown_heading(line)
-    if len(stripped) > 120:
+def looks_like_title(text: str) -> bool:
+    """Tell a short title from the first line of wrapped prose."""
+    if text.endswith(tuple(".;,:!?。；，：！？")) or ". " in text:
+        return False
+    if has_cjk(text):
+        return len(text) <= 20
+    return not text[0].islower() and len(text) <= 60 and len(text.split()) <= 12
+
+
+def local_heading(line: str, alone: bool) -> str | None:
+    """Read a bold line, or a line between blank lines, as a heading when it looks like a title.
+
+    Lines next to other text are left alone, because wrapped prose often starts
+    with a capital letter or a number.
+    """
+    title = clean_markdown_heading(line)
+    if not alone and not re.match(r"\s*(?:\*\*|__)", line) or len(title) > 120 or title.endswith((".", ";", ",")):
         return None
-    if stripped.endswith((".", ";", ",")):
-        return None
-    if re.match(r"^(M|m)?\d+(\.\d+)*[.)]?\s+\S+", stripped):
-        return stripped
-    if re.match(r"^[A-Z][A-Za-z0-9 /,()_-]{8,}$", stripped) and len(stripped.split()) <= 12:
-        return stripped
+    if re.match(r"^(M|m)?\d+(\.\d+)*[.)]?\s+\S+", title):
+        return title
+    if re.match(r"^[A-Z][A-Za-z0-9 /,()_-]{8,}$", title) and len(title.split()) <= 12:
+        return title
     return None
 
 
@@ -87,55 +101,54 @@ def clean_point_heading(text: str) -> str:
     return clean_markdown_heading(text).strip().rstrip(" .。")
 
 
-def parse_review_points(lines: list[str]) -> list[ReviewPoint]:
+def parse_review_points(lines: list[str]) -> tuple[list[str], list[ReviewPoint]]:
+    """Split a section into the text before the first number and the numbered points."""
+    intro: list[str] = []
     points: list[ReviewPoint] = []
-    current: ReviewPoint | None = None
-    found_numbered = False
-
-    for raw in lines:
-        if not raw.strip():
-            if current and current.body and current.body[-1] != "":
-                current.body.append("")
+    index = 0
+    while index < len(lines):
+        raw = lines[index]
+        body = points[-1].body if points else intro
+        end = fence_end(lines, index)[0] if FENCE.match(raw) else index + 1
+        match = re.match(r"^(\d+)[.)]\s+(.+)$", clean_content_line(raw))
+        if not match:
+            body.extend(lines[index:end])
+            index = end
             continue
-
-        match = re.match(r"^(\d+)[.)]\s+(.+)$", raw)
-        if match:
-            if current:
-                current.body = trim_blank_lines(current.body)
-                points.append(current)
-            found_numbered = True
-            text, body, is_heading = split_numbered_item_text(match.group(2))
-            current = ReviewPoint(text=text, body=body, is_heading=is_heading)
-            continue
-
-        if current:
-            current.body.append(raw)
-
-    if current:
-        current.body = trim_blank_lines(current.body)
-        points.append(current)
-
-    return points if found_numbered else []
+        text, body, is_heading = split_numbered_item_text(match[2])
+        is_heading = is_heading or raw.startswith(("#", "**", "__"))
+        # A point often continues on the next line. Only a short title directly
+        # above its explanation is a heading.
+        following = lines[end].strip() if end < len(lines) else ""
+        if (not is_heading and following and not re.match(r"\d+[.)]\s", lines[end])
+                and looks_like_title(text) and not following[0].islower()):
+            is_heading = True
+        while not is_heading and end < len(lines) and not RENDERER.starts_block(lines, end, 0):
+            text += " " + lines[end].strip()
+            end += 1
+        points.append(ReviewPoint(text, body, is_heading))
+        index = end
+    return trim_blank_lines(intro), points
 
 
 def render_review_points(lines: list[str], default: str, start_number: int) -> tuple[str, int]:
-    points = parse_review_points(lines)
+    intro, points = parse_review_points(lines)
     if not points:
         return render_lines(lines, default), start_number
 
-    output: list[str] = []
+    output = [render_lines(intro, ""), ""] if intro else []
     number = start_number
     for point in points:
-        body = trim_blank_lines(point.body)
-        if point.is_heading or body:
+        body = trim_blank_lines(dedent("\n".join(point.body)).split("\n"))
+        if point.is_heading or body and looks_like_title(point.text):
             heading = clean_point_heading(point.text)
             output.append(rf"\reviewpointheading{{{number}}}{{{RENDERER.inline(heading)}}}")
-            if body:
-                output.append(r"\begin{reviewpointbody}")
-                output.append(render_lines(body, ""))
-                output.append(r"\end{reviewpointbody}")
         else:
             output.append(rf"\reviewplainpoint{{{number}}}{{{RENDERER.inline(point.text)}}}")
+        if body:
+            output.append(r"\begin{reviewpointbody}")
+            output.append(render_lines(body, ""))
+            output.append(r"\end{reviewpointbody}")
         number += 1
 
     return "\n".join(output), number

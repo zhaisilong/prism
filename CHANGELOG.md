@@ -6,6 +6,14 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.6 2026-12-24
+
+- Numbered headings that look confidential but are not recognized, such as `3. 给编辑的其他说明`, now stop the build. They used to stay in the author report.
+- Text before the first numbered point of a Major or Minor section is kept. It was dropped without a message.
+- Wrapped lines in reviews are no longer turned into headings, and a numbered point that wraps stays in one piece. An unmarked heading now needs a blank line before and after it. Chinese Markdown headings, bold lines and `#` comments in code keep their meaning.
+- Labels that only name private data, such as `Private test set:` or `代码不公开：`, no longer send notes to the review workflow or stop a review. Messages about unclear private labels quote the line.
+- Word drafts keep automatic numbers and bullets, and merged cells are read once. Tracked insertions, footnotes, equations, text boxes and content controls stop the build, because their text used to disappear.
+
 ## v0.5.5 2026-12-24
 
 - Builds no longer read `latexmkrc` files from the project, the user or the system. These files are Perl code, so a downloaded project could run commands despite `-no-shell-escape`. `prism build` and `prism doctor` warn about an ignored project file. Projects that depend on custom latexmk rules need to call latexmk directly.

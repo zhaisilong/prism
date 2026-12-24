@@ -174,40 +174,12 @@ def read_text(path: Path) -> str:
     if suffix in {".md", ".txt", ".tex"}:
         return markdown.read_text(path)
     if suffix == ".docx":
+        from .review_docx import read_docx  # it builds on this module
+
         return read_docx(path)
     if suffix == ".pdf":
         return read_pdf(path)
     raise SystemExit(f"Unsupported input type: {suffix}. Use .md, .txt, .docx, or text-based .pdf.")
-
-
-def read_docx(path: Path) -> str:
-    try:
-        from docx import Document
-    except ImportError as exc:
-        raise SystemExit("DOCX input requires python-docx. Run uv sync with Python 3.13.") from exc
-
-    doc = Document(path)
-    parts: list[str] = []
-    from docx.table import Table
-
-    def extract(container):
-        for block in container.iter_inner_content():
-            if isinstance(block, Table):
-                for row in block.rows:
-                    cells = row.cells
-                    if len(cells) == 2 and not split_label_value(cells[0].text):
-                        label = cells[0].text.strip().rstrip(":：")
-                        pair = f"{label}: {cells[1].text.strip()}"
-                        if parse_metadata_line(pair) and "\n" not in pair:
-                            parts.append(pair)
-                            continue
-                    for cell in cells:
-                        extract(cell)
-            else:
-                parts.extend(line.strip() for line in block.text.splitlines() if line.strip())
-
-    extract(doc)
-    return "\n\n".join(parts)
 
 
 def read_pdf(path: Path) -> str:
@@ -241,8 +213,9 @@ def normalize_space(text: str) -> str:
 def clean_markdown_heading(line: str) -> str:
     line = line.strip()
     line = re.sub(r"^#{1,6}\s*", "", line)
-    line = re.sub(r"^\*\*(.+)\*\*$", r"\1", line)
-    line = re.sub(r"^__(.+)__$", r"\1", line)
+    # One span only: "**A** differs from **B**" is a sentence.
+    line = re.sub(r"^\*\*((?:(?!\*\*).)+)\*\*$", r"\1", line)
+    line = re.sub(r"^__((?:(?!__).)+)__$", r"\1", line)
     return line.strip()
 
 
@@ -251,6 +224,11 @@ def clean_content_line(line: str) -> str:
     leading = line[: len(line) - len(line.lstrip())]
     content = clean_markdown_heading(line.lstrip())
     return f"{leading}{content}" if content else ""
+
+
+def content_line(line: str) -> str:
+    """Keep the Markdown of a content line, and accept headings without a space after the marks."""
+    return re.sub(r"^(\s*)(#{2,6}|#(?!\d))(?=[^\s#])", r"\1\2 ", line.rstrip())
 
 
 def trim_blank_lines(lines: list[str]) -> list[str]:
@@ -292,7 +270,7 @@ def classify_heading(line: str) -> str | None:
             if key in aliases or chinese_key in CHINESE_SECTION_ALIASES[section]:
                 matched.add(section)
     if len(matched) > 1:
-        raise ReviewInputError("Ambiguous review section heading; use one recognized section heading.")
+        raise ReviewInputError(f'Ambiguous review section heading: "{line.strip()[:80]}". Use one recognized section heading.')
     return next(iter(matched), None)
 
 
@@ -312,10 +290,30 @@ CONFIDENTIAL_CLUE = re.compile(
 )
 
 
+# Private or unpublished data is an ordinary topic of a review. Only phrases that
+# name such data and nothing else are exempt, so a doubtful label still stops.
+PRIVATE_DATA = re.compile(
+    r"\bprivate\s+(?:(?:held-?out|hold-?out|in-house|internal|external|industrial|pharma(?:ceutical)?|clinical|patient"
+    r"|academic|chemical|compound|molecular|ligand|protein|binding|affinity|assay|screening|test(?:ing)?|train(?:ing)?"
+    r"|validation|evaluation|benchmark|github)\s+){0,3}"
+    r"(?:data|datasets?|databases?|sets?|splits?|leaderboards?|benchmarks?|librar(?:y|ies)|compounds?|molecules?|ligands?"
+    r"|assays?|cohorts?|collections?|corpus|repositor(?:y|ies)|repos?|servers?|cloud|hospitals?|compan(?:y|ies)|sector|code)"
+    r"(?:\s+(?:results?|performance|scores?|accuracy|metrics|size))?(?=\s*(?:\(|$))"
+    r"|^(?:(?:数据|數據|代码|代碼|源码|源碼|模型|权重|權重|(?:测试|測試|验证|驗證|训练|訓練)?集|化合物库|化合物庫)|[和与與及、])+(?:均|都|尚|仍|并|並)?不公[开開]$"
+    r"|^不公[开開]的?(?:数据|數據|代码|代碼|模型|化合物库|化合物庫|(?:测试|測試|验证|驗證|训练|訓練|数据|數據)集)$",
+    re.IGNORECASE,
+)
+ENUMERATOR = re.compile(
+    r"^(?:[-*+]\s+)?(?:\(?(?:\d+(?:\.\d+)*|[一二三四五六七八九十]+|[ivx]+|[a-z])\s*[.、)]|\d+(?:\.\d+)+(?=\s))?\s*",
+    re.IGNORECASE,
+)
+
+
 def unrecognized_confidential_label(line: str, label: str | None = None) -> bool:
     raw = line.strip()
-    content = label if label is not None else clean_markdown_heading(raw)
-    if not CONFIDENTIAL_CLUE.search(unicodedata.normalize("NFKC", content)):
+    content = unicodedata.normalize("NFKC", label if label is not None else clean_markdown_heading(raw))
+    content = clean_markdown_heading(ENUMERATOR.sub("", content))
+    if not CONFIDENTIAL_CLUE.search(PRIVATE_DATA.sub("", content)):
         return False
     if label is not None or re.match(r"^#{1,6}\s*", raw) or re.fullmatch(r"(?:\*\*|__).+(?:\*\*|__)", raw):
         return True
@@ -378,6 +376,17 @@ def has_private_review_label(line: str, following: str = "") -> bool:
     return False
 
 
+def is_structural_line(line: str) -> bool:
+    """Whether the parser reads this line as a heading or label rather than as content."""
+    pair = split_label_value(line)
+    label = pair[0] if pair else line
+    try:
+        return bool(classify_heading(label) or is_decision_label(label)
+                    or has_private_review_label(line) or parse_metadata_line(line))
+    except ReviewInputError:
+        return True
+
+
 def parse_metadata_line(line: str) -> tuple[str, str] | None:
     pair = split_label_value(line)
     if pair is None or not pair[1]:
@@ -402,9 +411,14 @@ def parse_report(text: str) -> Report:
     report = Report()
     current = "overall"
     header = True
+    lines = text.splitlines()
+    fenced = 0  # index after the current fenced block, whose lines stay as written
 
-    for raw_line in text.splitlines():
-        stripped = raw_line.strip()
+    for index, source_line in enumerate(lines):
+        stripped = source_line.strip()
+        if index >= fenced and markdown.FENCE.match(source_line):
+            fenced = markdown.fence_end(lines, index)[0]
+        raw_line = source_line.rstrip() if index < fenced else content_line(source_line)
         if not stripped:
             if report.sections[current] and report.sections[current][-1] != "":
                 report.sections[current].append("")
@@ -416,7 +430,10 @@ def parse_report(text: str) -> Report:
         # Check the audience before metadata extraction: a label such as
         # "Title (confidential): ..." must not enter the author PDF as title.
         if section != "notes" and unrecognized_confidential_label(stripped, label if pair else None):
-            raise ReviewInputError("Unrecognized confidential or editor-only heading or label; use a recognized editor-only section before publishing.")
+            raise ReviewInputError(
+                f'Unrecognized confidential or editor-only heading or label: "{stripped[:80]}". '
+                "Use a recognized editor-only section, or rephrase it if it is meant for the authors."
+            )
 
         if current == "notes" and not (
             section == "overall" and not pair and (
@@ -424,7 +441,7 @@ def parse_report(text: str) -> Report:
                 or normalize_chinese_label(label) in ("给作者的意见", "給作者的意見")
             )
         ):
-            report.sections["notes"].append(clean_content_line(raw_line))
+            report.sections["notes"].append(raw_line)
             continue
 
         if (section == "notes" and pair and pair[1].strip(" *_")
@@ -448,9 +465,9 @@ def parse_report(text: str) -> Report:
                 continue
             if not header or (field_name == "decision" and report.decision != "Not specified"):
                 if field_name == "decision":
-                    report.sections["notes"].append(clean_content_line(raw_line))
+                    report.sections["notes"].append(raw_line)
                 else:
-                    report.sections[current].append(clean_content_line(raw_line))
+                    report.sections[current].append(raw_line)
                 continue
             if value and getattr(report, field_name) in {
                 "",
@@ -468,7 +485,7 @@ def parse_report(text: str) -> Report:
                 report.sections[current].append(clean_content_line(pair[1]))
             continue
 
-        report.sections[current].append(clean_content_line(raw_line))
+        report.sections[current].append(raw_line)
 
     trim_sections(report)
     return report

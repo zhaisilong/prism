@@ -87,6 +87,10 @@ Dates for the note header come from `Created:` and `Updated:` lines, or `创建�
 
 Notes and reviews share one Markdown renderer. It supports headings, bold and italic text, links, code, equations, pipe tables, quotes, fenced code with backticks or tildes, and lists nested up to four levels. Single `*` and `_` inside a word stay literal, as in `HLA-A*02:01`. Notes embed local PDF, PNG and JPEG images, shrunk to the page when needed. An image alone in its paragraph uses its alt text as caption. Missing, remote and other image types appear as `[Image: ...]` with a warning, and `--strict` stops the build. Reviews never embed images and show the same placeholder.
 
+In reviews, a line is a heading when it has Markdown marks, is entirely bold, or stands alone between blank lines and reads like a title. A numbered point may wrap over several lines. A short title directly above its explanation becomes the heading of the point.
+
+Word drafts keep automatic numbers and bullets, and merged table cells are read once. The build stops when the draft has tracked insertions, footnotes, equations, text boxes or content controls, because their text would be missing from the report. Accept the changes or paste the content as ordinary text.
+
 ```text
 Journal Short: JCIM
 Short Title: binding_model

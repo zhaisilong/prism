@@ -58,7 +58,7 @@ ITEM = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(\S.*)$")
 RULE = re.compile(r"\s*(-{3,}|\*{3,}|_{3,})\s*")
 QUOTE = re.compile(r"^\s*>\s?(.*)$")
 TEX_HEADING = re.compile(r"^\s*\\(section|subsection|subsubsection)\*?\{(.+)\}\s*$")
-MARKDOWN_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+MARKDOWN_HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*$")
 
 
 def read_text(path: Path) -> str:
@@ -165,7 +165,8 @@ class Renderer:
     """Render Markdown blocks with one workflow's heading commands and options."""
     headings: tuple[str, str, str]
     citations: bool = False  # pass raw \cite commands through
-    plain_heading: Callable[[str], str | None] | None = None  # recognize unmarked headings
+    # Recognize a heading without Markdown marks. The flag tells whether the line stands alone.
+    plain_heading: Callable[[str, bool], str | None] | None = None
     image: Callable[[str], str | None] | None = None  # map a target to an embeddable file name
 
     def inline(self, text: str, escape: Callable[[str], str] = escape_text) -> str:
@@ -226,7 +227,7 @@ class Renderer:
             elif is_table(lines, i):
                 block, i = self.table(lines, i)
                 output.append(block)
-            elif heading := self.heading(line, depth):
+            elif heading := self.heading(lines, i, depth):
                 output.append(heading)
                 i += 1
             elif QUOTE.match(line):
@@ -249,12 +250,14 @@ class Renderer:
                 output.append(self.picture(joined, block=True) if IMAGE.fullmatch(joined) else self.inline(joined))
         return "\n\n".join(output).strip()
 
-    def heading(self, line: str, depth: int = 0) -> str | None:
+    def heading(self, lines: list[str], index: int, depth: int = 0) -> str | None:
+        line = lines[index]
+        alone = not any(item.strip() for item in (*lines[max(index - 1, 0):index], *lines[index + 1:index + 2]))
         if match := MARKDOWN_HEADING.match(line):
             level, title = max(len(match[1]) - 2, 0), match[2]
         elif match := TEX_HEADING.match(line):
             level, title = match[1].count("sub"), match[2]
-        elif depth == 0 and self.plain_heading and not ITEM.match(line) and (title := self.plain_heading(line)):
+        elif depth == 0 and self.plain_heading and not ITEM.match(line) and (title := self.plain_heading(line, alone)):
             level = 0
         else:
             return None
@@ -263,7 +266,7 @@ class Renderer:
     def starts_block(self, lines: list[str], index: int, depth: int) -> bool:
         line = lines[index]
         return bool(not line.strip() or FENCE.match(line) or ITEM.match(line) or RULE.fullmatch(line)
-                    or QUOTE.match(line) or is_table(lines, index) or self.heading(line, depth)
+                    or QUOTE.match(line) or is_table(lines, index) or self.heading(lines, index, depth)
                     or IMAGE.fullmatch(line.strip()))
 
     def fence(self, lines: list[str], index: int) -> tuple[str, int]:
