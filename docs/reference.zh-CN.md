@@ -122,8 +122,10 @@ cd projects/Papers/peptide_affinity
 | 官方 Nature 项目缺少 class/BST | 用匹配的官方包在新目录初始化，再检查需要的原文件；不要覆盖原论文 |
 | `??` 引用或 citation 未定义 | 检查 label、引用键、`.bib` 与文献路径；由 `latexmk` 完成所需轮次 |
 | 宽表或公式越界 | 调整换行、列宽或公式分行，重新运行 `--strict` 并检查 PDF。严格构建容许最多 3 pt 的越界，可用 `--overfull-limit` 调整 |
-| 编译失败需要日志 | 错误信息会给出完整日志的位置（默认 `~/.cache/prism/failures/`，`PRISM_FAILURE_LOG_DIR` 可改）；也可加 `--keep-work` 保留临时目录。旧 PDF 保留 |
+| 构建失败需要日志 | 编译出错或严格检查未通过时，错误信息会给出完整日志的位置（默认 `~/.cache/prism/failures/`，`PRISM_FAILURE_LOG_DIR` 可改）；也可加 `--keep-work` 保留临时目录。旧 PDF 保留 |
 | 已有 `prism-build.sh` 未被替换 | 检查是否为自有脚本；明确需要替换时用 `--force-build-script`，原文件会备份 |
+
+构建不读取任何 `latexmkrc` 文件，包括个人配置和项目自带的文件，因为它们是可以执行任意命令的 Perl 代码。请在 `prism.toml` 或用 `--engine` 设置引擎。需要自定义 latexmk 规则的项目请直接用 latexmk 构建。
 
 如果在受限环境使用 LuaLaTeX 时遇到 `no writeable cache path`，可以只为当前命令指定可写的临时字体缓存：
 

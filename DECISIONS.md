@@ -19,6 +19,7 @@ Until 2026-12, the documentation was Chinese-first. It was switched to English-f
 
 - Every successful build writes `<name>.build-info.json` next to the PDF (engine, latexmk, font and source file hashes) so the environment can be reconstructed later.
 - `latexmk` runs with `-no-shell-escape` by default; enabling shell escape requires an explicit option.
+- `latexmk` runs with `-norc`. Its rc files are Perl code that runs without shell escape, so a downloaded project could execute commands, and personal rc files would make builds differ between machines. Prism names an ignored project rc file in a warning.
 - Builds run in a temporary directory and publish only on success; a failure keeps the previous PDF and writes the full log to a cache directory rather than the project directory.
 - `prism-build.sh` records no absolute local paths. It finds the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree, checking each directory and its `prism/` subdirectory.
 

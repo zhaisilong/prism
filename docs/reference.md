@@ -124,8 +124,10 @@ An old `prism-build.sh` generated before the upgrade depends on the removed `ski
 | Official Nature project is missing its class/BST | Initialize a new directory from the matching official package and check the original files you need; don't overwrite the original paper |
 | `??` references or undefined citations | Check labels, citation keys, the `.bib` file and bibliography paths; `latexmk` runs as many passes as needed |
 | Wide table or equation overflows | Adjust line breaks, column widths or equation splitting, rerun with `--strict` and check the PDF. Strict builds tolerate up to 3 pt; `--overfull-limit` changes this |
-| Need the log of a failed build | The error message gives the location of the full log (by default `~/.cache/prism/failures/`; change it with `PRISM_FAILURE_LOG_DIR`). You can also add `--keep-work` to keep the temporary directory. The previous PDF is kept |
+| Need the log of a failed build | For compile errors and failed strict checks, the error message gives the location of the full log (by default `~/.cache/prism/failures/`; change it with `PRISM_FAILURE_LOG_DIR`). You can also add `--keep-work` to keep the temporary directory. The previous PDF is kept |
 | Existing `prism-build.sh` was not replaced | Check whether it is your own script; if you do want to replace it, use `--force-build-script`, and the original is backed up |
+
+Builds never read `latexmkrc` files, neither your own nor the project's, because they are Perl code that can run any command. Set the engine in `prism.toml` or with `--engine`. A project that needs custom latexmk rules has to be built with latexmk directly.
 
 If LuaLaTeX reports `no writeable cache path` in a restricted environment, point the font cache at a writable temporary directory for that command only:
 

@@ -162,6 +162,12 @@ def font_setup(engine: str, cjk: bool) -> str:
     )
 
 
+def ignored_rc_files(project: Path) -> list[str]:
+    """Report latexmk rc files in a project, because builds run with ``-norc``."""
+    return [f"{name} is ignored: it can run arbitrary commands. Set the engine in prism.toml instead."
+            for name in (".latexmkrc", "latexmkrc") if (project / name).is_file()]
+
+
 def latexmk_command(
     engine: str, tex_name: str, outdir: Path | None = None, *, allow_shell_escape: bool = False,
 ) -> list[str]:
@@ -171,6 +177,7 @@ def latexmk_command(
         raise SystemExit(f"Unsupported engine: {engine}")
     command = [
         "latexmk",
+        "-norc",  # rc files are Perl code that latexmk would run from the project directory
         modes[engine],
         "-interaction=nonstopmode",
         "-halt-on-error",

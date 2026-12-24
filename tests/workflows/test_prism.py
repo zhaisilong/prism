@@ -227,6 +227,15 @@ class PrismTests(unittest.TestCase):
         self.assertNotIn("ignored", issues)
         self.assertEqual(snapshot(), before)
 
+    def test_doctor_reports_ignored_latexmkrc(self):
+        cli.main(["init", str(self.paper), "--template", "jacs-research"])
+        (self.paper / ".latexmkrc").write_text("$pdf_mode = 1;\n")
+        errors, warnings = [], []
+        doctor.check(self.paper, "paper", errors, warnings)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn(".latexmkrc is ignored", warnings[0])
+
     def test_private_metadata_and_section_boundaries(self):
         self.source.write_text("Manuscript ID: HiddenId\nRecommendation: HiddenDecision\n## Overall\nPublic\n"
                                "## Confidential Notes to Editor\nTitle: HiddenTitle\n## Major\nHiddenMajor\n"

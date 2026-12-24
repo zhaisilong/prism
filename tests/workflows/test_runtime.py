@@ -67,6 +67,19 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual((work / "compile.log").read_text(), "compiler stdout")
         self.assertEqual(destination.read_bytes(), b"old published PDF")
 
+    def test_compiler_output_may_contain_invalid_utf8(self):
+        commands = self.root / "commands"
+        commands.mkdir()
+        latexmk = commands / "latexmk"
+        latexmk.write_text(f"#!{sys.executable}\nimport sys\nsys.stdout.buffer.write(b'caf\\xe9 broken')\nsys.exit(1)\n")
+        latexmk.chmod(0o755)
+        saved = self.root / "failure.log"
+        job = BuildJob("pdflatex", "main.tex", self.root, self.root, failure_log=saved)
+        with mock.patch.dict(os.environ, {"PATH": str(commands)}):
+            with self.assertRaisesRegex(SystemExit, "caf\ufffd broken"):
+                execute_build(job)
+        self.assertEqual(saved.read_text(encoding="utf-8"), "caf\ufffd broken")
+
     def test_executor_enforces_failure_pdf_and_strict_checks(self):
         job = BuildJob("xelatex", "main.tex", self.root, self.root, strict=True)
         for mode in ("failure", "missing-pdf", "strict"):

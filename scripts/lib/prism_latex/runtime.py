@@ -31,7 +31,7 @@ class BuildJob:
     failure_context: str | None = None
     tail_lines: int = 80
     outdir_argument: bool = False
-    failure_log: Path | None = None  # where the full output is saved when compilation fails
+    failure_log: Path | None = None  # where the full log is saved when a build fails
     overfull_limit: float = DEFAULT_OVERFULL_LIMIT
 
     def __post_init__(self) -> None:
@@ -49,6 +49,19 @@ class BuildResult:
     warnings: tuple[str, ...]
 
 
+def _save_failure_log(job: BuildJob, text: str) -> str:
+    """Save the full log privately, because review drafts can quote confidential text."""
+    if job.failure_log is None:
+        return ""
+    try:
+        job.failure_log.parent.mkdir(parents=True, exist_ok=True)
+        job.failure_log.touch(mode=0o600)
+        job.failure_log.write_text(text, encoding="utf-8")
+    except OSError:
+        return ""
+    return f"\nFull log saved: {job.failure_log}"
+
+
 def execute_build(job: BuildJob) -> BuildResult:
     """Compile one task and validate its result, without publishing anything."""
     result = subprocess.run(
@@ -60,7 +73,8 @@ def execute_build(job: BuildJob) -> BuildResult:
         # TeX breaks log lines at 79 columns by default, which splits the warnings
         # that strict mode looks for.
         env={**(os.environ if job.env is None else job.env), "max_print_line": "10000"},
-        text=True,
+        encoding="utf-8",
+        errors="replace",  # TeX and BibTeX can echo bytes that are not valid UTF-8
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
@@ -70,25 +84,20 @@ def execute_build(job: BuildJob) -> BuildResult:
     if result.returncode:
         tail = "\n".join(result.stdout.splitlines()[-job.tail_lines:])
         context = job.failure_context or str(job.cwd / job.tex_input)
-        saved = ""
-        if job.failure_log is not None:
-            try:
-                job.failure_log.parent.mkdir(parents=True, exist_ok=True)
-                job.failure_log.write_text(result.stdout, encoding="utf-8")
-                saved = f"\nFull log saved: {job.failure_log}"
-            except OSError:
-                pass
-        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}{saved}")
+        raise SystemExit(f"LaTeX compilation failed for {context}:\n{tail}{_save_failure_log(job, result.stdout)}")
     pdf = job.output_dir / f"{Path(job.tex_input).stem}.pdf"
     if not pdf.is_file():
-        raise SystemExit(f"LaTeX finished but did not create {pdf}")
+        raise SystemExit(f"LaTeX finished but did not create {pdf}{_save_failure_log(job, result.stdout)}")
     log_path = pdf.with_suffix(".log")
     try:
         log = log_path.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         raise SystemExit(f"Cannot read LaTeX log: {log_path}") from exc
     if job.strict:
-        enforce_strict(log, job.overfull_limit)
+        try:
+            enforce_strict(log, job.overfull_limit)
+        except SystemExit as exc:
+            raise SystemExit(f"{exc}{_save_failure_log(job, log)}") from exc
     return BuildResult(pdf, log, result.stdout, tuple(warning_summary(log)))
 
 

@@ -26,6 +26,7 @@ class ProvenanceTests(unittest.TestCase):
     def test_shell_escape_is_disabled_by_default(self):
         command = latexmk_command("xelatex", "main.tex")
         self.assertIn("-no-shell-escape", command)
+        self.assertIn("-norc", command)
         self.assertNotIn("-shell-escape", command)
         self.assertIn("-shell-escape", latexmk_command("xelatex", "main.tex", allow_shell_escape=True))
 
@@ -137,6 +138,24 @@ class ProvenanceTests(unittest.TestCase):
                     execute_build(job)
             self.assertIn("p.log", str(caught.exception))
             self.assertEqual(len((root / "out" / "p.log").read_text().splitlines()), 500)
+
+    def test_strict_failure_saves_the_tex_log_privately(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "main.pdf").write_bytes(b"PDF")
+            log = "context line\nOverfull \\hbox (50.0pt too wide) in paragraph\n"
+            (root / "main.log").write_text(log)
+            passed = subprocess.CompletedProcess([], 0, stdout="terminal output")
+            saved = root / "out" / "p.log"
+            job = BuildJob("xelatex", "main.tex", root, root, strict=True, failure_log=saved)
+            with mock.patch.object(runtime.subprocess, "run", return_value=passed):
+                with self.assertRaises(SystemExit) as caught:
+                    execute_build(job)
+            self.assertIn("50.0pt", str(caught.exception))
+            self.assertIn(f"Full log saved: {saved}", str(caught.exception))
+            self.assertEqual(saved.read_text(), log)
+            # Review drafts can quote confidential text in the log.
+            self.assertEqual(saved.stat().st_mode & 0o077, 0)
 
     def test_latest_changelog_entry_matches_version(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()

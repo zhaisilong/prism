@@ -21,7 +21,7 @@ Prism is a single-repository local LaTeX workflow for notes, peer reviews and pa
 
 - Every PDF build runs in a temporary directory; on success it publishes the PDF, `<name>.build-info.json` and an optional `prism-build.sh`.
 - `<name>.build-info.json` records the engine and latexmk versions, font file hashes, source file hashes and a warning summary, so the build environment can be reconstructed later.
-- `latexmk` runs with `-no-shell-escape` by default. Enabling shell escape requires an explicit option and must never become the default.
+- `latexmk` runs with `-no-shell-escape` by default. Enabling shell escape requires an explicit option and must never become the default. It also runs with `-norc`, so system, user and project rc files are never read.
 - When a build fails, the full log is saved to `$PRISM_FAILURE_LOG_DIR` (default `~/.cache/prism/failures/`, keeping the latest 20), never in the source or output directory; `--keep-work` is for debugging only.
 - `--strict` tolerates Overfull boxes of up to 3pt by default; adjust with `--overfull-limit`.
 - `prism-build.sh` records no absolute local paths. It locates the repository through `PRISM_PROJECT_DIR`, then by walking up the directory tree (each directory itself, then its `prism/` subdirectory), which covers standalone projects; rebuilding refreshes old scripts. `build-info.json` records only font file names and the inputs the build read (`.fls`, `.fdb_latexmk` and `.blg`), and warnings only by category and count, never their text (full warnings are printed to the terminal). Don't add free-text fields to the shareable JSON.

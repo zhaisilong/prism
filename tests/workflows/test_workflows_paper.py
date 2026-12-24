@@ -16,6 +16,24 @@ from support.workflow_test_support import WorkflowSupport
 
 
 class PaperCompilationTests(WorkflowSupport, unittest.TestCase):
+    def test_project_latexmkrc_is_reported_and_never_run(self):
+        require_tex(self)
+        project = self.root / "downloaded_project"
+        project.mkdir()
+        (project / "main.tex").write_text(r"\documentclass{article}\begin{document}Text\end{document}")
+        marker = project / "executed.txt"
+        for name in (".latexmkrc", "latexmkrc"):
+            with self.subTest(name=name):
+                rc = project / name
+                rc.write_text(f"open(my $file, '>', '{marker}'); print $file 'run'; close $file;\n")
+                env = {**os.environ, "TMPDIR": str(self.work), "PYTHONDONTWRITEBYTECODE": "1"}
+                result = subprocess.run([str(ROOT / "scripts/latex-paper.sh"), str(project), "--no-build-script"],
+                                        capture_output=True, text=True, check=False, env=env, timeout=120)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertFalse(marker.exists())
+                self.assertIn(f"{name} is ignored", result.stderr)
+                rc.unlink()
+
     def test_strict_builds_reject_undefined_citations_with_long_keys(self):
         require_tex(self, ("natbib.sty", "unsrtnat.bst"))
         project = self.root / "long citation key"

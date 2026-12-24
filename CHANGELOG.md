@@ -6,6 +6,12 @@ Earlier release notes are covered in [Architecture](ARCHITECTURE.md), the [decis
 
 ## Unreleased
 
+## v0.5.5 2026-12-24
+
+- Builds no longer read `latexmkrc` files from the project, the user or the system. These files are Perl code, so a downloaded project could run commands despite `-no-shell-escape`. `prism build` and `prism doctor` warn about an ignored project file. Projects that depend on custom latexmk rules need to call latexmk directly.
+- A failed strict check saves the full TeX log and names its location, as compile errors already did. Saved logs are readable only by their owner.
+- Compiler output that is not valid UTF-8 no longer hides the real TeX error behind a decoding error.
+
 ## v0.5.4 2026-12-24
 
 - Markdown, text and TeX input for notes and reviews must be UTF-8, or UTF-16 with a byte order mark. Other encodings stop with a conversion hint. Prism used to read GBK and Big5 files as Latin-1, so a Chinese confidential heading went unrecognized and editor comments could appear in the author report.

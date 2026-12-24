@@ -12,6 +12,7 @@ from pathlib import Path
 from .build_support import (
     choose_engine,
     dependency_report,
+    ignored_rc_files,
     project_version,
 )
 from .build_script import write_build_script
@@ -159,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
     if destination == main_path:
         raise SystemExit("The output path must not replace the main TeX file.")
     engine = choose_engine(requested_engine)
+    for message in ignored_rc_files(paper_dir):
+        print(f"Warning: {message}", file=sys.stderr)
     relative_main = str(main_path.relative_to(paper_dir))
 
     env = os.environ.copy()

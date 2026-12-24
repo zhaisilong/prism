@@ -7,6 +7,7 @@ import sys
 from urllib.parse import unquote
 
 from . import markdown, notes, paper, reviewer
+from .build_support import ignored_rc_files
 from .cli import explain_review_error, workflow
 from .names import ASSET, FIELD, template_drift, valid_note
 from .project import load_project_config, local_path
@@ -175,6 +176,7 @@ def check(path, kind, errors, warnings):
         drift = template_drift(config.pinned)
         if drift:
             warnings.append(drift)
+        warnings.extend(ignored_rc_files(path))
         if not re.fullmatch(FIELD, path.name):
             warnings.append("Use lowercase English project names with underscores for new projects.")
         for document in (config.main, config.supplementary):
